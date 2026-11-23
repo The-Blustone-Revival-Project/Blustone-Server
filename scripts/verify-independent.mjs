@@ -972,6 +972,11 @@ try {
     assert.equal((await secure(route,{...auth,daily_quest_id:'TEST_ONLY_QUEST',id:'TEST_ONLY_QUEST',serial:'1',target_val:'5'},
       {allowPlainRefusal:true})).result_code,2001,'Missing quest data must not grant mock success');
   const ordinaryReferences=(await secure('/reference/GetCard',auth)).ret_data;
+  if (process.env.BLUSTONE_REVIVAL_BALANCE === 'blustone-2') {
+    const row = ordinaryReferences.find(card => card.base.id === '004').stat.find(stat => stat.rank === 1);
+    assert.deepEqual(['hp','atk','def'].map(field => Number(row[field]) + Number(row[field + '_up'])),
+      [156,161,166], 'Authenticated Tyltyl Lv1 core before bonuses');
+  }
   if(exerciseEquipment) {
     assert.deepEqual(ordinaryReferences.find(card=>card.base.id==='001').equipment,exerciseEquipmentUpgrade?
       [authoredEquipment,{...authoredEquipment,id:'AUTHORED_WEAPON2',rank:2,atk:'40000'}]:[authoredEquipment]);

@@ -1,6 +1,7 @@
 import type { LocalGameState } from "./game.js";
 import { exactItemIdentity, wireItemInstance } from "./inventory-item-sync.js";
 import { AKASHA_TRACE_ID, LOCAL_AKASHA_TRACE_EXCHANGE, LOCAL_RIKO_TRACE_EXCHANGE, MOWGLI_TRACE_ID, RIKO_TRACE_ID } from "./hunter-traces.js";
+import { revivalBalanceEnabled } from "./revival-balance.js";
 
 const shopId = "local_mowgli_fight_chip";
 const interval = 86_400;
@@ -18,7 +19,7 @@ export const fightChipMarketTraces = Object.freeze([
     Object.freeze({itemId: RIKO_TRACE_ID, sprite: "C024_THN", animation: "C024_TH", hunter: "Riko", price: 75, qty: 2}),
   ] : []),
   ...(LOCAL_AKASHA_TRACE_EXCHANGE ? [
-    Object.freeze({itemId: AKASHA_TRACE_ID, sprite: "C008_THN", animation: "C008_TH", hunter: "Akasha", price: 300, qty: 4}),
+    Object.freeze({itemId: AKASHA_TRACE_ID, sprite: "C008_THN", animation: "C008_TH", hunter: "Akasha", ...(revivalBalanceEnabled ? {price: 375, qty: 5} : {price: 300, qty: 4})}),
   ] : []),
 ]);
 

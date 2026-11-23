@@ -61,6 +61,18 @@ Resource snapshots retain the selected raw/package bytes in RAM for one app;
 changing those files or settings requires a fresh process. They remain optional;
 see [resource snapshot behavior](docs/resource-snapshot-2026-10-23.md).
 
+For the experimental Blustone 2 balance pass, run the compiled server with a
+separate save. This example selects the 40-Hunter content profile.
+
+```sh
+npm start -- --profile current-later-episodes-skills --revival-balance --state-file local/balance-playtest.json
+```
+
+The switch selects new ordinary Hunter stats, first-clear Rupees for the first
+three Snowfield stages, and a dated Akasha price when her Fight Chip offer is
+enabled. It changes the effective stats of existing owned Hunters in that
+process. See the [measured values and tuning assumptions](docs/revival-balance-2026-11-23.md).
+
 Historical Hunter trace requirements are available with
 `BLUSTONE_TRACE_THRESHOLD_PROFILE=archive-images-2017-2018`: Sylvester20 and
 Gerard40, corroborated by extracted screenshots, plus nine library-only

@@ -27,7 +27,9 @@ function archiveIds(profile: string): readonly string[] {
 }
 /** Pure pin admission; observations describe historical displayed values only. */
 export function validateMaterialArchiveObservations(bytes: Buffer, profile = "archive-2019-projection"): Readonly<Record<string, Observation>> {
-  const ids = archiveIds(profile);
+  return readArchiveRows(bytes, archiveIds(profile));
+}
+function readArchiveRows(bytes: Buffer, ids?: readonly string[]): Record<string, Observation> {
   if (createHash("sha256").update(bytes).digest("hex") !== MATERIAL_ARCHIVE_SOURCE.sha256)
     throw new Error("Historical material archive source pin changed");
   const lines = bytes.toString("utf8").trim().split(/\r?\n/);
@@ -38,7 +40,8 @@ export function validateMaterialArchiveObservations(bytes: Buffer, profile = "ar
     const cells = line.split("\t").map(unquote);
     if (cells.length !== header.length) throw new Error("Malformed historical archive row");
     const row = Object.fromEntries(header.map((name, index) => [name, cells[index]]));
-    if (!ids.includes(row.catalog_id)) continue;
+    if (ids ? !ids.includes(row.catalog_id) : row.fetch_status === "non-numeric-core-stats") continue;
+    if (!/^\d{3}$/.test(row.catalog_id)) throw new Error("Invalid archived Hunter ID");
     if (result[row.catalog_id] || row.fetch_status !== "ok" || row.level !== MATERIAL_ARCHIVE_SOURCE.level ||
         row.gear_state !== MATERIAL_ARCHIVE_SOURCE.gearState || !/^2019\d{10}$/.test(row.capture_timestamp) ||
         !row.source_url.startsWith("https://web.archive.org/")) throw new Error("Ambiguous historical material observation");
@@ -51,8 +54,12 @@ export function validateMaterialArchiveObservations(bytes: Buffer, profile = "ar
     result[row.catalog_id] = { values, captured: row.capture_timestamp, url: row.source_url,
       level: row.level, gearState: row.gear_state };
   }
-  if (Object.keys(result).length !== ids.length) throw new Error("Incomplete historical material observations");
+  if (Object.keys(result).length !== (ids?.length ?? 62)) throw new Error("Incomplete historical material observations");
   return structuredClone(result);
+}
+/** The revival balance model uses historical observations for relative shapes. */
+export function balanceArchiveObservations(): Readonly<Record<string, Observation>> {
+  return readArchiveRows(readFileSync(repositoryPath(MATERIAL_ARCHIVE_SOURCE.path)));
 }
 /** Default remains the original eight observations, independent of runtime mode. */
 export function materialArchiveObservations(profile = "archive-2019-projection"): Readonly<Record<string, Observation>> {

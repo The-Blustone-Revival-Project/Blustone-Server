@@ -1,6 +1,6 @@
 /** Reconstructed local fixtures. Field names come from native parsers;
  * balance values are provisional and are NOT recovered production data. */
-import { LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP } from "./campaign-reward-policy.js";
+import { campaignFirstClearGold, LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP } from "./campaign-reward-policy.js";
 
 import {
   CAMPAIGN_STAGE_ROWS,
@@ -19,6 +19,7 @@ import { skillLevelRows } from "./skill-training.js";
 import { ordinaryHunterLevels } from "./hunter-levels.js";
 import { fixtureSkillSlots } from "./skills.js";
 import { MATERIAL_SKILL_PROFILE } from "./material-skill-projection.js";
+import { balanceOrdinaryHunters } from "./revival-balance.js";
 import { projectOrdinaryStats } from "./ordinary-stat-projection.js";
 import { additionalMaterialReferences } from "./character-materials.js";
 import { RECOVERED_MONSTER_NAMESPACES, requireSelectedMonsterArt } from "./monster-art.js";
@@ -227,7 +228,7 @@ if (!["starter", "materials"].includes(CARD_REFERENCE_PROFILE))
   throw new Error("Unknown ordinary card reference profile");
 if(MATERIAL_SKILL_PROFILE!=="neutral"&&CARD_REFERENCE_PROFILE!=="materials")
   throw new TypeError("Material skill projection requires the materials card reference profile");
-export const starterReference = configuredEquipmentReferences(projectHunterMinimumRanks([...originalStarterReference,
+export const starterReference = configuredEquipmentReferences(balanceOrdinaryHunters(projectHunterMinimumRanks([...originalStarterReference,
   ...(CARD_REFERENCE_PROFILE === "materials" ? additionalMaterialReferences({
     packageNames: (process.env.BLUSTONE_PACKAGE_NAMES ?? "").split(","),
     publishedIds: originalStarterReference.map((card) => card.base.id),
@@ -235,7 +236,7 @@ export const starterReference = configuredEquipmentReferences(projectHunterMinim
     skillSlots: fixtureSkillSlots,
     projectStats: projectMaterialStats,
   }) : []),
-],HUNTER_MIN_RANK_PROFILE));
+],HUNTER_MIN_RANK_PROFILE)));
 
 /** Community birth grades apply to NEW grants only; preserve old rank1 saves. */
 export const recruitBirthRanks: Record<string, number> = { "002": 2, "003": 3, "004": 1, "005": 2, "006": 1 };
@@ -1098,7 +1099,7 @@ function stageRecord(stageId: string, serial: number) {
   return {
     id: stageId,
     ap_cost: 1,
-    gold: 10,
+    gold: campaignFirstClearGold(stageId),
     character_exp: 10,
     group_exp: LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP,
     enemy_atk_per: 100,

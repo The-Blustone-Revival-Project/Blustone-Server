@@ -47,7 +47,7 @@ import {guildLevelBenefits,guildBenefitStrings,guildContributionPoints,guildCont
 import {BADWORD_SOURCE,originalBadwordMatcher} from "./badword-source.js";
 import { GUILD_SPRITE_EMBLEMS,GUILD_EMBLEM_SOURCE,verifyGuildEmblemSource } from "./guild-emblems.js";
 import {repositoryPath} from "./paths.js";
-import { LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP } from "./campaign-reward-policy.js";
+import { campaignFirstClearGold, LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP } from "./campaign-reward-policy.js";
 import type { CampaignTraceContext } from "./campaign-receipt-trace.js";
 import { mirageLobby, mirageFriendFloors,mirageEndRefusal } from "./mirage.js";
 import {configuredFishingItems,type FishingItemReference} from "./fishing-item-references.js";
@@ -355,7 +355,6 @@ function battleIsWithinWindow(battle: { started_at: number } | null | undefined,
  *     Native reads level and max_ap INSIDE user.exp; old root aliases were
  *     ignored. Original thresholds/AP-cap scaling remain unreconstructed.
  */
-const FIXTURE_STAGE_CLEAR_GOLD = 10;
 const FIXTURE_STAGE_CLEAR_EXP = LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP;
 const FIXTURE_STAGE_CLEAR_STARS = 3;
 
@@ -4263,9 +4262,10 @@ export class ServerState {
     const mission = game.missions.find((item) => item.id === missionId);
     if (mission) {
       mission.state = 1;
+      mission.reward_gold = campaignFirstClearGold(stageId);
       mission.progress = Math.min(mission.progress, mission.target);
     } else {
-      game.missions.push({ id: missionId, stage_id: stageId, state: 1, progress: 0, target: 1, reward_gold: 10 });
+      game.missions.push({ id: missionId, stage_id: stageId, state: 1, progress: 0, target: 1, reward_gold: campaignFirstClearGold(stageId) });
     }
     persist();
     return this.envelope({
@@ -4437,7 +4437,12 @@ export class ServerState {
     const nextQuest = quest && this.questMode === "local-fixed" && acceptedNormalVictory
       ? recordLocalQuestWin(quest, active.battle_id, stageId) : quest;
     const itemDrops = acceptedNormalVictory ? earnSearchCapsule(game) : [];
-    const rewardGold = firstClear ? FIXTURE_STAGE_CLEAR_GOLD : 0;
+    const mission = game.missions.find((item) => item.stage_id === stageId);
+    // Settle the server's offer at Start even if the operator switches profiles
+    // during a pending battle. Older reservations used the 10-Rupee fixture.
+    const balanceQuote = campaignFirstClearGold(stageId, true);
+    const acceptedQuote = mission?.reward_gold === balanceQuote ? balanceQuote : 10;
+    const rewardGold = firstClear ? acceptedQuote : 0;
     const rewardExp = firstClear ? FIXTURE_STAGE_CLEAR_EXP : 0;
     const previousOrders = earnedStageOrders(game, stageId);
     if (firstClear && itemDrops.length) recordVictoryNotice(game.mail, stageId, now);
@@ -4463,7 +4468,6 @@ export class ServerState {
     const expBefore = game.exp;
     game.gold += rewardGold;
     game.exp += rewardExp;
-    const mission = game.missions.find((item) => item.stage_id === stageId);
     if (mission && cleared) {
       mission.state = 2;
       mission.progress = mission.target;

@@ -1,0 +1,34 @@
+# Blustone 2 revival balance trial
+
+`npm start -- --profile current-later-episodes-skills --revival-balance --state-file local/balance-playtest.json` runs the trial against a separate save. An operator running the compiled server directly can set `BLUSTONE_REVIVAL_BALANCE=blustone-2`. The switch applies to every ordinary Hunter published by the selected profile, including ones already owned. The expanded profile has 40 Hunters. The default remains the prior balance.
+
+## Identifying the game
+
+VisualShower announced the Korean relaunch in November 2018 and issued the Japanese launch announcement on December 3. Blustone 2 was an update to the existing game, so the package name and an unnumbered title screen alone cannot establish the version. Region, recording or screenshot date, and identifying content matter. An upload date alone cannot identify the captured build. [Korean publisher statement](https://www.inven.co.kr/webzine/news/?game=8583&iskin=mobilegame&news=210886) · [Japanese publisher statement](https://www.4gamer.net/games/442/G044285/20181203042/)
+
+## Measurements from original gameplay
+
+Two September 2019 recordings follow the same fresh party through Midgard Snowfields. The preparation screen identifies the protagonist and Tyltyl. The overhead HP bars are full before contact at each stage. The victory amounts below are the final “Collected Rupees” readings after the counter animates. Team-level bonuses have a separate popup.
+
+| Midgard area | Party level at entry | Protagonist HP | Tyltyl HP | Collected Rupees | Evidence |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 1 | 1 | 173 | 156 | 56 | [Formation](https://www.youtube.com/watch?v=4VMg-VMJudU&t=680s) · [Spawn](https://www.youtube.com/watch?v=4VMg-VMJudU&t=707s) · [Result](https://www.youtube.com/watch?v=4VMg-VMJudU&t=764s) |
+| 2 | 2 | 175 | 157 | 54 | [Spawn](https://www.youtube.com/watch?v=gMKUEl3xf-k&t=13s) · [Result](https://www.youtube.com/watch?v=gMKUEl3xf-k&t=47s) |
+| 3 | 3 | 177 | 158 | 54 | [Spawn](https://www.youtube.com/watch?v=gMKUEl3xf-k&t=71s) · [Result](https://www.youtube.com/watch?v=gMKUEl3xf-k&t=120s) |
+
+These are effective battle HP readings, including any party bonuses. The trial uses level 1 and 2 to set each starter's rank-one HP intercept and increment. Level 3 agrees with the resulting prediction for both. Extending the slope past level 3 is a design choice. Neither recording supplies ordinary starter ATK or DEF. The protagonist maps to the replica's starting avatar. The separate recruitable Captain reference 009 has its own row.
+
+A Japanese video uploaded December 12, 2018 shows a freshly recruited three-star level-one Akasha with **543 HP, 362 ATK, 372 DEF and attack speed 7**. The unobstructed card shows **1,834 Strength**. The upload is from the Japanese sequel-launch period. Its exact recording date, build and equipment are unknown. A separately dated December 4 review explicitly identifies Blustone 2 and provides original gameplay screens. [Akasha detail panel](https://www.youtube.com/watch?v=GxThPFqGBQk&t=63s) · [Akasha Strength](https://www.youtube.com/watch?v=GxThPFqGBQk&t=66s) · [Launch-period review](https://appget.com/appli/view/69546/)
+
+Two earlier recordings are useful Blustone 1 comparisons. January 2018 Tyltyl has 147 HP, 147 ATK and 147 DEF at level one. June 2018 Riko has 290 HP, 217 ATK and 262 DEF at level one. Neither supplies inputs for the sequel's stat curve. The 2019 Japanese archive reports Tyltyl at 1,467 HP, 679 ATK and 679 DEF without specifying her level or gear. [Tyltyl panel](https://www.youtube.com/watch?v=U4WLbs4GoHk&t=441s) · [Riko panel](https://www.youtube.com/watch?v=vXuGNGCMg3Q&t=1053s) · [Archive audit](datadump-character-stat-audit-2026-10-11.md)
+
+## Implemented rules
+
+- **Ordinary Hunter stats.** At the same rank and level, Hunters retain differences in HP, attack and defense. Of the 40 published references, 35 have a non-avatar numerical observation in the pinned 2019 archive. We use ratios to Akasha's corresponding archive value, bounded to 0.80–1.35. The other five use role estimates, with the avatar's observed HP taking precedence. The comparison uses the same field on both sides. Each curated observation's level and gear remain unknown. [Historical table](../resources/reference/archived-hunter-database-2019.tsv) · [Implementation](../src/revival-balance.ts)
+- **Level and promotion growth.** The local rank curve uses Akasha's three-star panel, the starters' measured HP and authored intermediate and high-rank targets. General per-level growth is approximately 2% of the level-one core stat, fixed within a rank. It is capped so promotion from level 30 to level 1 preserves or improves all three core stats. The two measured starter HP slopes take precedence. Native arithmetic includes a growth increment at level 1, so the reference base subtracts that first increment. Equipment, book effects and combat modifiers can change the final display. [Native stat arithmetic](https://github.com/The-Blustone-Revival-Project/Blustone-DataDump/blob/main/findings/hunters/hunter-native-stat-growth.md)
+- **Snowfield first clears.** The first three stages now give 56, 54 and 54 Rupees once, totaling 164. A new attempt captures its first-clear quote. A pending attempt keeps that quote through a restart or a profile switch. Fixing these amounts is local policy. One settled observation per stage cannot establish the original payout distribution. The footage also shows six Fuel per entry and one Hunter level gained per early clear. This pass retains the existing Fuel and EXP rules.
+- **Fight Chip Market.** When the market and Akasha trace exchange are already enabled, the trial offers five Akasha traces for 375 Fight Chips. The historical September 2017 lot was four for 300. The March 2019 screenshot establishes the five-trace lot. Both cost 75 chips per trace. The daily rotation is local. The trial also retains the existing optional Mowgli and Riko quotes, whose documented source is from Blustone 1. [Market evidence and original prices](market-price-evidence-2026-11-23.md)
+
+The original client still needs a fresh-account playthrough with this balance enabled. Host tests exercise the 40-Hunter reference, the signed and encrypted GetCard response on the default content profile, persistence, promotions, purchases and first-clear settlement. They do not measure time to defeat an enemy, healing effectiveness, or the effect of late-episode stat changes.
+
+The final build, all 263 Server test programs and 13 resource/profile checks passed. In a separate offline comparison, both modes restored the same three accounts and game objects from a private copy of the recovered save. The copy and source retained their original bytes. This checks save compatibility independently of the effective reference-stat changes.

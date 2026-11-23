@@ -45,6 +45,7 @@
   "tests/episode-complete.ts",
   "tests/dialogue-reference.ts",
   "tests/ordinary-stat-projection.ts",
+  "tests/revival-balance.ts",
   "tests/hunter-minimum-rank.ts",
   "tests/material-compatible-birth-rank.ts",
   "tests/material-expanded-birth.ts",

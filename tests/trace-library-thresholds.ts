@@ -249,6 +249,7 @@ const market = spawnSync(process.execPath, ["--import", "tsx", "--input-type=mod
 assert.equal(market.status, 0, market.stderr);
 console.log("Fight Chip Market: failed-save rollback, peer isolation, schema upgrade, restart, 20 rotations and purchase-to-redemption passed.");
 
+for (const balanceMode of ["off", "blustone-2"]) {
 const rotation = spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "--eval", `
   import assert from 'node:assert/strict';
   import {mkdtempSync, rmSync} from 'node:fs';
@@ -277,23 +278,25 @@ const rotation = spawnSync(process.execPath, ["--import", "tsx", "--input-type=m
     const playInfo = {is_win: 1, clear_time: 2, dead_cnt: 0, player_total_hp: 100,
       player_total_hp_max: 100, enemy_total_hp: 0, enemy_total_hp_max: 300,
       atk_max: 181, atk_total: 300, atk_cnt: 2};
-    for (let win = 1; win <= 45; win++) {
+    const secondEra = process.env.BLUSTONE_REVIVAL_BALANCE === 'blustone-2';
+    const wins = secondEra ? 53 : 45;
+    for (let win = 1; win <= wins; win++) {
       assert.equal(request('/arena/BattleStart', start).result_code, 1);
       const result = request('/arena/BattleComplete', {...rival, play_info: JSON.stringify(playInfo)});
       assert.equal(result.result_code, 1);
       assert.equal(result.ret_data.user.honor.cur, win * 10);
       now += day / 24;
     }
-    assert.equal(game.honor, 450);
+    assert.equal(game.honor, wins * 10);
     now = 20778 * day;
     const stock = () => request('/lobby/GetShopInst').ret_data.list[0];
-    for (const [id, price, qty] of [['002', 75, 2], ['024', 75, 2], ['008', 300, 4]]) {
+    for (const [id, price, qty] of [['002', 75, 2], ['024', 75, 2], ['008', secondEra ? 375 : 300, secondEra ? 5 : 4]]) {
       const current = stock();
       const offer = current.item_list[0];
       assert.deepEqual([offer.item_id, offer.price, offer.qty], ['local_library_trace_' + id, price, qty]);
       const fields = {shop_id: current.shop_id, item_id: offer.item_id, serial: String(offer.serial),
         price: String(price), cnt: '1'};
-      if (id === '008') assert.equal(request('/shop/BuyItem', {...fields, price: '75'}).result_code, 2001);
+      if (id === '008') assert.equal(request('/shop/BuyItem', {...fields, price: secondEra ? '300' : '375'}).result_code, 2001);
       const purchase = request('/shop/BuyItem', fields);
       assert.equal(purchase.result_code, 1);
       assert.equal(purchase.ret_data.add_result.item[0].added, qty);
@@ -303,8 +306,8 @@ const rotation = spawnSync(process.execPath, ["--import", "tsx", "--input-type=m
 
     state = new ServerState('http://localhost', file);
     game = state.gameFor(account());
-    assert.equal(game.honor, 0);
-    for (const [id, balance, threshold, rank] of [['024', 2, 40, 2], ['008', 4, 80, 3]]) {
+    assert.equal(game.honor, secondEra ? 5 : 0);
+    for (const [id, balance, threshold, rank] of [['024', 2, 40, 2], ['008', secondEra ? 5 : 4, 80, 3]]) {
       const stack = game.items.find(item => item.ref_id === 'local_library_trace_' + id);
       assert.equal(stack.qty, balance);
       stack.qty = threshold;
@@ -324,7 +327,7 @@ const rotation = spawnSync(process.execPath, ["--import", "tsx", "--input-type=m
 `], {
   cwd: repositoryPath(),
   env: {
-    ...process.env, ...expandedProfile.env, BLUSTONE_CARD_REFERENCE_PROFILE: "materials",
+    ...process.env, ...expandedProfile.env, BLUSTONE_REVIVAL_BALANCE: balanceMode, BLUSTONE_CARD_REFERENCE_PROFILE: "materials",
     BLUSTONE_HUNTER_MIN_RANK_PROFILE: "fight-chip-catalogue-birth-rank-projection",
     BLUSTONE_TRACE_THRESHOLD_PROFILE: "archive-images-2017-2018",
     BLUSTONE_LOCAL_MOWGLI_TRACE_EXCHANGE: "1", BLUSTONE_LOCAL_RIKO_TRACE_EXCHANGE: "1",
@@ -334,4 +337,5 @@ const rotation = spawnSync(process.execPath, ["--import", "tsx", "--input-type=m
   timeout: 30_000,
 });
 assert.equal(rotation.status, 0, rotation.stderr);
+}
 console.log("Fight Chip rotation: earned Arena chips, all three quotes, stale price refusal, independent stacks and reloaded Riko/Akasha ownership passed.");

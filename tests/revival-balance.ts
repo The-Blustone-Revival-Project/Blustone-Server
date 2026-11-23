@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { repositoryPath } from "../src/paths.js";
+
+const profile = JSON.parse(readFileSync(repositoryPath("config/profiles/current-later-episodes-skills.json"), "utf8"));
+Object.assign(process.env, profile.env, { BLUSTONE_REVIVAL_BALANCE: "blustone-2" });
+const { starterReference, starterStages } = await import("../src/bootstrap.js");
+const { balanceOrdinaryHunters } = await import("../src/revival-balance.js");
+const { ServerState } = await import("../src/state.js");
+const { gameResponse } = await import("../src/game-routes.js");
+const { trainingCurve } = await import("../src/training.js");
+
+type Row = Record<string, string | number>;
+const core = (row: Row, level: number) =>
+  ["hp", "atk", "def"].map(field => Number(row[field]) + level * Number(row[field + "_up"]));
+const rowFor = (id: string, rank: number) =>
+  starterReference.find(card => card.base.id === id)!.stat.find(row => row.rank === rank)!;
+assert.equal(starterReference.length, 40);
+const akasha = rowFor("008", 3);
+assert.deepEqual(core(akasha, 1), [543, 362, 372]);
+assert.deepEqual([akasha.spd, akasha.crt_chance, akasha.crt_dmg, akasha.hp_regen], ["7", "12", "193", "15"]);
+for (const [id, hpReadings] of [["001", [173, 175, 177]], ["004", [156, 157, 158]]] as const) {
+  assert.deepEqual([1, 2, 3].map(level => core(rowFor(id, 1), level)[0]), hpReadings);
+}
+assert.deepEqual(core(rowFor("004", 1), 1), [156, 161, 166]);
+for (const card of starterReference) {
+  for (const row of card.stat) {
+    if (row.awk_step !== 0) continue;
+    for (const field of ["hp", "atk", "def", "hp_up", "atk_up", "def_up"] as const)
+      assert.match(row[field], /^[1-9]\d*$/);
+    const next = card.stat.find(other => other.rank === row.rank + 1 && other.awk_step === 0);
+    if (next) assert.ok(core(row, 30).every((value, i) => value <= core(next, 1)[i]), card.base.id);
+  }
+}
+const custom = {base: {id: "099", role: 1, res_prefix: "C002", is_main: 0}, stat: [{rank: 1, awk_step: 0}]};
+assert.strictEqual(balanceOrdinaryHunters([custom])[0], custom);
+const awake = {rank: 1, awk_step: 1, hp: "765"};
+assert.strictEqual(balanceOrdinaryHunters([{...custom, base: {...custom.base, id: "002"}, stat: [awake]}])[0].stat[0], awake);
+
+const dir = mkdtempSync(path.join(tmpdir(), "blustone-revival-balance-"));
+try {
+  const file = path.join(dir, "state.json");
+  const state = new ServerState("http://localhost", file);
+  const auth = state.registerGuest({device_id: "balance-test"}, {}).ret_data as {pvid: number; otp: string};
+  const game = state.gameFor(state.accountFor(auth, {}));
+  const owner = game.starter_cards[0];
+  const startGold = game.gold;
+  const earlyStages = ["n_01_01", "n_01_02", "n_01_03"];
+  assert.deepEqual(starterStages.stage.slice(0, 4).map(stage => stage.gold), [56, 54, 54, 10]);
+  const play_info = JSON.stringify({clear: 1});
+  for (let battle = 0; battle < 10; battle++) {
+    const stage_id = earlyStages[battle] ?? earlyStages[0];
+    const start = state.startMission({...auth, stage_id, deck_inst_id_1: owner.inst_id}, {});
+    assert.equal(start.result_code, 1);
+    const result = state.completeMission({...auth, stage_id, play_info}, {});
+    assert.equal((result.ret_data as {accepted: boolean}).accepted, true);
+  }
+  const trained = game.starter_cards.find(card => card.inst_id === owner.inst_id)!;
+  assert.equal(trainingCurve(trained)?.level, 2);
+  assert.equal(game.gold, startGold + 164);
+  const row = rowFor(trained.ref_id, Number(trained.rank));
+  assert.ok(core(row, 2).every((value, i) => value > core(row, 1)[i]));
+  const bytes = readFileSync(file);
+  const cold = new ServerState("http://localhost", file);
+  assert.deepEqual(gameResponse(cold, "/reference/GetCard", auth, {}).ret_data, starterReference);
+  assert.deepEqual(readFileSync(file), bytes);
+
+  const second = cold.registerGuest({device_id: "pending-quote"}, {}).ret_data as {pvid: number; otp: string};
+  const stage_id = earlyStages[0];
+  assert.equal(cold.startMission({...second, stage_id}, {}).result_code, 1);
+  const stateUrl = new URL(import.meta.url.endsWith(".ts") ? "../src/state.ts" : "../src/state.js", import.meta.url);
+  const input = JSON.stringify({file, second, stage_id, play_info});
+  execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", `
+    import assert from "node:assert/strict";
+    import {readFileSync} from "node:fs";
+    const {ServerState} = await import(process.argv[1]);
+    const {file, second, stage_id, play_info} = JSON.parse(readFileSync(0, "utf8"));
+    const state = new ServerState("http://localhost", file);
+    const result = state.completeMission({...second, stage_id, play_info}, {});
+    assert.equal(result.ret_data.reward.gold, 56);
+    assert.equal(state.completeMission({...second, stage_id, play_info}, {}).ret_data.reward.gold, 0);
+    assert.equal(state.startMission({...second, stage_id: "n_01_02"}, {}).result_code, 1);
+  `, stateUrl.href], {input, env: {...process.env, BLUSTONE_REVIVAL_BALANCE: "off"}});
+  const resumed = new ServerState("http://localhost", file);
+  const legacy = resumed.completeMission({...second, stage_id: "n_01_02", play_info}, {});
+  assert.equal((legacy.ret_data as {reward: {gold: number}}).reward.gold, 10);
+} finally {
+  rmSync(dir, {recursive: true, force: true});
+}
+console.log("Revival balance passed for 40 Hunters, rank transitions and fresh-guest Expedition EXP.");
