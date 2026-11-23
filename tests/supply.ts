@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ServerState } from "./legacy-state-fixture.js";
@@ -61,6 +61,18 @@ try {
   assert.throws(() => normalizeLocalGameState({ supply_fuel_claim_day: "bad" }), /Supply claim/);
   assert.equal(fuelStatus(-1, now), 1);
   assert.throws(() => fuelCycle(NaN), /Supply clock/);
+  const lastNativeMidnight = Date.parse("2038-01-19T00:00:00Z");
+  assert.equal(fuelCycle(lastNativeMidnight - 1).refreshUtc, lastNativeMidnight / 1000);
+  assert.throws(() => fuelCycle(lastNativeMidnight), /native deadline capacity/);
+  const before = structuredClone(game);
+  const saved = readFileSync(filename);
+  now = lastNativeMidnight;
+  for (const route of ["/lobby/V2_GetSupplyInst", "/supply/Refresh", "/supply/ActivityReward"]) {
+    assert.notEqual(call(route).result_code, 1, route);
+    assert.deepEqual(game, before);
+    assert.deepEqual(readFileSync(filename), saved);
+  }
+
   console.log("Supply: native bootstrap/reward shapes, daily fixture claims, isolation, rollback, overflow and restart passed; UI unverified.");
 } finally {
   Date.now = realNow;

@@ -29,8 +29,11 @@ or blocked peers return10177; invalid/self/unknown/cross-server targets refuse.
 Synthetic Arena/mail identities cannot become friend opponents. Target IDs
 are canonical positive uint32 values as a local model bound; the original wire
 builder itself carries full64. Client-supplied teams, fees and rewards are not
-accepted. An active ordinary/Arena/Search attempt blocks the attacker's entry.
-The friend's ongoing activity does not modify its saved defense snapshot.
+accepted. Active ordinary, Arena and Search attempts block the attacker's
+entry. The replica also checks its Mirage and timed Dispatch commitments
+before preparation. These are local admission rules. Collecting timed
+Dispatch releases the attacker's restriction. The friend's ongoing
+activity does not modify its saved defense snapshot.
 
 ## Collision-free transient participants
 

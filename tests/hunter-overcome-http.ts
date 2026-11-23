@@ -67,6 +67,18 @@ try {
   const peerBefore=structuredClone(saved.gameStates.find(([pvid]:any)=>pvid===peer.pvid)[1]);
   const read=()=>JSON.parse(readFileSync(file,"utf8"));
   const owned=()=>read().gameStates.find(([pvid]:any)=>pvid===actor.pvid)[1];
+  const unconfiguredBytes = readFileSync(file);
+  await launch("disabled", undefined);
+  const unconfigured = await fetch(base + "/reference/GetCardOvercome", {
+    method: "POST", headers: { "content-type": "application/json" }, body: "{}",
+  });
+  assert.equal(unconfigured.status, 200);
+  const emptyReference = await unconfigured.json();
+  assert.equal(emptyReference.result_code, 1);
+  assert.deepEqual(emptyReference.ret_data, { effect: [], src: [] });
+  assert.deepEqual(readFileSync(file), unconfiguredBytes);
+  await stop();
+
   await launch();
   const pair=crypto.generateKeyPairSync("ec",{namedCurve:"secp384r1"});
   const exchange=await fetch(base+"/shared_secret/Exchange",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},
@@ -92,6 +104,20 @@ try {
   assert.equal(owned().items[0].qty,5);assert.equal(owned().recruited_cards.length,2);assert.equal(read().hunterOvercomePolicy,undefined);
   assert.notEqual(read().version,11,"References alone cannot capture an earned effect policy");
   const packet={target_inst_id:String(targetId),src_inst_id_list:JSON.stringify([sourceId])};
+  const beforeAwakening=readFileSync(file);
+  const awakeningReference=(await secure("/reference/GetCardAwaken")).body;
+  assert.equal(awakeningReference.result_code,1);
+  assert.deepEqual(awakeningReference.ret_data,{base:[],overcome:[],overcome_src_list:[]});
+  assert.deepEqual(readFileSync(file),beforeAwakening);
+  for (const [route, fields] of [
+    ["/gym/Awaken", {target_inst_id:String(targetId), target_step:"1"}],
+    ["/gym/AwakenOvercome", {...packet, target_cnt:"1"}],
+  ] as const) {
+    const {body}=await secure(route, {app_code:"_SR", app_ver:"28010", market:"GOOGLE", ...fields});
+    assert.equal(body.result_code,2001,route);
+    assert.equal(body.ret_data,null,route);
+    assert.deepEqual(readFileSync(file),beforeAwakening,route);
+  }
   assert.equal((await secure("/mission/Start",{stage_id:"n_01_01"})).body.result_code,1);
   const busy=readFileSync(file);assert.equal((await secure("/gym/Overcome",packet)).body.result_code,2001);assert.deepEqual(readFileSync(file),busy);
   assert.equal((await secure("/mission/Complete",{stage_id:"n_01_01",play_info:'{"clear":0}'})).body.ret_data.accepted,true);
@@ -112,7 +138,12 @@ try {
   await stop();await launch("disabled",undefined); // No policy JSON: captured history owns the retained wire table.
   assert.deepEqual(owned(),current);assert.deepEqual((await secure("/reference/GetCardOvercome")).body.ret_data,reference.ret_data);
   assert.deepEqual((await secure("/reference/GetItem")).body.ret_data.item.find((row:any)=>row.id==='local_overcome_stone'),policy.items[0]);
-  const stable=readFileSync(file),repair=await secure("/world/RefreshInven",{card_inst_list:JSON.stringify([targetId]),item_ref_list:'["local_overcome_stone"]'});
+  const stable=readFileSync(file);
+  const coldAwakeningReference=(await secure("/reference/GetCardAwaken")).body;
+  assert.equal(coldAwakeningReference.result_code,1);
+  assert.deepEqual(coldAwakeningReference.ret_data,awakeningReference.ret_data);
+  assert.deepEqual(readFileSync(file),stable);
+  const repair=await secure("/world/RefreshInven",{card_inst_list:JSON.stringify([targetId]),item_ref_list:'["local_overcome_stone"]'});
   assert.equal(repair.body.result_code,1);assert.deepEqual(repair.body.ret_data.card,[{...target,overcome_cnt:1}]);
   assert.equal(repair.body.ret_data.item.length,1);assert.equal(repair.body.ret_data.item[0].qty,2);assert.ok(repair.text.includes(`"inst_id":${materialId}`));
   assert.equal((await secure("/gym/Overcome",packet)).body.result_code,2001);assert.deepEqual(readFileSync(file),stable,"Mode-off reads/absolute repair/refusal cannot change retained effects or ownership");

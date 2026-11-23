@@ -1,7 +1,7 @@
 import { LEGACY_WAVE_REF_ID, starterAreas, starterBookReference, starterLevels, starterMonsterTable, starterReference, starterStageMonstersByMonsterId, starterStageMonstersByStageId, starterStages, type StageMonsterRecord } from "./bootstrap.js";
 import { NativeAuthError,ServerState } from "./state.js";
 import { campaignReceiptProjection, recordCampaignReceipt } from "./campaign-receipt-trace.js";
-import { RESOURCE_REFRESH_SECONDS } from "./game.js";
+import { DEFAULT_RESOURCE_CAPS, RESOURCE_REFRESH_SECONDS } from "./game.js";
 import { rankUpRows, trainingPrices } from "./training.js";
 import { supplyReference } from "./supply.js";
 import { arenaReference, arenaStageReference, arenaRival, ARENA_RIVAL_PVID } from "./arena.js";
@@ -299,8 +299,8 @@ export function gameResponse(state: ServerState, route: string, payload: Record<
   // Fight Club has dedicated profile, BP and result state. Its automatic
   // GetMyRank callback consumes a root rank scalar, separate from Enter.
   if(route==="/arena/SaveComment")return state.arenaCommentAction(payload,headers);
-  if(route==="/arena/GetFriendRankList"||route==="/arena/GetGlobalRankList")return state.arenaRankingAction(route,payload,headers);
-  if (["/arena/Enter", "/arena/GetMyRank", "/arena/FindRival", "/arena/BattleStart", "/arena/BattleComplete", "/arena/RefreshRival"].includes(route))
+  if(route==="/arena/GetFriendRankList"||route==="/arena/GetGlobalRankList"||route==="/arena/PrevSeasonRanking")return state.arenaRankingAction(route,payload,headers);
+  if (["/arena/Enter", "/arena/GetMyRank", "/arena/FindRival", "/arena/BattleStart", "/arena/BattleComplete", "/arena/RefreshRival", "/arena/WeeklyReward"].includes(route))
     return state.arenaAction(route, payload, headers);
   // **[RECOVERED]** The recruitment pull. `CSRSyncLottery::ReqGachaPremiumCB`
   // (0xf74fb0) reads `ret_data.cnt` (MUST be a JSON number - it is type-checked
@@ -317,7 +317,7 @@ export function gameResponse(state: ServerState, route: string, payload: Record<
   if (route === "/shop/GachaPremium") return state.gachaPremium(payload, headers);
   if (route === "/shop/PieceExchange") return state.pieceExchange(payload, headers);
   if (route === "/shop/BuyGlobalItem") return state.buyFuel(payload, headers);
-  if (route === "/reference/GetItem") return state.envelope(state.itemReferenceRows());
+  if (route === "/reference/GetItem") return state.envelope(state.itemReferenceDisplayRows());
   // RequestRef callback91abb8 indexes ret_data.ref/event_ref; RequestInst
   // callback91b22c passes ret_data directly to ParseInst. Entry reads only.
   if (route === "/explore/GetRef") return state.envelope(hunterSearchReference());
@@ -330,8 +330,12 @@ export function gameResponse(state: ServerState, route: string, payload: Record<
   if (route === "/gym/LevelUp") return state.trainCard(payload, headers);
   if (route === "/gym/RankUp") return state.rankUpCard(payload, headers);
   if (route === "/gym/Overcome") return state.overcomeHunter(payload,headers);
+  if (route === "/reference/GetCardAwaken") return state.envelope({ base: [], overcome: [], overcome_src_list: [] });
+  if (route === "/gym/Awaken" || route === "/gym/AwakenOvercome") {
+    return state.envelope(null, { result_code: 2001, code: 2001, error: "Hunter awakening is unavailable" });
+  }
   if (route === "/reference/GetCardOvercome") {
-    const reference=state.hunterOvercomeReference();if(reference)return state.envelope(reference);
+    return state.envelope(state.hunterOvercomeReference() ?? { effect: [], src: [] });
   }
   if (route === "/shop/SellCard") return state.sellCards(payload, headers);
   if (route === "/gym/RankUpBundle") return state.groupRankUpCards(payload, headers);
@@ -353,7 +357,16 @@ export function gameResponse(state: ServerState, route: string, payload: Record<
   if (route === "/supply/ActivityReward") return state.claimActivitySupply(payload, headers);
   if (route === "/lobby/GetWeather") return state.envelope({ weather: 0, weather_id: "", end_time: 0 });
   if (route === "/lobby/GetNotiInfo") return state.envelope({ notice: [], popup: [], defense_endtime: 0 });
-  if (route === "/lobby/GetShopInst") return state.envelope([]);
+  if (["/reference/GetShop", "/lobby/GetShopInst", "/shop/Refresh", "/shop/BuyItem"].includes(route)) {
+    const market = state.fightChipMarket(route, payload, headers);
+    if (market) return market;
+  }
+  if (route === "/lobby/GetShopInst") return state.envelope({ list: [] });
+  if (route === "/reference/GetShop") return state.envelope({ list: [], reset_price: [] });
+  if (route === "/shop/GachaSpecificList") return state.selectionRosterResponse(payload, headers);
+  if (route === "/shop/BuyItem" || route === "/shop/Refresh" || route === "/shop/Reset") {
+    return state.envelope(null, { result_code: 2001, code: 2001, error: "Ordinary shop offers are unavailable" });
+  }
   if (route === "/achievement/GetInstList") return state.envelope([]);
   // --- mail and social, implemented from analysis/research/mail-social.md ---
 
@@ -413,21 +426,24 @@ export function gameResponse(state: ServerState, route: string, payload: Record<
   if (route === "/reference/GetCardEnhancePrice") return state.envelope(trainingPrices);
   if (route === "/lobby/GetCardBook") return state.cardBook(payload, headers);
   if (route === "/reference/GetLevel") return state.envelope(starterLevels);
-  if (route === "/reference/GetExtra") return state.envelope({
-    max_ap: 50, max_bp: 10, ap_refresh_interval: RESOURCE_REFRESH_SECONDS.ap, bp_refresh_interval: RESOURCE_REFRESH_SECONDS.bp,
-    // SetExtra (0xdd819c) reads numeric server_utc and calls CGMTime::SetTime
-    // at 0xdd855e. Without this, energy deadlines use an unsynchronized clock.
-    // Original local timezone/day anchors remain unresolved; the local clock
-    // below uses the explicit UTC replica policy required by Mirage timing.
-    server_utc: Math.floor(Date.now() / 1000),
-    // SetExtra passes this to CGMTime+0x28. Mirage end_ltime uses that clock.
-    // UTC is explicit replica policy; original local timezone is unrecovered.
-    local_time: Math.floor(Date.now() / 1000),
-    iap_bonus: [], client_option: [], card_sell_profit: state.cardSaleProfitReference(),
-    maintenance: 0, battle_server_maintenance: 0, server_maintenance: 0,
-  });
+  if (route === "/reference/GetExtra") {
+    const utc = Math.floor(Date.now() / 1000);
+    return state.envelope({
+      max_ap: DEFAULT_RESOURCE_CAPS.ap, max_bp: DEFAULT_RESOURCE_CAPS.bp, ap_refresh_interval: RESOURCE_REFRESH_SECONDS.ap, bp_refresh_interval: RESOURCE_REFRESH_SECONDS.bp,
+      // SetExtra (0xdd819c) reads numeric server_utc and calls CGMTime::SetTime
+      // at 0xdd855e. Without this, energy deadlines use an unsynchronized clock.
+      // Original local timezone/day anchors remain unresolved; the local clock
+      // below uses the explicit UTC replica policy required by Mirage timing.
+      server_utc: utc,
+      // SetExtra passes this to CGMTime+0x28. Mirage end_ltime uses that clock.
+      // UTC is explicit replica policy; original local timezone is unrecovered.
+      local_time: utc,
+      iap_bonus: [], client_option: [], card_sell_profit: state.cardSaleProfitReference(),
+      maintenance: 0, battle_server_maintenance: 0, server_maintenance: 0,
+    });
+  }
   if (route === "/reference/GetBattle") return state.envelope({
-    ...arenaReference(),
+    ...arenaReference(state.arenaWeeklyPreview),
     maintenance: 0,
     battle_server_maintenance: 0,
     server_maintenance: 0,
@@ -446,7 +462,15 @@ export function gameResponse(state: ServerState, route: string, payload: Record<
   if (route === "/reference/GetArea") {
     // Object form: `SetArea` reads ret_data.area[]. The stage links are nested
     // per area, at starterAreas.area[i].stage[].
-    return state.envelope(starterAreas);
+    return state.envelope({
+      ...starterAreas,
+      // Native SetArea parses these two fields from embedded JSON text.
+      achieve_reward: starterAreas.achieve_reward.map((reward) => ({
+        ...reward,
+        item_list: JSON.stringify(reward.item_list),
+        card_list: JSON.stringify(reward.card_list),
+      })),
+    });
   }
   if (route === "/reference/GetMonster") {
     // **[RECOVERED]** hop 3 of the monster round trip. `CSRSyncMStage::

@@ -1,3 +1,4 @@
+import {exactItemIdentity} from "./inventory-item-sync.js";
 import {createHash} from "node:crypto";
 import type {LocalGameState} from "./game.js";
 import type {FishingItemReference} from "./fishing-item-references.js";
@@ -85,13 +86,13 @@ export function validateFishingTutorialEnd(raw:unknown):void {
     throw new TypeError("Fishing tutorial auth fields require scalar form data");
 }
 function inventory(game:LocalGameState) {
-  const ids=new Set<number>(),items=array(game.items).map(raw=>{
-    const row=object(raw,["inst_id","ref_id","qty","lock"]),inst_id=uint(row.inst_id,1,Number.MAX_SAFE_INTEGER);
-    if(ids.has(inst_id))throw new TypeError("Fishing tutorial inventory has duplicate identities");ids.add(inst_id);
-    return {inst_id,ref_id:text(row.ref_id),qty:uint(row.qty),lock:uint(row.lock,0,1)};
+  const ids=new Set<string>(),items=game.items.map(raw=>{
+    const row=object(raw,["inst_id","ref_id","qty","lock"]),id=exactItemIdentity(row.inst_id);
+    if(ids.has(id))throw new TypeError("Fishing tutorial inventory has duplicate identities");ids.add(id);
+    return {inst_id:raw.inst_id,ref_id:text(row.ref_id),qty:uint(row.qty),lock:uint(row.lock,0,1)};
   });
   const next=uint(game.next_item_inst_id,1,Number.MAX_SAFE_INTEGER);
-  if(items.some(item=>item.inst_id>=next))throw new TypeError("Fishing tutorial allocator must exceed all owned item IDs");
+  if(items.some(item=>Number(item.inst_id)>=next && Number(item.inst_id)<=Number.MAX_SAFE_INTEGER))throw new TypeError("Fishing tutorial allocator must exceed all owned item IDs");
   return {items,next};
 }
 export function validateFishingTutorialStock(game:LocalGameState,rawJournal:FishingTutorialJournal):void {

@@ -8,13 +8,17 @@ export function cardSyncIds(raw:unknown):string[] {
     if(raw.length>32768||!(/^[ \t\r\n]*\[[ \t\r\n]*(?:[1-9]\d*[ \t\r\n]*(?:,[ \t\r\n]*[1-9]\d*[ \t\r\n]*)*)?\][ \t\r\n]*$/).test(raw))
       throw new TypeError("Card sync requires a JSON numeric identity list");
     const body=raw.trim().slice(1,-1).trim();tokens=body?body.split(",").map(value=>value.trim()):[];
-  }else if(Array.isArray(raw)&&raw.length<=LOCAL_CARD_SYNC_MAX) {
-    tokens=Array.from(raw,value=>{
-      if(typeof value!=="number"||!Number.isSafeInteger(value)||value<=0)throw new TypeError("Card sync array IDs require exact positive integers");
-      return String(value);
+  }else if(Array.isArray(raw)&&Object.getPrototypeOf(raw)===Array.prototype&&
+      raw.length<=LOCAL_CARD_SYNC_MAX&&Reflect.ownKeys(raw).length===raw.length+1) {
+    tokens=Array.from({length:raw.length},(_,index)=>{
+      const field=Object.getOwnPropertyDescriptor(raw,String(index));
+      if(!field?.enumerable||!Object.hasOwn(field,"value")||
+        typeof field.value!=="number"||!Number.isSafeInteger(field.value)||field.value<=0)
+        throw new TypeError("Card sync array IDs require exact positive integers");
+      return String(field.value);
     });
   }else throw new TypeError("Card sync requires a bounded identity list");
-  if(tokens.length>LOCAL_CARD_SYNC_MAX||tokens.some(id=>BigInt(id)>0xffff_ffff_ffff_ffffn))
+  if(tokens.length>LOCAL_CARD_SYNC_MAX||tokens.some(id=>id.length>20||BigInt(id)>0xffff_ffff_ffff_ffffn))
     throw new TypeError("Card sync identity width/batch limit exceeded");
   return [...new Set(tokens)];
 }

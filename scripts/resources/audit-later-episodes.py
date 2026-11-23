@@ -49,6 +49,22 @@ def literal_owners(wanted):
 def audit():
     season, season_hash = hashed_json('resources/reference/episodes/EPISODE_S01.json')
     stat_rows, stat_hash = hashed_json('resources/reference/episodes/EPISODE_STAT_ACTORS.json')
+    episode_data = (ROOT / 'resources/runtime/assets/R_EPISODE.jet').read_bytes()
+    episode_index = jet.index_jet(episode_data)
+    cb0602, _ = hashed_json('resources/reference/episodes/EPISODE_COMBAT_CB0602.json')
+    expected_records = {'SEASON1': season, 'STAT': stat_rows, 'CB0602': cb0602}
+    e06_s04 = next(story for chapter in season['childs'] if chapter['id'] == 'E06'
+                  for story in chapter['childs'] if story['id'] == 'E06_S04')
+    for name, expected in expected_records.items():
+        rows = [row for row in episode_index['resources'] if row['name'] == name]
+        if len(rows) != 1:
+            raise ValueError('Expected one original Episode record: ' + name)
+        raw = b''.join(jet.inflate_chunk(
+            episode_data[chunk['payload_offset']:chunk['payload_offset'] + chunk['stored_bytes']],
+            chunk['raw_bytes']) for chunk in rows[0]['chunks'])
+        if (raw[:2] != b'RW' or int.from_bytes(raw[2:6], 'little') != len(raw) - 6 or
+                json.loads(raw[6:]) != expected):
+            raise ValueError('Original Episode pack and reference differ: ' + name)
     env_path = ROOT / 'resources/reference/recovered-data/environments.csv'
     with env_path.open(encoding='utf-8', newline='') as stream:
         environments = {row['#ID']: row['PreFix'] for row in csv.DictReader(stream)}
@@ -96,8 +112,11 @@ def audit():
         if any(not re.fullmatch(r'[A-Z0-9_.]+', token) for token in tokens):
             raise ValueError('Nonliteral or uninspected script resource: ' + name)
         combats = re.findall(r'\bcombat_goto\s+id:\s*(CB[A-Z0-9_]+)', scripts)
+        clear_nodes = [entry.attrib['ID'] for entry in entries
+                       if any(line.strip() == 'episode_clear'
+                              for line in (entry.findtext('UserScript') or '').splitlines())]
         report = {'name': name, 'nodes': len(nodes), 'reachable': len(reached),
-                  'xml_sha256': hashlib.sha256(raw[6:]).hexdigest(), 'scripted_combat_ids': combats}
+                  'xml_sha256': hashlib.sha256(raw[6:]).hexdigest(), 'scripted_combat_ids': combats, 'episode_clear_nodes': clear_nodes}
         parsed[name] = report, set(tokens), actors, combats
         return parsed[name]
 
@@ -173,6 +192,9 @@ def audit():
             'season_sha256': season_hash, 'actor_table_sha256': stat_hash,
             'environment_table_sha256': hashlib.sha256(env_path.read_bytes()).hexdigest(),
             'dialogue_pack_sha256': index['sha256'],
+            'episode_pack_sha256': episode_index['sha256'],
+            'e06_s04_dialogues': [decode_dialogue(name)[0] for name in (e06_s04['entrypoint'],
+                                  cb0602['win_dialog'], cb0602['lose_dialog'], cb0602['lose_dialog2'])],
             'baseline_profile': profile['name'], 'baseline_groups': len(selected), 'scanned_original_packs': scanned,
             'chapters': chapters, 'dialogues': sum(len(c['dialogs']) for c in chapters),
             'reachable_nodes': sum(d['reachable'] for c in chapters for d in c['dialogs']),

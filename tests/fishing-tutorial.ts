@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {createLocalGameState} from "../src/game.js";
 import {configuredFishingItems} from "../src/fishing-item-references.js";
 import {configuredFishingCatalogue} from "../src/fishing-catalogue.js";
-import {fishingEndLog} from "../src/fishing-casts.js";
+import {parseFishingEnd} from "../src/fishing-casts.js";
 import {configuredFishingTutorial,fishingTutorialReferenceHash,normalizeFishingTutorial,
   validateFishingTutorialStock,validateFishingTutorialEnd,planFishingTutorial} from "../src/fishing-tutorial.js";
 
@@ -45,7 +45,7 @@ for(const bad of [null,[],{}, {log_id:-1,is_win:0},{log_id:1,is_win:1},{log_id:"
   assert.throws(()=>planFishingTutorial(game,7,policy,hash,catalogue,bad,1234));
   assert.deepEqual(game,original);assert.equal(game.items[0],itemRef);
 }
-assert.throws(()=>fishingEndLog({log_id:-1,is_win:1}),"ordinary logs must continue refusing the tutorial sentinel");
+assert.throws(()=>parseFishingEnd({log_id:-1,is_win:1}),"ordinary logs must continue refusing the tutorial sentinel");
 
 for(const key of ["name","desc","thumbnail_id","effect","rank","sell_price","collect_qty"] as const) {
   const changed=structuredClone(items);const item=changed[0] as unknown as Record<string,unknown>;

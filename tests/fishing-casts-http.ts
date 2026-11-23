@@ -78,6 +78,9 @@ try {
   assert.deepEqual(caught.ret_data.consumed_inst_list,[{inst_id:firstId,qty:2}]);
   assert.deepEqual((await secure("/fishing/GetRecord",{})).decoded.ret_data,[{fish_id:castFish.id,grade:1,length:100}]);
   const caughtBytes=readFileSync(file);
+  for (const invalid of [{log_id: "1"}, {log_id: "1", is_win: "2"}] as Record<string, string>[]) {
+    assert.equal((await secure("/fishing/EndWithSell", invalid)).decoded.result_code, 2001);
+  }
   assert.equal((await secure("/fishing/EndWithSell",{log_id:"1",is_win:"0"})).decoded.result_code,10203);
   assert.deepEqual(readFileSync(file),caughtBytes,"No additive receipt or duplicate award on lost-response recovery");
   const sold=(await secure("/fishing/SellFish",{fish_id:castFish.id,grade:"1",qty:"1"})).decoded;
@@ -102,6 +105,37 @@ try {
   assert.equal((await secure("/fishing/Begin",castContext)).decoded.result_code,2001);
   assert.deepEqual((await secure("/fishing/GetRecord",{})).decoded.ret_data,[{fish_id:castFish.id,grade:1,length:100}]);
   assert.deepEqual(readFileSync(file),settled,"Disabled producer preserves its earned records and both inventories");
+  // Separate save with imported same-grade stock and the existing test transport.
+  const stockedFile = path.join(dir, "stocked.json");
+  const stockedSave = structuredClone(saved);
+  stockedSave.transportKeys = after.transportKeys;
+  stockedSave.sessionBindings = after.sessionBindings;
+  const stockedGame = stockedSave.gameStates[0][1];
+  const olderId = firstId - 1;
+  stockedGame.items.push({inst_id: olderId, ref_id: castFish.id, qty: 1, lock: 0});
+  stockedGame.owned_fish = [{fish_id: castFish.id, b_cnt: 1, s_cnt: 0, g_cnt: 0}];
+  writeFileSync(stockedFile, JSON.stringify(stockedSave));
+  const stockedOptions = {...options, ...castOptions("sell"), stateFile: stockedFile, fishingSaleBindings: {
+    [String(auth.pvid)]: [{fish_id: castFish.id, grade: 1, inst_id: olderId}],
+  }};
+  await close(); ctx = createApp(stockedOptions); await listen();
+  assert.equal((await secure("/shop/BuyGlobalItem", {
+    target_ref_id: "LU003", price_type: "1", item_inst_id: "0", qty: "1",
+  })).decoded.result_code, 1);
+  assert.equal((await secure("/fishing/Begin", castContext)).decoded.ret_data.log_id, 1);
+  const auto = (await secure("/fishing/EndWithSell", {log_id: "1", is_win: "1"})).decoded;
+  assert.equal(auto.result_code, 1);
+  assert.deepEqual(auto.ret_data.item, [{inst_id: firstId + 1, ref_id: castFish.id, added: 1}]);
+  assert.deepEqual(auto.ret_data.sell.item, [{inst_id: firstId + 1, qty: 1}]);
+  assert.equal(auto.ret_data.sell.sell_result.b_cnt, 1);
+  assert.equal(auto.ret_data.sell.user.gold.cur, 7011);
+  await close(); ctx = createApp(stockedOptions); await listen();
+  const reloaded = (await secure("/lobby/GetItemInven", {})).decoded.ret_data.item;
+  assert.equal(reloaded.find((item: {inst_id: number}) => item.inst_id === olderId).qty, 1);
+  assert.equal(reloaded.find((item: {inst_id: number}) => item.inst_id === firstId + 1).qty, 0);
+  const autoSaved = readFileSync(stockedFile);
+  assert.equal((await secure("/fishing/EndWithSell", {log_id: "1", is_win: "1"})).decoded.result_code, 10203);
+  assert.deepEqual(readFileSync(stockedFile), autoSaved);
 } finally {
   if(server?.listening)await new Promise<void>((resolve,reject)=>server!.close(error=>error?reject(error):resolve()));
   Date.now=realNow;rmSync(dir,{recursive:true,force:true});

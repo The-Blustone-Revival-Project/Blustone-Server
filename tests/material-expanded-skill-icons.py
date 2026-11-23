@@ -63,6 +63,22 @@ for pin in manifest["packs"]:
         assert icon["image"] == {key: image[key] for key in ("name", "sha256")}
         assert image["payload_prefix_hex"] == b"I2".hex() and image["sha256"] == s2["image_sha256"]
         joins += 1
+    if ref == "052":
+        # The native selection picker appends _TH to the base resource prefix.
+        thumbnail = unique_resource(f"C{ref}_TH")
+        at = thumbnail["atprojection"]
+        assert thumbnail["payload_prefix_hex"] == b"AT".hex()
+        assert at["supported"] and len(at["frames"]) == 1
+        sprite_name = at["frames"][0]["sprite_name"]
+        assert sprite_name == f"C{ref}_THN"
+        sprite = unique_resource(sprite_name)
+        s2 = sprite["s2projection"]
+        assert sprite["payload_prefix_hex"] == b"S2".hex()
+        assert s2["supported"] and s2["image_count"] == 1
+        assert s2["image_name"] == "20W0AG"
+        image = unique_resource(s2["image_name"])
+        assert image["payload_prefix_hex"] == b"I2".hex()
+        assert image["sha256"] == s2["image_sha256"] == "8efb42253177fe4f57743b646be4d660aa631e5846b49f0755c16d58959e4943"
     # Strict parser must reject a valid package followed by a partial extra header.
     try:
         jet.index_jet(data + b"\x00")
@@ -71,4 +87,4 @@ for pin in manifest["packs"]:
     else:
         raise AssertionError("Trailing partial record accepted")
 assert joins == 30
-print("Six expanded Hunters:24 original package/ledger/profile pins, exact EOF and30 AT/S2/I2 icon joins PASS; ordinary bindings remain LOCAL.")
+print("Six expanded Hunters:24 original package/ledger/profile pins, exact EOF and30 AT/S2/I2 skill icon joins plus Windblade picker thumbnail PASS; ordinary bindings remain LOCAL.")

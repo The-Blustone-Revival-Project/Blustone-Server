@@ -104,3 +104,46 @@ row already contains the selected local binding, while a different original
 full-size reward resource remains unjoined. Preserve earned VIP EXP and all
 inventory/cooldown state. Any later display validation must not replay an
 already claimed reward or invent original item rank/use-type mappings.
+
+
+## Full-resolution day-four receipt
+
+The later disposable Android receipt at Instrumented
+local/calendar-day4-receipt.png shows a small teal fleur-de-lis in the
+Veteran EXP slot. At 720×1280, the high-chroma core spans x270–281 and
+y632–645 (80 pixels with green ≥ red + 30 and blue ≥ red + 28).
+The glyph is easy to miss at viewer scale. This corrects the earlier
+description of that particular receipt as blank.
+
+The original ICON_VE sprite resolves directly to a 14×17 image with
+anchor (-7,-8). The adjacent gold thumbnail IT_CO uses a sprite
+with anchor (-75,-75). Both sprites have the same stored transform.
+Together with the cached VIP1 mapping, the receipt is consistent with
+the small footer glyph rendering in the reward slot. The original
+full-size Veteran EXP reward art assignment remains unrecovered.
+
+
+## Veteran progress bar endpoint labels
+
+The day-four receipt's 3 and 1 flank a progress bar. The disposable
+save records Veteran EXP increasing from 60 to 80. The retained
+original ARM library (SHA-256 c4646ac3817b0008b6ea387fde9c8279fd439343ccc272acdc5883fab9d00eec)
+explains the two labels in CSRPopUpGetReward::SetVip (Gc57ca4).
+
+The popup resolves RE_VIP0 and RE_VIP1 at Gc57d00 and Gc57d20 and
+reads the current Veteran level once at Gc57d3c. In the non-cap
+branch it chooses the endpoint frames using this level and the next
+one (Gc57f60/Gc57f82). It displays the current level modulo three
+with zero rendered as three (Gc58098..Gc580ae), and the following
+numeral on the other endpoint (Gc5813c). The zero-remainder path
+has its own label setup. The configured local [0, 1000] reference
+and native GetVIPLevel's threshold comparison give internal level
+zero for both 60 and 80 EXP. These endpoint labels do not encode a
+before/after Veteran level change.
+
+SetVipProgressBar independently loads current PlayData VIP EXP as
+unsigned at Gc571ce..Gc571d2, converts the reward amount to float,
+and subtracts it at Gc5720a before dividing by the selected maximum
+EXP. For this receipt the operands are 80 and 20, so the starting
+progress is 60/1000. This resolves the earlier unsigned-underflow
+hypothesis for the captured day-four path.

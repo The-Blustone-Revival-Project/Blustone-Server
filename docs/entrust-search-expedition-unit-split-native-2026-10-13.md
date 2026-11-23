@@ -124,3 +124,45 @@ known stage fuel input, Guild TYPE4 duration arithmetic and explicit local
 overflow admission. No route activation, AP debit, job creation or rewards
 follow merely from that helper. Original server duration production may be
 returned separately and is not proven equal to the preview in all cases.
+
+### Linux Dispatch tutorial failure (2026-11-18)
+
+Supply QA's native stage-5 completion led to the Dispatch tutorial for stage
+4. The app exited on entering the Dispatch scene before any Entrust request.
+The runtime ARM PC, module offset 0xe69e26, maps to original Thumb
+0xe79e26 in `SetSlideView`. This is a load through r0 after fetching a
+parent link from the node in r5. Earlier in the same function, the VIP-level
+lookup can fall back to the tree sentinel in fp if it finds no applicable
+entry (0xe79cba–0xe79cf0). The reference currently ships empty benefit
+arrays for both local VIP levels. The empty-tree path is a concrete candidate
+for the pre-request crash. The exact benefit filter and the smallest valid
+reference row still need to be established before changing the catalog.
+
+The exact filter is now resolved from the original ELF. `SetSlideView`
+iterates `CSRUserLV::GetVIPData(level)` benefit vectors (0xe79bde–0xe79be8).
+It requires a 20-byte descriptor at benefit +4 and compares it against
+`UNLOCK_ENTRUST_RELAY` (0xe79bce/0xe79c1c, ELF string offset 0x1d7a99a).
+For matching rows it parses the numeric text at benefit +0x28 and inserts the
+VIP level and count into the slider's lookup tree (0xe79c24–0xe79c44).
+This explains why empty benefit arrays provide no eligible limit row.
+The exact JSON parser keys and original count values remain open. No
+benefit rows or job admission policy were changed.
+
+Resolved the VIP parser's five fields from `CSRUserLV::SetLevel`:
+`benefit_id`, `title`, `desc`, `type`, and `param`. The descriptor,
+title, description and parameter are parsed as strings. The isolated
+development launcher now requests an opt-in benefit row with
+`benefit_id: UNLOCK_ENTRUST_RELAY` and `param: "2"` for each local VIP
+level. Two is an authored diagnostic slider limit. Build and compiled
+default/opt-in catalog checks passed. Native scene entry and actual
+Dispatch job support still need validation with the new image.
+
+The rebuilt isolated replica served the opt-in reference on a fresh
+`/reference/GetLevel` request. On Supply QA, Snowfield stage 4's ordinary
+Dispatch screen opened successfully and the plus button moved from one
+run (1 Fuel, 2:30) to two runs (2 Fuel, 5:00). Captures:
+Instrumented `local/android-lab/dispatch-slider-native.png` and
+`local/android-lab/dispatch-slider-two.png`. This verifies the ordinary
+screen and slider with the authored benefit row. The tutorial wrapper
+was no longer active after restarting. No job was submitted because
+this replica does not enable timed Dispatch admission.

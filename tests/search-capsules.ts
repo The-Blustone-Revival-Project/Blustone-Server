@@ -56,5 +56,26 @@ try {
   const cappedResult = state.completeMission({ ...cappedAuth, stage_id: "n_01_01", play_info: '{"clear":1}' }, {}).ret_data as { item: unknown[] };
   assert.deepEqual(cappedResult.item, []);
   assert.equal(cappedGame.next_item_inst_id, Number.MAX_SAFE_INTEGER, "new capsule allocator must remain reloadable at capacity");
+  cappedGame.next_item_inst_id = 1;
+  cappedGame.items.push({ inst_id: 1, ref_id: "AP1", qty: 1, lock: 0 });
+  state.startMission({ ...cappedAuth, stage_id: "n_01_01" }, {});
+  const collided = state.completeMission({ ...cappedAuth, stage_id: "n_01_01", play_info: '{"clear":1}' }, {})
+    .ret_data as { item: unknown[]; accepted: boolean };
+  assert.equal(collided.accepted, true);
+  assert.deepEqual(collided.item, []);
+  assert.equal(cappedGame.items.length, 1);
+  assert.equal(cappedGame.next_item_inst_id, 1);
+  const stack = game.items.find(row => row.ref_id === SEARCH_CAPSULE_ID)!;
+  const wideId = "9007199254741001";
+  Object.assign(stack, { inst_id: wideId, qty: 2 });
+  game.items.push({ ...stack, ref_id: "AP1" });
+  start();
+  assert.deepEqual(finish(1).item, [], "Ambiguous existing identity cannot receive a capsule");
+  assert.equal(stack.qty, 2);
+  game.items.pop();
+  start();
+  assert.match(JSON.stringify(finish(1).item), /"inst_id":9007199254741001[,}]/);
+  assert.equal(stack.qty, 3);
+  assert.equal(String(stack.inst_id), wideId);
   console.log("Search capsules: native ID, earned matching victories, replay/defeat isolation, additive stack, restart and overflow passed; UI unverified.");
 } finally { rmSync(folder, { recursive: true, force: true }); }

@@ -116,3 +116,72 @@ exactcur fields/removals/gold3800, insufficient-source repeat refuses, and
 restart preserves exact projected ownership apart from lobby fuel clocks.
 --exercise-bulk requires --fixture; private preserved saves cannot be mutation
 targets. Native rendering remains pending.
+
+### Native Android one-star batch
+
+On the isolated Linux Android replica, added exactly four authored,
+unlocked rank-one 002 instances to a disposable guest copy. Entered
+Gym, chose Westfield's training option, then Hunter List, Group
+Advancement and the one-star to two-star option. The native preview
+showed four owned and four usable Hunters, one destination and
+1,200 gold. One Group Advancement confirmation sent one signed
+RankUpBundle request and rendered Advancement Complete with four
+one-star Hunters advanced to one two-star Hunter.
+
+The save showed the lowest authored instance preserved and promoted
+to rank two, the other three consumed and an exact 1,200-gold debit.
+Starter Hunters, decks, other recruited Hunters and all peer games
+matched the input fixture. The compiled group-rank-up regression
+passed. This qualifies the one-star batch with the local pricing
+and source selection policy. The two-star batch and original
+selection order are outside this run.
+
+Restored the standard lab and native profile with the app stopped.
+Both baseline server saves and the normal UserDB archive matched
+and the standard manifest returned HTTP 200. The disposable input,
+settled output and result capture are private.
+
+### Native Android two-star batch
+
+A separate disposable guest copy added exactly five authored,
+unlocked rank-two 002 Hunters. The second Group Advancement option
+showed five owned and five usable Hunters, one rank-three destination
+and a 2,200-gold cost. One confirmation sent one signed RankUpBundle
+request, and the client rendered Advancement Complete for a single
+three-star Hunter.
+
+The save showed the lowest authored instance promoted to rank three
+at zero EXP, four authored instances consumed and an exact 2,200-gold
+debit. Starter Hunters, decks, other recruited Hunters and all peer
+games matched the input. The existing compiled Group Advancement
+regression passed. Both single-batch grade paths now have native
+coverage under the replica's local pricing and deterministic selection.
+The original selection order and larger simultaneous batches remain
+outside this check.
+
+The app was stopped and the standard lab restored. Both baseline
+server saves and normal UserDB matched their checksums, and the
+normal manifest returned HTTP 200. Captures and both replay saves
+remain private.
+
+### Native Android multi-destination batch
+
+A fresh disposable replay added eight unlocked rank-one Hunters.
+The native screen defaulted to eight sources, two destinations and
+2,400 gold. Minus changed the preview to four, one and 1,200 gold.
+Plus restored eight, two and 2,400 gold. The confirmation sent one
+signed RankUpBundle request and the result displayed two two-star
+Hunters. Dismissing the result returned to a zero-count preview with
+the advancement button disabled.
+
+The server save retained the two lowest authored identities at rank
+two and zero EXP, consumed the other six and debited exactly 2,400
+gold. All other Hunter rows, decks and peer games matched their
+inputs. The compiled regression passed. This verifies a native
+multi-destination receipt and immediate source exhaustion under the
+local selection and price policy. Original selection order and the
+maximum supported native batch remain unverified.
+
+The app was stopped and the normal lab restored. The normal UserDB
+and both baseline saves matched their recorded checksums, and the
+standard manifest returned HTTP 200.

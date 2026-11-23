@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { ServerState } from "./legacy-state-fixture.js";
@@ -18,16 +18,29 @@ try {
   const unauthorized = gameResponse(state, "/episode/Read", { id: "r_E01_S01" }) as any;
   assert.notEqual(unauthorized.result_code, 1); assert.equal(unauthorized.ret_data.dailyquest_min_stage, "");
   assert.deepEqual(call("GetLog").ret_data, { read_log: [], reward_log: [] });
-  const privateState = state as any;
-  const persistNormally = privateState.persist.bind(state);
-  privateState.persist = () => { throw new Error("Simulated Episode save failure"); };
+  const originalProgress = game.episode_progress;
   const emptyGame = JSON.stringify(game);
-  for (const id of ["r_E01_S01", "E01_S01"]) {
-    assert.notEqual(call("Read", id).result_code, 1);
-    assert.equal(call("Read", id).ret_data.dailyquest_min_stage, "");
-    assert.equal(JSON.stringify(game), emptyGame, "save refusal cannot leave a flag that makes deferred retry skip persistence");
+  const savedBeforeFailure = readFileSync(file);
+  const blockedDestination = path.join(dir, "blocked-rename");
+  for (const failure of ["write", "rename"] as const) {
+    const blockedPath = failure === "write" ? file + ".tmp" : blockedDestination;
+    mkdirSync(blockedPath);
+    if (failure === "rename") (state as any).stateFile = blockedDestination;
+    try {
+      for (const id of ["r_E01_S01", "E01_S01"]) {
+        const response = call("Read", id);
+        assert.notEqual(response.result_code, 1);
+        assert.equal(response.ret_data.dailyquest_min_stage, "");
+        assert.equal(JSON.stringify(game), emptyGame);
+        assert.equal(game.episode_progress, originalProgress);
+        assert.deepEqual(readFileSync(file), savedBeforeFailure);
+      }
+    } finally {
+      (state as any).stateFile = file;
+      rmdirSync(blockedPath);
+      if (failure === "rename") rmSync(blockedDestination + ".tmp", { force: true });
+    }
   }
-  privateState.persist = persistNormally;
   const gameplay = JSON.stringify({ ...game, episode_progress: null });
   for (const id of ["r_E01_S01", "E01_S01", "r_E01_S02", "E01_S02", "E01"]) {
     assert.deepEqual(call("Read", id).ret_data, { dailyquest_min_stage: "", daily_quest: [], linear_quest: [] });
@@ -36,7 +49,15 @@ try {
   const log = { read_log: ["E01", "E01_S01", "E01_S02", "r_E01_S01", "r_E01_S02"].map((id) => ({ id })), reward_log: [] };
   assert.deepEqual(call("GetLog").ret_data, log);
   const saved = JSON.stringify(game);
-  call("Read", "r_E01_S01"); call("Read", "E01_S01");
+  const committedBytes = readFileSync(file);
+  mkdirSync(file + ".tmp");
+  try {
+    assert.equal(call("Read", "r_E01_S01").result_code, 1);
+    assert.equal(call("Read", "E01_S01").result_code, 1);
+    assert.deepEqual(readFileSync(file), committedBytes);
+  } finally {
+    rmdirSync(file + ".tmp");
+  }
   assert.equal(JSON.stringify(game), saved, "native deferred retries are idempotent");
   for (const id of ["", "r_", "r_r_E01_S01", "EV05", "r_EV05", "n_01_01", 1, ["E01"], "E99_S01"]) {
     assert.notEqual(call("Read", id).result_code, 1);

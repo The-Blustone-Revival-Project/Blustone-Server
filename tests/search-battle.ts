@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ServerState } from "./legacy-state-fixture.js";
@@ -40,7 +40,8 @@ try {
   const ownership = JSON.stringify([game.starter_cards, game.recruited_cards, game.stage_achievements, game.tutorial]);
   const before = JSON.stringify(game);
   for (const bad of [{ ...start, owner: "42" }, { ...start, friend_pvid: "42" }, { ...start, type: "2" },
-    { ...start, vfid: "unknown" }, { ...start, ref_id: "unknown" }]) assert.notEqual(begin(bad).result_code, 1);
+    { ...start, vfid: "unknown" }, { ...start, ref_id: "unknown" },
+    { ...start, friend_leader_id: String(SEARCH_HELPER_SERIAL + 1) }]) assert.notEqual(begin(bad).result_code, 1);
   assert.equal(JSON.stringify(game), before, "unsupported identity/helper refuses atomically");
   const originalId = game.recruited_cards[0]?.inst_id ?? game.starter_cards[0].inst_id;
   const collisionCard = game.recruited_cards[0] ?? game.starter_cards[0];
@@ -60,6 +61,11 @@ try {
   const changedDeck = currentDeck.list.filter((id) => id > 0).reverse();
   assert.notEqual(state.setDeck({ ...auth, deck_info: [{ type: 1, list: changedDeck }] }, {}).result_code, 1,
     "Search party cannot be changed to expose active hunters as training sources");
+  const beforeTargetChange = readFileSync(saved);
+  const targetParty = { ...auth, target_inst_id: game.leader_inst_id };
+  assert.equal((state.trainCard(targetParty, {}).ret_data as {error: string}).error, "training target is in an active battle");
+  assert.equal((state.rankUpCard(targetParty, {}).ret_data as {error: string}).error, "advancement target is in an active battle");
+  assert.deepEqual(readFileSync(saved), beforeTargetChange);
   const sourceId = game.search.active!.deck_inst_ids.find((id) => id !== game.leader_inst_id)!;
   const sourceCard = [...game.starter_cards, ...game.recruited_cards].find((card) => card.inst_id === sourceId)!;
   sourceCard.lock = 0;
@@ -69,20 +75,43 @@ try {
   assert.notEqual(state.trainCard({ ...auth, target_inst_id: game.leader_inst_id, source_inst_list: JSON.stringify([sourceId]) }, {}).result_code, 1);
   assert.notEqual(state.rankUpCard({ ...auth, target_inst_id: game.leader_inst_id, source_inst_list: JSON.stringify([sourceId]) }, {}).result_code, 1);
   assert.equal(JSON.stringify(game), protectedSnapshot, "active Search sources refuse atomically");
-  currentDeck.list = savedDeckList;
   sourceCard.lock = 1;
+  const beforeMismatch = readFileSync(saved);
+  assert.equal(begin().ret_data.error, "Search party differs from the active attempt");
+  assert.equal(state.setDeck({ ...auth, deck_info: [{ type: 1, list: changedDeck }] }, {}).result_code, 2001);
+  assert.deepEqual(readFileSync(saved), beforeMismatch);
+  assert.equal(state.setDeck({ ...auth, deck_info: [{ type: 1, list: savedDeckList }] }, {}).result_code, 1,
+    "The captured party can repair a mismatched legacy formation");
+  assert.deepEqual(game.decks.find(row => row.type === 1)?.list, savedDeckList);
   assert.deepEqual(first.ret_data.consume_result, [{ inst_id: capsule.inst_id, qty: 1 }]);
   assert.equal(first.ret_data.wave_info[0].wave, 0);
   assert.deepEqual(first.ret_data.wave_info.map((row: any) => row.wave), [0, 1]);
+  assert.deepEqual(first.ret_data.reward_cnt, [1, 1], "every native wave index has one display box");
   const oldPending = structuredClone(game.search) as any;
   oldPending.active.stage_id = "n_01_07";
   delete oldPending.active.wave_count;
+  const beforeMigration = structuredClone(oldPending);
   const migrated = normalizeSearch(oldPending);
+  assert.deepEqual(oldPending, beforeMigration, "successful migration leaves the supplied save snapshot intact");
+  const invalidPending = structuredClone(beforeMigration);
+  invalidPending.active.deck_inst_ids = [];
+  const beforeRefusal = structuredClone(invalidPending);
+  assert.throws(() => normalizeSearch(invalidPending), /Malformed Search attempt/);
+  assert.deepEqual(invalidPending, beforeRefusal, "refused migration leaves the supplied save snapshot intact");
   assert.equal(migrated.active!.stage_id, SEARCH_STAGE_ID);
   assert.equal(migrated.active!.wave_count, 2);
   assert.equal(migrated.active!.log_id, game.search.active!.log_id, "pending fixture migration preserves the log/cost/party");
   assert.deepEqual(begin().ret_data, { ...first.ret_data, consume_result: [] },
     "active retry retains log/waves without repeating the native decrement delta");
+  assert.notEqual(begin({ ...start, friend_leader_id: "18" }).result_code, 1,
+    "an unrelated serial cannot address the active helper reservation");
+  const beforeMalformedHelper = structuredClone(game);
+  const savedBeforeMalformedHelper = readFileSync(saved);
+  for (const vfid of [[start.vfid], [], null]) {
+    assert.equal(request("/explore/Begin", { ...start, vfid }).result_code, 2001);
+    assert.deepEqual(game, beforeMalformedHelper);
+    assert.deepEqual(readFileSync(saved), savedBeforeMalformedHelper);
+  }
   assert.equal(capsule.qty, 0);
   assert.notEqual(state.startMission({ ...auth, stage_id: "n_01_02" }, {}).result_code, 1);
   assert.notEqual(state.arenaAction("/arena/BattleStart", { ...auth, target_pvid: "9000001", is_revenge: "0",
@@ -107,9 +136,18 @@ try {
   assert.deepEqual(win.ret_data.wave, { cleared_wave: 2, max_wave: 2 });
   assert.equal(win.ret_data.item[0].added, 1);
   assert.equal(win.ret_data.item[0].ref_id, "local_sylvester_trace");
+  assert.deepEqual(game.search.cleared_explore, ["017"]);
+  const legacyWin = structuredClone(game.search);
+  delete legacyWin.cleared_explore;
+  assert.deepEqual(normalizeSearch(legacyWin).cleared_explore, ["017"]);
+  assert.deepEqual(request("/explore/GetInst").ret_data.cleared_explore, [], "Dispatch admission stays private");
   assert.equal(win.ret_data.detect, undefined);
   assert.equal(win.ret_data.achievement, undefined);
   assert.deepEqual(request("/abyss/GetHelperList").ret_data.virtual, [start.vfid]);
+  now -= 86_400_000;
+  assert.deepEqual(request("/abyss/GetHelperList").ret_data.virtual, [start.vfid],
+    "a backward UTC day cannot reopen a spent helper");
+  now += 86_400_000;
   assert.deepEqual(request("/explore/GetInst").ret_data.play_log, [{ ref_id: "017", log_id: log, inst_id: 0, owner: 0 }]);
   const replayReceipt = { ...win.ret_data, item: [] };
   assert.deepEqual(finish(log, 1).ret_data, replayReceipt, "End retry retains outcome/display without repeating additive inventory delta");
@@ -130,10 +168,30 @@ try {
   const second = begin({ ...start, friend_leader_id: String(SEARCH_HELPER_SERIAL) });
   assert.equal(second.result_code, 1);
   assert.ok(second.ret_data.log_id > log);
+  const pendingWithHistory = structuredClone(game.search);
+  assert.deepEqual(normalizeSearch(pendingWithHistory), pendingWithHistory);
+  const reusedLog = structuredClone(pendingWithHistory);
+  reusedLog.active!.log_id = log;
+  const beforeOverlapRefusal = structuredClone(reusedLog);
+  assert.throws(() => normalizeSearch(reusedLog), /Pending Search log overlaps settled history/);
+  assert.deepEqual(reusedLog, beforeOverlapRefusal);
+
+  const alreadyListed = structuredClone(pendingWithHistory);
+  alreadyListed.repeat.play_log.push({
+    ref_id: "017", log_id: second.ret_data.log_id, inst_id: 0, owner: 0,
+  });
+  assert.throws(() => normalizeSearch(alreadyListed), /Pending Search log overlaps settled history/);
+
   assert.notEqual(finish(log, 1).result_code, 1, "stale log cannot settle another active attempt");
   const defeat = finish(second.ret_data.log_id, 0);
   assert.equal(defeat.result_code, 1);
   assert.deepEqual(defeat.ret_data.item, []);
+  const legacyLoss = structuredClone(game.search);
+  delete legacyLoss.cleared_explore;
+  assert.equal(normalizeSearch(legacyLoss).cleared_explore, undefined, "a loss and a play log cannot prove a prior win");
+  state = new ServerState("http://localhost", saved);
+  game = state.gameFor(state.accountFor(auth, {}));
+  assert.deepEqual(game.search.cleared_explore, ["017"], "the clear survives rollover, a later loss and restart");
   assert.equal(game.items.find((row) => row.ref_id === "local_sylvester_trace")!.qty, 1);
   assert.throws(() => normalizeSearch({ ...game.search, next_log_id: 0 }), /Malformed/);
   const introAuth = state.registerGuest({ device_id: "search-onboarding" }, {}).ret_data as { otp: string };

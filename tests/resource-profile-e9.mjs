@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,writeFileSync,mkdtempSync,mkdirSync,copyFileSync,rmSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -27,6 +28,32 @@ const unchanged=env=>Object.fromEntries(Object.entries(env).filter(([key])=>!sta
 assert.deepEqual(unchanged(candidate.env),unchanged(source.env));assert.deepEqual(source,before);
 assert.deepEqual(prepareE9Profile(candidate,fixtureOptions),candidate);assert.deepEqual(read('config/profiles/current-e9.json'),candidate);
 preflight(root,candidate);
+
+// Pin both E09 battle descriptors, including power, parties and outcome routes.
+const episodePath = 'resources/reference/episodes/';
+const chapter = read(episodePath + 'EPISODE_S01.json').childs.find(row => row.id === 'E09');
+const actors = read(episodePath + 'EPISODE_STAT_ACTORS.json');
+for (const [id, storyId, entry, actorRefs, sha256] of [
+  ['CB0901', 'E09_S03', 'EP_1603A', ['024', '021', '039', '014'],
+    '7f0a7f22354ec406a764f79e5adc478509a43a736ca23aa256a101e5e199d110'],
+  ['CB0902', 'E09_S06', 'EP_1606A', ['041', '020'],
+    '7f48da9b08c36a54e1eba4d5917868038d4cf063ec3a5cb7abfaf9c215707d61'],
+]) {
+  const story = chapter.childs.find(row => row.id === storyId);
+  assert.equal(story.entrypoint, entry, storyId);
+  assert.equal(story.battle, true, storyId);
+  assert.equal(story.linkedcombatonlyforref, id, storyId);
+
+  const bytes = readFileSync(path.join(root, episodePath, `EPISODE_COMBAT_${id}.json`));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256, id);
+  for (const ref of actorRefs) {
+    const actorId = `${id}_${ref}_1`;
+    const matches = actors.filter(row => row.id === actorId);
+    assert.equal(matches.length, 1, actorId);
+    assert.deepEqual([matches[0].ref_id, matches[0].res_id], [ref, `C${ref}`], actorId);
+  }
+}
+
 // Keep this reviewed publication fixture stable when later chapters appear;
 // the real default path must independently advance beyond every current peer.
 const freshDefault=prepareE9Profile(source);

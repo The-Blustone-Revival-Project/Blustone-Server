@@ -67,3 +67,28 @@ original/DataDump file, physical phone or instrumented APK was changed.
 
 Full `npm test` passed254 programs (252 existing plus two new). Independent
 read-only integration review found no concrete issue in the rollback changes.
+
+### Linux native Mail checkpoint (2026-11-18)
+
+On the isolated Supply QA guest, Village → Clara → Receive Mail displayed the
+unread notice earned from the native `n_01_01` first clear. Opening the row
+rendered the message and persisted `is_read: 1`. The native Delete confirmation
+then produced “Successfully deleted” and an empty mailbox. The replica
+returned HTTP 200 for GetReceivedList, Read and RemoveReceived, and persisted
+an empty received list with tombstone 1. The recovered source save still
+matched the migration checksum. Captures are in Instrumented's
+`local/android-lab/mail-qa-{inbox,read,deleted}.png`.
+
+An initial PV_UNKNOWN title screen after the lab account switch recovered
+with the native Try Again button. The current checkout passed
+`npm run test:mail-atomic` (log `local/mail-linux-focused-20261118.log`).
+Native archive, bulk delete and post-failure UI reconciliation were outside
+this pass.
+
+An app-only cold relaunch on Supply QA returned to Village without the Mail
+unread dot. Opening Clara's mailbox caused a fresh GetReceivedList HTTP 200
+and showed “No new messages.” The saved mailbox still had no received rows
+and retained tombstone 1. Capture: Instrumented
+`local/android-lab/mail-qa-cold-inbox.png`. This verifies native reload
+after successful deletion; server cold restore is covered by the focused
+HTTP suite.

@@ -57,6 +57,15 @@ try {
     assert.deepEqual(game,expected,"Only ticket stock, target promotion and book change; no wallet/clock/skills/equipment/date/allocator changes");
     assert.ok(game.card_book.some((row:any)=>row.ref_id===ref&&row.rank===rank+1));assert.deepEqual((state as any).gameByPvid.get(peer.pvid),peerBefore);
     const done=snapshot();assert.notEqual(run().result_code,1);exact(done);
+    if (rank === 3) {
+      const wrongGrade = structuredClone(game);
+      wrongGrade.items[0].ref_id = "SU2";
+      const shiftedReference = starterReference.map(row => row.base.id === ref
+        ? {...row, stat: row.stat.filter(stat => stat.rank >= 4)}
+        : row);
+      assert.throws(() => planQuickAdvancement(request, wrongGrade, shiftedReference, starterLevels.card),
+        /Ordinary natural three- or four-star target required/);
+    }
     const restored=new ServerState("http://localhost",file,{quickAdvancementMode:"local-owned-tickets"});assert.deepEqual((restored as any).gameByPvid.get(actor.pvid),game);
     const disabled=new ServerState("http://localhost",file);assert.ok(disabled.itemReferenceRows().item.some(row=>row.id===ticket));assert.notEqual(gameResponse(disabled,"/world/UseItem",request).result_code,1);assert.deepEqual(readFileSync(file),done.disk);
   }

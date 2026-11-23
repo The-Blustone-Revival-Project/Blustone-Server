@@ -22,7 +22,11 @@ assert.ok(Array.isArray(reply));assert.equal(reply.length,1);reply[0].s_price=88
 assert.equal(fishingPriceRows(catalogue,"AUTHORED_A")[0].s_price,17,"detached single-row response preserves immutable config");
 assert.ok(Object.isFrozen(catalogue)&&Object.isFrozen(catalogue.prices)&&Object.isFrozen(catalogue.prices[0]));
 for(const grade of [0,4,-1,"1",null,1.5]) assert.throws(()=>fishingPriceByGrade(catalogue,"AUTHORED_A",grade),/grade/);
-for(const fish of ["",1,null,undefined]) assert.throws(()=>fishingPriceRows(catalogue,fish),/identity/);
+const bootstrapPrices=fishingPriceRows(catalogue,"");
+assert.deepEqual(bootstrapPrices,catalogue.prices);
+bootstrapPrices[0].b_price=123;
+assert.deepEqual(fishingPriceRows(catalogue,""),catalogue.prices);
+for(const fish of [1,null,undefined]) assert.throws(()=>fishingPriceRows(catalogue,fish),/identity/);
 const known=new Set(["AUTHORED_A","AUTHORED_B","AUTHORED_C"]);
 for(const invalid of [null,[],{},
   {...original,pools:[...original.pools,original.pools[0]]},

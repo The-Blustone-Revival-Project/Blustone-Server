@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {mkdtempSync,readFileSync,rmSync} from "node:fs";
+import {mkdtempSync,readFileSync,mkdirSync,rmdirSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {ServerState} from "../src/state.js";
@@ -38,7 +38,45 @@ try {
     assert.throws(()=>gameResponse(state,route,{otp:actor.otp,pvid:peer.pvid}),/account|identity|pvid/i);assert.deepEqual(readFileSync(file),bytes);
   }
   const oldLock=target.lock;
-  const toggle=gameResponse(state,"/card_handler/ToggleLock",{...actor,target_inst_id:id}) as any;
+  const toggleLock = (targetId: unknown = String(id)) =>
+    gameResponse(state, "/card_handler/ToggleLock", { ...actor, target_inst_id: targetId }) as any;
+  for (const malformed of [[id], "0" + id, id + ".0", id + "e0", " " + id, true, foreignId]) {
+    assert.equal(immutable(() => toggleLock(malformed)).result_code, 2001);
+  }
+  game.recruited_cards.push({ ...target });
+  try {
+    assert.equal(immutable(() => toggleLock()).result_code, 2001, "an ambiguous ID cannot toggle either card");
+  } finally {
+    game.recruited_cards.pop();
+  }
+  game.ap = 1;
+  game.bp = 1;
+  game.ap_updated_at = now;
+  game.bp_updated_at = now;
+  (state as any).persist();
+  now += 3_600_000;
+  const energy = () => [game.ap, game.bp, game.ap_updated_at, game.bp_updated_at];
+  const energyBefore = energy();
+  mkdirSync(file + ".tmp");
+  try {
+    immutable(() => assert.throws(toggleLock));
+    assert.equal(game.starter_cards[0], target);
+    assert.equal(target.lock, oldLock);
+  } finally {
+    rmdirSync(file + ".tmp");
+  }
+  const blockedDestination = path.join(directory, "rename-blocked");
+  mkdirSync(blockedDestination);
+  (state as any).stateFile = blockedDestination;
+  try {
+    immutable(() => assert.throws(toggleLock, /EISDIR|EPERM|EEXIST|rename/));
+    assert.equal(game.starter_cards[0], target);
+    assert.equal(target.lock, oldLock);
+  } finally {
+    (state as any).stateFile = file;
+  }
+  const toggle = toggleLock();
+  assert.deepEqual(energy(), energyBefore, "successful lock change leaves due AP/BP recovery untouched");
   assert.equal(toggle.result_code,1);assert.notEqual(target.lock,oldLock);
   const previousSkill=target.skill_1_level;
   const trained=gameResponse(state,"/gym/SkillUp",{...actor,target_inst_id:id,skill_idx:1}) as any;

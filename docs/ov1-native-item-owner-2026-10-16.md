@@ -69,3 +69,18 @@ The useful next dependency is an authoritative item-reference/localization/
 thumbnail row tying this exact ID to those fields. The Episode reward rows
 can be retained as evidence while settlement remains gated on compatible
 item metadata and the operation's existing atomic reward policy.
+
+## Installed +15 and Episode regression
+
+A bounded literal-reference scan of the installed +15 library (SHA-256
+`759481add6592a6e46a692d37e263cef791151a4897a8f98d9eff5ba3f0b6a34`)
+confirmed the same two code owners at ELF addresses 0x88966a and
+0xb1fa02. Neither code path provides a thumbnail, and the fishing
+announcement carries the item reference ID rather than an item
+definition. The archive and web checks did not find a source that
+joins the exact ID to an item definition.
+
+The Episode reward regression now verifies both original OV1 quantities
+against the shipped graph and attempts both claims after all required
+story flags are set in a disposable fixture. Both refusals preserve
+the complete game state. Build and focused Episode regression passed.

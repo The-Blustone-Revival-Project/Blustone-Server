@@ -22,7 +22,9 @@ try {
     state.completeMission({ ...auth, stage_id, play_info: '{"clear":1}' }, {});
   }
   assert.equal(game.special_supply.rows.length, 2);
-  const list = () => (gameResponse(state, "/supply/RefreshSpecialList", auth) as any).ret_data.special;
+  const refresh = () => (gameResponse(state, "/supply/RefreshSpecialList", auth) as any).ret_data;
+  const list = () => refresh().special;
+  assert.deepEqual(refresh().gacha_specific, [], "Special Supply refresh publishes the empty selection roster");
   assert.equal(list().length, 2);
   assert.equal(list()[0].npc_id, "C001"); assert.equal(list()[0].expire_date, 0);
   assert.equal(list()[0].str_param, ""); assert.deepEqual(list()[0].item_list, []);

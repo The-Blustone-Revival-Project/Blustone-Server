@@ -92,3 +92,61 @@ QUICKRANKUP, a package name or an image resource into a usable owned item or
 receipt. No QUICKRANKUP/SU1/SU2 numeric policy table was found in the bounded
 published client-table export lookup. Native companion analysis must close
 the actual branch/rank/target/entitlement consumer before implementation.
+
+## Original popup backgrounds and lab availability
+
+The original SetData(uint64) resolves PACKPOP_02 at Gcb409c/Gcb40a2
+and PACKPOP_04 at Gcb40a0/Gcb40a4. The rank-four comparison selects
+PACKPOP_04, and the other branch in this function selects PACKPOP_02.
+Both go through LoadSprite at Gcb40b4. This path selects a popup
+background independently of the owned ticket thumbnail.
+
+The runtime JET header scan located PACKPOP_02 in PK_NEW.jet at
+offset 4272137 and PACKPOP_04 in PK_RENEW.jet at offset 3452067.
+The bounded decoder resolved their S2 images 9FQ_HL and IEVNDB
+inside the respective original packs. Both sprite anchors are
+(-290,-475). PACKPOP_02 has a zero outer type tag, but its inflated
+payload is an S2 record and the image resolves. Pack SHA-256 values:
+
+- PK_NEW.jet 8b789c4b769d578dd0b413aebba1453f1a4f5eccf3f79acf4b1ea5b966e0efe1
+- PK_RENEW.jet 994f45d374e3a8872c4ea3c18cd1eb26aa18ece968b42ca67d5f00c28409fefa
+
+Neither pack is advertised in the active 280-package lab manifest
+at stamp 1634696. Popup qualification needs a resource selection
+that includes those original packs. SU1 and SU2 inventory art,
+original issuance and native rendering remain open.
+
+### Loopback package transport qualification
+
+An in-memory profile appended PK_NEW.jet and PK_RENEW.jet to the
+280-package later-episode skills selection and used coherent test
+stamp 1634801. The standard resource preflight and compiled loopback
+server accepted all 282 ordered groups. For each added group, the
+full PKGI1 response matched the original pinned SHA-256 and both
+manifest MD5 fields, and a 64-byte range matched the full response.
+The temporary listener closed after verification. Both baseline
+save hashes matched. This qualifies transport for the two original
+backgrounds. Android rendering and the popup's eligibility and
+package issuance dependencies remain open.
+
+### Inactive Quick Advancement art profile
+
+The prepared profile current-quick-advancement-art preserves the
+ordered 280-pack later-episode skills selection and appends the two
+pinned background packs at the loopback-qualified stamp 1634801.
+All nonresource environment values match the parent profile, including
+the minimum-rank setting. This profile prepares artwork availability
+only. The separate owned-ticket policy requires its own compatible
+minimum-rank configuration. The 282-group preflight and all existing
+resource-profile regressions passed. The profile was not activated.
+
+### Flat resource namespace compatibility
+
+Walked the original headers of all 282 selected flat JET files
+using the profile's packages-first path precedence. PK_NEW defines
+260 resource names and PK_RENEW defines 132. Neither overlaps
+the other added pack or any of the 280 existing flat JET namespaces.
+Both files are byte-identical to their recovered DataDump originals.
+The 282-pack preflight passed. This check covers flat JET definitions.
+It leaves runtime registration, nested package-tree entries and actual
+popup rendering for Android qualification.

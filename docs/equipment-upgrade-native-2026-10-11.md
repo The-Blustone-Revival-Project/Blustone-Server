@@ -84,3 +84,16 @@ preview are closed in the follow-up note; legal server transition policy remains
 distinct. No safe full
 transaction planner is claimed until those links close. Existing route
 refusals must remain; do not charge zero or use ordinary Gym fees.
+
+For ordinary material references, the popup counts only the lowest
+instance ID matching the reference. A lower-ID zero row can therefore
+hide stock in a higher-ID stack. The local equipment transaction checks
+the combined quantity of eligible unlocked stacks. Preserve this server
+validation when testing the popup with duplicate stacks.
+
+The recovered source now exposes the ordinary quantity branch in
+`libnative_core/InventoryItemLookup`. A host C++ check exercised
+out-of-order insertion, a lower-ID zero stack, absolute replacement,
+and a missing reference with a nonzero fallback record. The compiled
+equipment settlement regression also passed. This checkpoint did not
+exercise the duplicate-stack popup in Android.

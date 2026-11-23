@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ServerState } from "./legacy-state-fixture.js";
@@ -19,7 +19,34 @@ try {
   const items = JSON.stringify(game.items);
   const count = game.starter_cards.length;
   const request = { ...auth, target_inst_id: "2", skill_idx: "1" };
-  const result = gameResponse(state, "/gym/SkillUp", request).ret_data as Record<string, unknown>;
+  const realNow = Date.now;
+  const now = realNow();
+  game.ap = 1;
+  game.bp = 1;
+  game.ap_updated_at = now;
+  game.bp_updated_at = now;
+  (state as any).persist();
+  const energy = () => [game.ap, game.bp, game.ap_updated_at, game.bp_updated_at];
+  const beforeEnergy = energy();
+  const beforeWrite = readFileSync(filename);
+  const beforeGame = structuredClone(game);
+  let result: Record<string, unknown>;
+  Date.now = () => now + 3_600_000;
+  try {
+    mkdirSync(filename + ".tmp");
+    try {
+      assert.throws(() => gameResponse(state, "/gym/SkillUp", request));
+      assert.throws(() => gameResponse(state, "/gym/MultiSkillUp", { ...request, mulit_skill_up_count: "[1,0,0,0,0]" }));
+      assert.deepEqual(game, beforeGame);
+      assert.deepEqual(readFileSync(filename), beforeWrite);
+    } finally {
+      rmdirSync(filename + ".tmp");
+    }
+    result = gameResponse(state, "/gym/SkillUp", request).ret_data as Record<string, unknown>;
+    assert.deepEqual(energy(), beforeEnergy);
+  } finally {
+    Date.now = realNow;
+  }
   assert.deepEqual(result, { skill_idx: 1, target_inst: { inst_id: 2, skill_1_level: { prev: 1, cur: 2 } },
     user: { gold: { prev: initialGold, cur: initialGold - 200 } }, consumed_inst_list: [] });
   assert.equal(target.skill_1_level, 2, "inventory lock must not forbid improvement");
@@ -65,12 +92,36 @@ try {
     assert.equal(skillUpPrice(role, 0), undefined, "never index native level-minus1 with0");
   }
   assert.equal(skillLevelLimit(0, 5), 0);
+  for (const invalidGold of [NaN, Infinity, 2000.5, 0x1_0000_0000]) {
+    restoredGame.gold = invalidGold;
+    const before = structuredClone(restoredGame);
+    const bytes = readFileSync(filename);
+    assert.equal(restored.trainSkill(request, {}).result_code, 2001);
+    assert.equal(restored.trainSkills({ ...request, mulit_skill_up_count: "[1,0,0,0,0]" }, {}).result_code, 2001);
+    assert.deepEqual(restoredGame, before);
+    assert.deepEqual(readFileSync(filename), bytes);
+  }
   restoredGame.gold = 2000;
+  const beforeMalformedId = structuredClone(restoredGame);
+  const beforeMalformedIdBytes = readFileSync(filename);
+  for (const target_inst_id of ["02", " 2", "2 ", "2.0", "2e0", [2]]) {
+    assert.equal(restored.trainSkill({ ...request, target_inst_id }, {}).result_code, 2001);
+    assert.equal(restored.trainSkills({ ...request, target_inst_id, mulit_skill_up_count: "[1,0,0,0,0]" }, {}).result_code, 2001);
+  }
+  assert.deepEqual(restoredGame, beforeMalformedId);
+  assert.deepEqual(readFileSync(filename), beforeMalformedIdBytes);
   const batch = { ...auth, target_inst_id: 2, mulit_skill_up_count: "[2,0,0,0,0]" };
   assert.deepEqual(gameResponse(restored, "/gym/MultiSkillUp", batch).ret_data, {
     target_inst: { inst_id: 2, skill_1_level: { cur: 5 } },
     user: { gold: { prev: 2000, cur: 1100 } }, consumed_inst_list: [],
   });
+  const sparseCounts = new Array<number>(5);
+  sparseCounts[0] = 1;
+  const beforeSparse = structuredClone(restoredGame);
+  const beforeSparseBytes = readFileSync(filename);
+  assert.equal(restored.trainSkills({ ...batch, mulit_skill_up_count: sparseCounts }, {}).result_code, 2001);
+  assert.deepEqual(restoredGame, beforeSparse);
+  assert.deepEqual(readFileSync(filename), beforeSparseBytes);
   const batchRestart = new ServerState("http://localhost", filename);
   const batchGame = batchRestart.gameFor(batchRestart.accountFor(auth, {}));
   assert.equal(batchGame.starter_cards.find((card) => card.inst_id === 2)?.skill_1_level, 5);

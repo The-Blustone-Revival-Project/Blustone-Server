@@ -1,5 +1,28 @@
 export interface ArenaStandingSource {pvid:number;rating_point:number;win:number;lose:number}
 export interface ArenaStanding extends ArenaStandingSource {rank:number}
+
+export function parseArenaPreviousStandings(raw: string | undefined) {
+  if (raw === undefined) return undefined;
+  const snapshot = JSON.parse(raw);
+  if (!snapshot || !Number.isSafeInteger(snapshot.server_id) || snapshot.server_id < 1 ||
+      !Number.isInteger(snapshot.season_no) || snapshot.season_no < 1 || snapshot.season_no >= 0xffff_ffff ||
+      !Array.isArray(snapshot.rows) || snapshot.rows.length > 1000)
+    throw new TypeError("Invalid previous Arena season snapshot");
+  const seen = new Set<number>();
+  const rows = snapshot.rows.map((row: Record<string, unknown>) => {
+    if (!row || typeof row !== "object") throw new TypeError("Invalid previous Arena ranking row");
+    const pvid = identity(row.pvid);
+    if (seen.has(pvid)) throw new TypeError("Duplicate previous Arena ranking identity");
+    seen.add(pvid);
+    const strings = [row.country, row.nick, row.msg, row.img];
+    if (!strings.every(value => typeof value === "string" && Buffer.byteLength(value) <= 512 && !value.includes("\0")))
+      throw new TypeError("Invalid previous Arena ranking text");
+    return { pvid, point: uint(row.point), country: row.country, nick: row.nick, msg: row.msg, img: row.img };
+  });
+  return { serverId: snapshot.server_id as number, seasonNo: snapshot.season_no as number, rows: rows as Array<{
+    pvid: number; point: number; country: string; nick: string; msg: string; img: string;
+  }> };
+}
 function identity(raw:unknown):number {
   if(typeof raw!=="number"||!Number.isSafeInteger(raw)||raw<=0)throw new TypeError("Arena standing requires a positive exact local identity");return raw;
 }

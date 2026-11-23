@@ -1,3 +1,4 @@
+import { exactItemIdentity, wireItemInstance } from "./inventory-item-sync.js";
 import type {SkillLevelRow} from "./skill-training.js";
 import type {LocalItemInstance} from "./game.js";
 const sourceKeys=[1,2,3,4].flatMap(i=>[`source_${i}_ref_id`,`source_${i}_qty`]);
@@ -34,19 +35,22 @@ export function skillMaterialRequirements(prices:readonly SkillLevelRow[],allowe
  * Refuse any shortage/identity ambiguity before preparing detached stock. */
 export function planSkillMaterials(items:LocalItemInstance[],prices:readonly SkillLevelRow[],allowed:ReadonlySet<string>) {
   const requirements=skillMaterialRequirements(prices,allowed);
-  if(!requirements.size)return {items,single:[] as {inst_id:number;qty:number}[],multi:[] as {inst_id:number;remain:number}[]};
-  const ids=new Set<number>();
+  if(!requirements.size)return {items,single:[] as {inst_id:unknown;qty:number}[],multi:[] as {inst_id:unknown;remain:number}[]};
+  const ids = new Set<string>();
   for(const item of items) {
-    if(!Number.isSafeInteger(item.inst_id)||item.inst_id<1||ids.has(item.inst_id))throw new TypeError("Skill material inventory identity is malformed/duplicated");ids.add(item.inst_id);
+    const id = exactItemIdentity(item.inst_id);
+    if (ids.has(id)) throw new TypeError("Skill material inventory identity is duplicated");
+    ids.add(id);
     if(requirements.has(item.ref_id)){uint(item.qty);if(item.lock!==0&&item.lock!==1)throw new TypeError("Skill material lock is malformed");}
   }
-  const next=items.map(row=>({...row})),single:{inst_id:number;qty:number}[]=[],multi:{inst_id:number;remain:number}[]=[];
+  const next=items.map(row=>({...row})),single:{inst_id:unknown;qty:number}[]=[],multi:{inst_id:unknown;remain:number}[]=[];
   for(const [ref_id,needed] of requirements) {
-    const stacks=next.filter(row=>row.ref_id===ref_id&&row.lock===0).sort((a,b)=>a.inst_id-b.inst_id);
+    const stacks=next.filter(row=>row.ref_id===ref_id&&row.lock===0).sort((a, b) => BigInt(a.inst_id) < BigInt(b.inst_id) ? -1 : 1);
     const available=stacks.reduce((sum,row)=>uint(sum+row.qty),0);if(available<needed)throw new TypeError("Insufficient unlocked skill materials");
     let remaining=needed;
     for(const item of stacks){const qty=Math.min(remaining,item.qty);if(!qty)continue;item.qty-=qty;remaining-=qty;
-      single.push({inst_id:item.inst_id,qty});multi.push({inst_id:item.inst_id,remain:item.qty});if(!remaining)break;}
+      const instId = wireItemInstance(item).inst_id;
+      single.push({inst_id:instId,qty});multi.push({inst_id:instId,remain:item.qty});if(!remaining)break;}
   }
   return {items:next,single,multi};
 }

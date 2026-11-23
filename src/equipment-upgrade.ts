@@ -1,3 +1,4 @@
+import { exactItemIdentity, wireItemInstance } from "./inventory-item-sync.js";
 import type {LocalCardInstance,LocalItemInstance} from "./game.js";
 import {parseEquipmentUpgradeRequest} from "./equipment-upgrade-request.js";
 import {equipmentTransition} from "./equipment-transition.js";
@@ -60,18 +61,18 @@ export function planEquipmentUpgrade(action:"level"|"rank",payload:unknown,conte
     if(!Number.isSafeInteger(context.gold)||context.gold<fee||context.gold>0xffff_ffff)
       throw new TypeError("Equipment gold is invalid or insufficient");
     const items=context.items.map(item=>({...item}));
-    if(new Set(items.map(item=>item.inst_id)).size!==items.length || items.some(item=>
-      !Number.isSafeInteger(item.inst_id)||item.inst_id<1||!Number.isSafeInteger(item.qty)||item.qty<0||item.qty>0xffff_ffff))
+    if(new Set(items.map(item=>exactItemIdentity(item.inst_id))).size!==items.length || items.some(item=>
+      !Number.isSafeInteger(item.qty)||item.qty<0||item.qty>0xffff_ffff))
       throw new TypeError("Equipment material inventory is invalid");
-    const changed:Array<{inst_id:number;qty:number}>=[];
+    const changed:Array<{inst_id:unknown;qty:number}>=[];
     for(const [ref,quantity] of costs) {
       if(!ref||!Number.isSafeInteger(quantity)||quantity>0xffff_ffff) throw new TypeError("Invalid combined equipment materials");
-      const eligible=items.filter(item=>item.ref_id===ref&&item.lock===0).sort((a,b)=>a.inst_id-b.inst_id);
+      const eligible=items.filter(item=>item.ref_id===ref&&item.lock===0).sort((a,b)=>BigInt(a.inst_id)<BigInt(b.inst_id)?-1:1);
       if(eligible.reduce((sum,item)=>sum+item.qty,0)<quantity) throw new TypeError("Equipment unlocked materials are insufficient");
       let remaining=quantity;
       for(const item of eligible) {
         const spent=Math.min(remaining,item.qty);if(!spent) continue;
-        item.qty-=spent;remaining-=spent;changed.push({inst_id:item.inst_id,qty:item.qty});
+        item.qty-=spent;remaining-=spent;changed.push({inst_id:wireItemInstance(item).inst_id,qty:item.qty});
         if(!remaining) break;
       }
     }

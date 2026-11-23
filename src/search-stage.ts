@@ -1,7 +1,17 @@
 import { starterStages, starterStageMonstersByStageId, type StageMonsterRecord } from "./bootstrap.js";
 
-export const SEARCH_STAGE_ID = "local_search_017";
-export const SEARCH_WAVE_COUNT = 2;
+const fourWaveLab = process.env.BLUSTONE_LAB_SEARCH_FOUR_WAVES === "1";
+export const SEARCH_BOX_REWARD_PREVIEW = fourWaveLab && process.env.BLUSTONE_LAB_SEARCH_BOX_REWARDS === "1";
+export const FOUR_WAVE_SEARCH_STAGE_ID = "local_search_017_four_waves";
+export const SEARCH_DEFEAT_STAGE_ID = "local_search_017_defeat_preview";
+export const SEARCH_ZERO_WAVE_DEFEAT_STAGE_ID = "local_search_017_zero_wave_defeat_preview";
+export const SEARCH_TWO_WAVE_DEFEAT_STAGE_ID = "local_search_017_two_wave_defeat_preview";
+const defeatFixture = SEARCH_BOX_REWARD_PREVIEW ? process.env.BLUSTONE_LAB_SEARCH_DEFEAT : undefined;
+export const SEARCH_STAGE_ID = defeatFixture === "zero-wave" ? SEARCH_ZERO_WAVE_DEFEAT_STAGE_ID
+  : defeatFixture === "two-waves" ? SEARCH_TWO_WAVE_DEFEAT_STAGE_ID
+  : defeatFixture === "1" ? SEARCH_DEFEAT_STAGE_ID
+  : fourWaveLab ? FOUR_WAVE_SEARCH_STAGE_ID : "local_search_017";
+export const SEARCH_WAVE_COUNT = fourWaveLab ? 4 : 2;
 /** Search auto-shows IG_WAVE1_N; native InitEffect only registers N=2,3,4.
  * Use a distinct unlinked reference so ordinary campaign waves remain intact. */
 export function searchStageReference() {

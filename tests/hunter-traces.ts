@@ -11,6 +11,25 @@ const auth = state.registerGuest({ device_id: "source-reference" }, {}).ret_data
 const game = state.gameFor(state.accountFor(auth, {}));
 const before = JSON.stringify(game);
 const reference = gameResponse(state, "/reference/GetItem", {}).ret_data as ReturnType<typeof itemReference>;
+const previewFlag = process.env.BLUSTONE_LAB_SYLVESTER_TRACE_DISPLAY;
+const packageNames = process.env.BLUSTONE_PACKAGE_NAMES;
+try {
+  process.env.BLUSTONE_LAB_SYLVESTER_TRACE_DISPLAY = "1";
+  process.env.BLUSTONE_PACKAGE_NAMES = "UI_ITEM.jet";
+  assert.deepEqual(state.itemReferenceDisplayRows(), reference);
+  process.env.BLUSTONE_PACKAGE_NAMES = "UI_ITEM.jet,UI_ITEM_CHA.jet";
+  const preview = state.itemReferenceDisplayRows();
+  const sylvester = preview.item.find(row => row.id === "local_sylvester_trace")!;
+  assert.equal(sylvester.thumbnail_id, "IT_CHA_006");
+  sylvester.thumbnail_id = "";
+  assert.deepEqual(preview, reference);
+  assert.deepEqual(state.itemReferenceRows(), reference);
+} finally {
+  if (previewFlag === undefined) delete process.env.BLUSTONE_LAB_SYLVESTER_TRACE_DISPLAY;
+  else process.env.BLUSTONE_LAB_SYLVESTER_TRACE_DISPLAY = previewFlag;
+  if (packageNames === undefined) delete process.env.BLUSTONE_PACKAGE_NAMES;
+  else process.env.BLUSTONE_PACKAGE_NAMES = packageNames;
+}
 assert.deepEqual(reference.global_item, fuelItemReference().global_item, "trace definitions cannot add shop offers");
 assert.deepEqual(reference.item.slice(0, fuelItemReference().item.length), fuelItemReference().item, "existing resource definitions stay unchanged");
 assert.equal(JSON.stringify(game), before, "reading trace references cannot grant items, stars or hunters");

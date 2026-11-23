@@ -13,9 +13,9 @@ Date.now=()=>1800000000000;let server:ReturnType<typeof createServer>|undefined;
 try {
   const seed=new ServerState("http://localhost",file),auth=seed.registerGuest({device_id:"skill-material-http-author"},{}).ret_data as any;
   seed.registerGuest({device_id:"skill-material-http-peer"},{});
-  const saved=JSON.parse(readFileSync(file,"utf8")),game=saved.gameStates[0][1],target=game.starter_cards[0],first=4294967301,second=4294967302;
+  const saved=JSON.parse(readFileSync(file,"utf8")),game=saved.gameStates[0][1],target=game.starter_cards[0],first="9007199254740993",second="9007199254740995";
   game.items=[{inst_id:first,ref_id:"AIRSHIP_TICKET",qty:2,lock:0},{inst_id:second,ref_id:"AIRSHIP_TICKET",qty:5,lock:0},
-    {inst_id:9,ref_id:"AIRSHIP_TICKET",qty:8,lock:1}];game.next_item_inst_id=second+1;writeFileSync(file,JSON.stringify(saved));
+    {inst_id:9,ref_id:"AIRSHIP_TICKET",qty:8,lock:1}];game.next_item_inst_id=10;writeFileSync(file,JSON.stringify(saved));
   const ctx=createApp({baseUrl:"http://127.0.0.1",stateFile:file});server=createServer(ctx.app);
   await new Promise<void>(resolve=>server!.listen(0,"127.0.0.1",resolve));const address=server.address();if(!address||typeof address==="string")throw new Error("No disposable address");
   const base=`http://127.0.0.1:${address.port}`;ctx.state.baseUrl=base;
@@ -31,7 +31,10 @@ try {
       body:new Uint8Array(Buffer.concat([cipher.update(plain),cipher.final()]))});assert.equal(response.status,200);
     const encrypted=response.headers.get("content-type")?.startsWith("application/octet-stream")===true;let text:string;
     if(encrypted){const decipher=crypto.createDecipheriv("aes-256-cbc",key.subarray(0,32),key.subarray(32)),bytes=Buffer.concat([decipher.update(Buffer.from(await response.arrayBuffer())),decipher.final()]);assert.equal(response.headers.get("pv-signature"),sign(bytes));text=bytes.toString("utf8");}
-    else text=await response.text();const decoded=JSON.parse(text);if(decoded.result_code===1)assert.equal(encrypted,true);return decoded;
+    else text=await response.text();
+    assert.ok(!text.includes('"inst_id":"900719925474'), "wide stack IDs must use numeric wire tokens");
+    const decoded=JSON.parse(text,(_key,value,context?:{source:string})=>
+      typeof value==="number"&&!Number.isSafeInteger(value)?context!.source:value);if(decoded.result_code===1)assert.equal(encrypted,true);return decoded;
   };
   assert.equal((await secure("/lobby/Enter",{})).result_code,1);
   const prices=(await secure("/reference/GetLevel",{})).ret_data.skill;

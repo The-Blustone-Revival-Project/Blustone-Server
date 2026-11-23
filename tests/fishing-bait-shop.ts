@@ -24,7 +24,7 @@ assert.equal(hash(readFileSync("resources/reference/fishing-bait-offer-2018.json
 assert.ok(Object.isFrozen(artifact)&&Object.isFrozen(artifact.source)&&Object.isFrozen(artifact.offer));
 const references=baitShopReferences(policy);
 assert.deepEqual(references.item,[{id:"LU003",name:"High-quality Bait",desc:"Historical2018 bait offer; neutral local item metadata.",
-  thumbnail_id:"",rank:1,use_type:0,effect:"",sell_price:0,collect_qty:0}]);
+  thumbnail_id:"BAIT02_L",rank:1,use_type:0,effect:"",sell_price:0,collect_qty:0}]);
 assert.deepEqual(references.global_item,[{item_id:"LU003",buy_limit:2,provide_qty:10,type:1,ticket_ref_id:"",ticket_qty:0,
   price_list:[{price_type:1,buy_cnt:1,price:6},{price_type:1,buy_cnt:2,price:6}]}]);
 references.global_item[0].price_list[0].price=999;references.item[0].name="changed";
@@ -71,6 +71,16 @@ refuse(g=>{g.items=[{inst_id:1,ref_id:"LU003",qty:1,lock:0},{inst_id:2,ref_id:"L
 refuse(g=>{g.items=[{inst_id:1,ref_id:"x",qty:0,lock:0},{inst_id:1,ref_id:"y",qty:0,lock:0}];},/identity/);
 refuse(g=>{g.items=[{inst_id:Number.MAX_SAFE_INTEGER+1,ref_id:"x",qty:0,lock:0}];},/identity/);
 refuse(g=>{g.next_item_inst_id=Number.MAX_SAFE_INTEGER;},/capacity/);
+const imported = fresh();
+const importedBaitId = "18446744073709551615";
+imported.items = [{ inst_id: importedBaitId as unknown as number, ref_id: "LU003", qty: 9, lock: 0 }];
+const replenished = planBaitPurchase(packet, imported, undefined, policy, now);
+assert.equal(replenished.items[0].inst_id, importedBaitId);
+assert.equal(replenished.items[0].qty, 19);
+assert.equal(replenished.next_item_inst_id, imported.next_item_inst_id);
+assert.equal(JSON.stringify(replenished.receipt.item),
+  `[{"ref_id":"LU003","inst_id":${importedBaitId},"qty":10,"added":10}]`);
+assert.equal(imported.items[0].qty, 9);
 const maxStock=fresh();maxStock.items=[{inst_id:1,ref_id:"LU003",qty:U32-10,lock:0}];
 assert.equal(planBaitPurchase(packet,maxStock,undefined,policy,now).items[0].qty,U32);
 for(const patch of [{target_ref_id:"LU001"},{qty:10},{qty:true},{item_inst_id:1},{price_type:2},{price:6},{added:10},{buy_cnt:0},

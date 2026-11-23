@@ -57,8 +57,8 @@ try {
     assert.throws(()=>new ServerState('http://localhost',incompatible),/minimum-rank projection lacks an owned rank\/awakening row/);
     assert.deepEqual(readFileSync(incompatible),bytes,'Existing rank1 ownership is evidence, not a migration target');
   }
-  assert.throws(()=>new ServerState('http://localhost',file,{quickAdvancementMode:'local-owned-tickets'}),/requires the catalogue minimum-rank profile/);
-  assert.deepEqual(readFileSync(file),before,'The partial catalogue does not authorize quick-advancement tickets');
+  assert.doesNotThrow(()=>new ServerState('http://localhost',file,{quickAdvancementMode:'local-owned-tickets'}));
+  assert.deepEqual(readFileSync(file),before,'Explicit quick advancement startup leaves existing games byte-identical');
   server=createServer(ctx.app);await new Promise<void>(resolve=>server!.listen(0,'127.0.0.1',resolve));
   const address=server.address();assert.ok(address&&typeof address!=='string');assert.notEqual(address.port,8080);
   const base=`http://127.0.0.1:${address.port}`;ctx.state.baseUrl=base;
@@ -112,7 +112,21 @@ try {
   const owner=games.find(([pvid]:any)=>pvid===auth.pvid)[1],owned=[...owner.starter_cards,...owner.recruited_cards];
   assert.deepEqual((await secure('/world/RefreshInven',{card_inst_list:JSON.stringify(owned.map(card=>card.inst_id))})).ret_data.card,owned);
   assert.deepEqual(JSON.parse(readFileSync(file,'utf8')).gameStates,games);assert.deepEqual(readFileSync(file),readsBefore);
-  process.env.BLUSTONE_RECRUIT_CARD='052';const paid=await secure('/shop/GachaPremium',{cnt:'1',item_inst_id:'0'});
+  const beforeCouponRefusals = readFileSync(file);
+  const couponTickets: Record<string, string>[] = [{}, { item_inst_id: '0' }];
+  for (const gacha_type of ['3', '4', '7', '8']) {
+    for (const ticket of couponTickets) {
+      const reply = await secure('/shop/GachaPremium', { ...ticket, gacha_type, cnt: '1' });
+      assert.equal(reply.result_code, 1);
+      assert.deepEqual(reply.ret_data, {
+        cnt: 0, card: null,
+        user: { iap_qty: owner.gacha_iap_qty, free_iap_qty: owner.gacha_free_qty, gold: { cur: owner.gold } },
+        error_code: 'GACHA_COUPON_UNRECONSTRUCTED', cost: 0, granted: 0,
+      });
+      assert.deepEqual(readFileSync(file), beforeCouponRefusals, 'Coupon refusal leaves the saved games byte-identical');
+    }
+  }
+  process.env.BLUSTONE_RECRUIT_CARD='052';const paid=await secure('/shop/GachaPremium',{cnt:'1',gacha_type:'1',item_inst_id:'0'});
   const expected=structuredClone(old.paid['052']);expected.ret_data.card.rank=4;
   for(const slot of [2,3,4])expected.ret_data.card[`skill_${slot}_level`]=1;
   if(Object.hasOwn(expected,'data'))expected.data=structuredClone(expected.ret_data);
@@ -136,4 +150,4 @@ try {
   for(const key of Object.keys(process.env))if(!Object.hasOwn(previous,key))delete process.env[key];Object.assign(process.env,previous);
   Date.now=clock;rmSync(directory,{recursive:true,force:true});
 }
-console.log('Expanded progression encryptedHTTP: exact210policy delta, five historical stat projections/six community birth grades, prior22+Sienna unchanged, three earned games/Bright3/Mowgli1 preserved, real paid052/056 rank4 same30fee/shape/no extra grants, rank1captures refused without rewrite, validrank4 restart and no quick-ticket authority passed.');
+console.log('Expanded progression encryptedHTTP: exact210policy delta, five historical stat projections/six community birth grades, prior22+Sienna unchanged, three earned games/Bright3/Mowgli1 preserved, real paid052/056 rank4 same30fee/shape/no extra grants, rank1captures refused without rewrite, validrank4 restart and byte-identical opt-in startup passed.');

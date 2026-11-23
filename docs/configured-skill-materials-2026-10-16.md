@@ -16,8 +16,9 @@ item IDs. No metadata, recipe or reference creates inventory or grants items.
 
 Requirements aggregate repeated refs across slots and EVERY intermediate level
 of the requested batch. Checked uint32 sums prevent demand/stock overflow.
-Global inventory IDs must be unique positive safe integers; emitted IDs retain
-both words, including supported values above32 bits. Selected quantities and
+Global inventory IDs must be unique positive uint64 values. Safe numeric IDs
+and canonical decimal-string IDs share one identity space. Receipts emit exact
+numeric JSON IDs, including values above the JavaScript safe integer range. Selected quantities and
 locks must be valid. Local allocation consumes lock0 stacks in ascending ID
 order, splitting where needed; locked and unrelated stocks remain intact.
 Missing refs, malformed identity, shortage and overflow refuse before mutation.

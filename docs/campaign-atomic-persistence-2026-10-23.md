@@ -81,3 +81,36 @@ became[0,1,2], total stars130→131, Snowfield25→26/30. No active battle remai
 This proves the existing local fixture encounter/reward loop on the new code,
 not recovered final-version campaign balance or native failure injection.
 See native-validation-2026-10-23.md for retained local evidence.
+
+### First quest admission on Expedition completion
+
+Completion now validates the live Expedition attempt before planning
+initial quest admission. For an eligible guest without a saved
+journal, the same persistence operation commits the quest journal,
+the earned progress and the completed battle. A mismatched completion
+returns the existing native-compatible no-award envelope without
+creating a quest journal. Lobby and Daily Quest entry still initialize
+their journals through the existing entry paths.
+
+The regression starts with no quest journal, rejects a mismatched
+completion while writes are blocked, then injects both temporary-file
+and rename failures on the matching completion. The original attempt
+and absent journal survive both failures. A valid retry creates the
+journal with one earned increment, which survives a cold reload.
+
+### Due resource recovery on completion
+
+For an established game, Expedition completion now validates the
+attempt before settling elapsed AP and BP on the same detached
+candidate as the result. Both resource balances and charge anchors
+commit with the battle and quest updates. Failed writes therefore
+leave due recovery and the pending attempt available for retry.
+Successful receipts still carry recovered balances and deadlines
+through the existing native fields.
+
+The campaign state regression sets both resources due and verifies
+that a mismatched completion and two injected save failures leave the
+full save and live state intact. The valid retry writes exactly once.
+It reports one recovered point in each balance and retains the
+residual charge interval. The build, quest HTTP test and encrypted
+smoke also passed. This path has no new Android replay.

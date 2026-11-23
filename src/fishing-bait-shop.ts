@@ -1,3 +1,4 @@
+import {exactItemIdentity, wireItemInstance} from "./inventory-item-sync.js";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import type {LocalGameState} from "./game.js";
@@ -44,7 +45,7 @@ function effective(counter:BaitShopCounter|undefined,now:number) {
 export function baitShopReferences(policy:BaitShopPolicy) {
   policyValid(policy);
   return {item:[{id:"LU003",name:"High-quality Bait",desc:"Historical2018 bait offer; neutral local item metadata.",
-    thumbnail_id:"",rank:1,use_type:0,effect:"",sell_price:0,collect_qty:0}],
+    thumbnail_id:"BAIT02_L",rank:1,use_type:0,effect:"",sell_price:0,collect_qty:0}],
     global_item:[{item_id:"LU003",buy_limit:policy.dailyLimit,provide_qty:10,type:1,ticket_ref_id:"",ticket_qty:0,
       price_list:Array.from({length:policy.dailyLimit},(_,i)=>({price_type:1,buy_cnt:i+1,price:6}))}]};
 }
@@ -65,10 +66,11 @@ export function planBaitPurchase(payload:Record<string,unknown>,game:Pick<LocalG
   if(!u32(game.gacha_free_qty)||!u32(game.gacha_iap_qty))throw new TypeError("Invalid bait purchase wallet");
   if(game.gacha_free_qty+game.gacha_iap_qty<6)throw new TypeError("Insufficient Manda");
   if(!Array.isArray(game.items))throw new TypeError("Invalid owned item inventory");
-  const ids=new Set<number>();
+  const ids=new Set<string>();
   for(const row of game.items) {
-    if(!row||!Number.isSafeInteger(row.inst_id)||row.inst_id<1||ids.has(row.inst_id))throw new TypeError("Invalid owned item identity");
-    ids.add(row.inst_id);
+    const id=exactItemIdentity(row?.inst_id);
+    if(ids.has(id))throw new TypeError("Invalid owned item identity");
+    ids.add(id);
   }
   const matches=game.items.filter(row=>row.ref_id==="LU003");
   if(matches.length>1)throw new TypeError("Ambiguous bait stacks");
@@ -78,12 +80,15 @@ export function planBaitPurchase(payload:Record<string,unknown>,game:Pick<LocalG
   if(!Number.isSafeInteger(next)||next<1)throw new TypeError("Invalid item allocator");
   let id=existing?.inst_id;
   if(id===undefined) {
-    for(const value of ids)next=Math.max(next,value+1);
+    for(const value of ids) {
+      const numeric=Number(value);
+      if(Number.isSafeInteger(numeric))next=Math.max(next,numeric+1);
+    }
     if(!Number.isSafeInteger(next)||next>=Number.MAX_SAFE_INTEGER)throw new TypeError("Item instance capacity reached");
     id=next++;
   }
   const items=structuredClone(game.items),qty=(existing?.qty??0)+10;
-  if(existing)items.find(row=>row.inst_id===id)!.qty=qty;
+  if(existing)items[game.items.indexOf(existing)].qty=qty;
   else items.push({inst_id:id,ref_id:"LU003",qty,lock:0});
   const free=Math.min(game.gacha_free_qty,6),gacha_free_qty=game.gacha_free_qty-free,
     gacha_iap_qty=game.gacha_iap_qty-(6-free),updated={day:prior.day,buy_cnt:prior.buy_cnt+1};
@@ -91,6 +96,6 @@ export function planBaitPurchase(payload:Record<string,unknown>,game:Pick<LocalG
     receipt:{jackpot_level:1,jackpot_multiply:1,user:{iap:{iap_qty:gacha_iap_qty,free_iap_qty:gacha_free_qty}},
       // qty10 is LOCAL nominal goods quantity; native uses added for stock.
       // Original backend qty semantics are unproved. items above hold poststock.
-      item:[{ref_id:"LU003",inst_id:id,qty:10,added:10}],
+      item:[{ref_id:"LU003",inst_id:wireItemInstance({inst_id:id,ref_id:"LU003",qty}).inst_id,qty:10,added:10}],
       target_inst:{item_id:"LU003",price_type:1,buy_cnt:{prev:prior.buy_cnt,cur:updated.buy_cnt}},consumed_inst_list:[]}};
 }

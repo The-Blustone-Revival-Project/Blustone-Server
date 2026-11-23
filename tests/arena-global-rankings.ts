@@ -6,6 +6,8 @@ import {starterReference} from '../src/bootstrap.js';
 import {createLocalGameState} from '../src/game.js';
 
 const standings=localArenaStandings([{pvid:11,rating_point:10,win:1,lose:0},{pvid:12,rating_point:30,win:3,lose:0},{pvid:13,rating_point:30,win:3,lose:1}]),before=structuredClone(standings),all=new Set([11,12,13]);
+const wideRating = localArenaStandings([{ pvid: 21, rating_point: 0xffff_ffff, win: 0, lose: 0 }]);
+assert.equal(globalArenaPage(wideRating, new Set([21]), { page: 1, page_scale: 10 })[0].rating_point, 0xffff_ffff);
 assert.deepEqual(globalArenaPage(standings,all,{page:'1',page_scale:'2'}),standings.slice(0,2));
 assert.deepEqual(globalArenaPage(standings,all,{page:2,page_scale:2}),standings.slice(2));
 assert.deepEqual(globalArenaPage(standings,new Set([11,13]),{page:1,page_scale:2}).map(row=>row.rank),[2,3]);

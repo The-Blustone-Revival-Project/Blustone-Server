@@ -70,6 +70,27 @@ try {
     const body=parseStateWithGemIds(text);if(body.result_code===1)assert.equal(encrypted,true,"Success must be real encrypted transport");
     return {body,text};
   };
+  const beforeShopSync=readFileSync(file);
+  const {body: shopReferences}=await secure("/reference/GetShop");
+  assert.equal(shopReferences.result_code,1);
+  assert.deepEqual(shopReferences.ret_data,{list:[],reset_price:[]});
+  const {body: shopInstances}=await secure("/lobby/GetShopInst");
+  assert.equal(shopInstances.result_code,1);
+  assert.deepEqual(shopInstances.ret_data,{list:[]});
+  assert.deepEqual(readFileSync(file),beforeShopSync);
+  for (const [route, fields] of [
+    // An ordinary offer must stay unavailable even when the same item is
+    // actually purchasable through BuyGlobalItem under this profile.
+    ["/shop/BuyItem", {shop_id:"local_ap", serial:"1", item_id:"local_ap", price:"5", cnt:"1"}],
+    ["/shop/BuyItem", {shop_id:"test-secret-shop", serial:"2", item_id:"903", price:"4", cnt:"1"}],
+    ["/shop/Refresh", {shop_id:"test-secret-shop"}],
+    ["/shop/Reset", {shop_id:"test-secret-shop", price:"1"}],
+  ] as const) {
+    const {body}=await secure(route, {app_code:"_SR", app_ver:"28010", market:"GOOGLE", ...fields});
+    assert.equal(body.result_code,2001,route);
+    assert.equal(body.ret_data,null,route);
+    assert.deepEqual(readFileSync(file),beforeShopSync,route);
+  }
   const reference=(await secure("/reference/GetItem")).body.ret_data;
   for(const [resource,id,type,amount] of [["ap","local_ap",1,60],["bp","local_bp",2,2]] as const) {
     assert.equal(reference.item.filter((row:any)=>row.use_type===type).length,1);
@@ -88,7 +109,7 @@ try {
       const reply=await buy(id,payment,payment===4?{item_inst_id:couponIds[resource]}:{});assert.equal(reply.body.result_code,1);
       const data=reply.body.ret_data,current=owned();
       assert.equal(current[resource],before[resource]+amount);assert.equal(current[resource==="ap"?"bp":"ap"],before[resource==="ap"?"bp":"ap"]);
-      assert.deepEqual(data.user[resource],{prev:before[resource],cur:current[resource],[`${resource}_charge_time`]:Math.floor(current[`${resource}_updated_at`]/1000)+interval});
+      assert.deepEqual(data.user[resource],{prev:before[resource],cur:current[resource],[`${resource}_charge_time`]:Math.ceil(current[`${resource}_updated_at`]/1000)+interval});
       assert.deepEqual(data.target_inst,{item_id:id,price_type:payment,buy_cnt:{prev:0,cur:1}});assert.deepEqual(data.consumed_inst_list,[]);
       assert.equal(data.jackpot_level,1);assert.equal(data.jackpot_multiply,1);assert.equal("item" in data,false);
       if(payment===1){const free=Math.min(before.gacha_free_qty,5);assert.deepEqual(data.user.iap,{iap_qty:before.gacha_iap_qty-(5-free),free_iap_qty:before.gacha_free_qty-free});assert.equal(current.gold,before.gold);}

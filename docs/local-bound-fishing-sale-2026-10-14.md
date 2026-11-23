@@ -73,3 +73,11 @@ fishing-catalogue-consumers-2026-10-13.md and
 expedition-item-award-replay-boundary-native-2026-10-14.md.
 Original fish identities, numerical prices, grade-stack mapping and catches
 remain unrecovered. Explicit authored imports do not authenticate provenance.
+
+Imported stack bindings accept exact positive uint64 IDs. Use canonical
+decimal strings in stored bindings for values above JavaScript's safe
+integer range. Settlement matches the same identity across the binding
+and inventory, and emits a numeric uint64 removal delta. The state
+regression sells a wide-ID gold-grade fish after restart and verifies
+the remaining grade counts and the zero-quantity stack. This extends
+the local binding workflow while retaining the existing price policy.

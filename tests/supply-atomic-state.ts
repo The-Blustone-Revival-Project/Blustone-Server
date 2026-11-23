@@ -101,7 +101,7 @@ try {
   // 3650 elapsed seconds =12 AP periods of300 and2 BP periods of1800.
   expected.ap=10+12+FIXTURE_FUEL_AP;expected.bp=2+2;expected.ap_updated_at=anchor;expected.bp_updated_at=anchor;
   expected.supply_fuel_claim_day=fuelCycle(epoch).day;
-  assert.deepEqual(success.ret_data,{target_inst:{id:FIXTURE_FUEL_ID,status:2},user:{ap:{cur:32,ap_charge_time:Math.floor(anchor/1000)+300}}});
+  assert.deepEqual(success.ret_data,{target_inst:{id:FIXTURE_FUEL_ID,status:2},user:{ap:{cur:32,ap_charge_time:Math.ceil(anchor/1000)+300}}});
   assert.deepEqual(f.game,expected);unchangedRefs(f.game,refs);
   assert.deepEqual([f.game.gacha_free_qty,f.game.gacha_iap_qty],[456,123]);
   const settled=readFileSync(f.file),saved=JSON.parse(settled.toString());

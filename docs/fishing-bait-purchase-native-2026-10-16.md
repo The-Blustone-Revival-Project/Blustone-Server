@@ -158,3 +158,22 @@ AddInven/UpdateRecord in ParseEnd; no original fish item identities, pool
 membership weights, catch grade/length distributions or End grant economics
 are recovered by this bait purchase. A bait stock offer can be substantive
 without claiming ordinary fishing settlement or a native successful catch.
+
+## Native purchase art (2026-11-18)
+
+The Linux lab initially showed the bait badge on the shore and a blank
+purchase thumbnail. The purchase popup's SetLure passes INFO+0x38
+directly to CMHashID::Set and LoadSprite at ELF 0xcece70-0xcece7e,
+without adding a suffix. The existing LU003 shop projection had an empty
+thumbnail_id. The original UI_ITEM.jet index shows BAIT02_L as S2 with
+one I2 dependency, 11L9ZI3. The shore already uses BAIT02_S for LU003.
+
+The opt-in shop projection now uses BAIT02_L as a local display binding.
+The original server thumbnail field remains unrecovered. A cold launch
+with the rebuilt module in the isolated replica rendered the lure in
+both the thumbnail and x10 offer. The panel reported 5 owned bait and
+one remaining daily purchase. No purchase was made. Capture:
+Instrumented local/android-lab/bait-art-native-verified.png. The build,
+bait shop pure/state tests and tutorial state test passed. The prior
+compiled module is retained locally. The lab container carries the
+module update in its writable layer until rebuilt from source.

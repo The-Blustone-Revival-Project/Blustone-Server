@@ -61,19 +61,19 @@ import {configuredFishingCatalogue,fishingPoolRows,fishingPriceRows,type Fishing
 import {ownedFishingInventory} from "./fishing-inventory.js";
 import {localQuestPolicy,localQuestJournal,beginLocalQuests,localQuestProgress,localQuestReferenceWire,recordLocalQuestWin,planLocalQuestClaim,planLocalLinearClaim,type LocalQuestPolicy,type LocalQuestJournal} from "./local-quests.js";
 import {fishingSaleBindings,planFishingSale,type FishingSaleBindings} from "./fishing-sale.js";
-import {configuredFishingCasts,normalizeFishingCasts,fishingReferenceHash,fishingCastBindings,validateFishingCastStock,planFishingBegin,planFishingEnd,fishingEndLog,fishingCastRecordRows,type FishingCastPolicy,type FishingCastJournal} from "./fishing-casts.js";
+import {configuredFishingCasts,normalizeFishingCasts,fishingReferenceHash,fishingCastBindings,validateFishingCastStock,planFishingBegin,planFishingEnd,parseFishingEnd,fishingCastRecordRows,type FishingCastPolicy,type FishingCastJournal} from "./fishing-casts.js";
 import {configuredFishingTutorial,normalizeFishingTutorial,fishingTutorialReferenceHash,validateFishingTutorialStock,validateFishingTutorialEnd,planFishingTutorial,type FishingTutorialPolicy,type FishingTutorialJournal} from "./fishing-tutorial.js";
 import { changeSocialBlocks, socialBlockRows, type SocialBlocks } from "./social-blocks.js";
 import { emptySocialFriends, normalizeSocialFriends, planSocialFriend, planSocialFriendRemoval, receivedSocialFriendCount, socialFriendList, type SocialFriends } from "./social-friends.js";
 import { socialDiscovery } from "./social-discovery.js";
 import {friendMissionRecords} from "./friend-mission-records.js";
 import {syncOwnedCards} from "./inventory-card-sync.js";
-import {syncOwnedItems} from "./inventory-item-sync.js";
+import {syncOwnedItems, wireItemInstance} from "./inventory-item-sync.js";
 import {parseUserDetailTargets,ownedUserDetail} from "./user-details.js";
 import {planLeaderSelection} from "./leader-selection.js";
 import {normalizeArenaComments,planArenaComments,type ArenaComments} from "./arena-comments.js";
-import {localArenaStandings,friendArenaRanking} from "./arena-rankings.js";
-import {ARENA_RIVAL_PVID,arenaRival,arenaProfile} from "./arena.js";
+import {localArenaStandings,friendArenaRanking,parseArenaPreviousStandings} from "./arena-rankings.js";
+import {ARENA_RIVAL_PVID,arenaRival,arenaProfile,matchesArenaAttempt} from "./arena.js";
 import {LOCAL_MAIL_SENDER} from "./mail.js";
 import { emptySocialLikes, normalizeSocialLikes, planSocialLikeToggle, readSocialLikeCount, socialLikeProjection, type SocialLikes } from "./social-likes.js";
 import { planGroupRankUp } from "./group-rank-up.js";
@@ -94,7 +94,8 @@ import { SEARCH_CAPSULE_ID } from "./search-capsules.js";
 import { earnSpecialSupply, specialSupplyIds, specialSupplyList } from "./special-supply.js";
 import { exchangeHunterTraces } from "./trace-exchange.js";
 import { hunterSearchReference } from "./hunter-search.js";
-import { HUNTER_TRACE_ITEMS, itemReference } from "./hunter-traces.js";
+import { buyFightChipOffer, fightChipMarketReference, fightChipMarketStock, fightChipMarketTraceSources, fightChipMarketTraces } from "./fight-chip-market.js";
+import { EPISODE_COUPON_DISPLAY_REFERENCES, EPISODE_SHOP_CURRENCY_DISPLAY_REFERENCES, FREE_MANDA_DISPLAY_REFERENCE, HUNTER_TRACE_ITEMS, LOCAL_MOWGLI_TRACE_EXCHANGE, itemReference } from "./hunter-traces.js";
 import { LOCAL_MAIL_PORTRAIT_PATH, mailboxRequest, recordVictoryNotice } from "./mail.js";
 import { LOGIN_BONUS_GOLD, LOGIN_BONUS_VIP_EXP, loginBonusInstance, observeLoginBonus } from "./login-bonus.js";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -103,7 +104,7 @@ import { raisePrice, rankUpPrice, rankUpRows, rankUpTransition, trainingCurve } 
 import { completionOrders, earnedStageOrders } from "./progression.js";
 import { mergeTutorialRows } from "./tutorial.js";
 import { arenaRequest } from "./arena-service.js";
-import { searchBattleRequest, usedSearchHelpers } from "./search-battle.js";
+import { matchesSearchParty, searchBattleRequest, usedSearchHelpers } from "./search-battle.js";
 import { teamLevel } from "./team-level.js";
 import { earnSearchCapsule, explicitSearchCapsuleVictory } from "./search-capsules.js";
 import { skillLevelLimit, skillUpPrice,skillLevelRows } from "./skill-training.js";
@@ -565,6 +566,14 @@ function playInfoClearFlag(raw: unknown): number {
 }
 
 export class ServerState {
+  private readonly previousArenaStandings = parseArenaPreviousStandings(process.env.BLUSTONE_LAB_ARENA_PREVIOUS_STANDINGS_JSON);
+  readonly arenaWeeklyPreview = process.env.BLUSTONE_LAB_ARENA_WEEKLY_PREVIEW === "1";
+  private readonly freeMandaDisplay = process.env.BLUSTONE_LAB_EPISODE_MANDA_DISPLAY === "1" || this.arenaWeeklyPreview;
+  private readonly episodeShopCurrencyDisplay = process.env.BLUSTONE_LAB_EPISODE_SHOP_CURRENCY_DISPLAY === "1";
+  private readonly chestTicketDisplay = process.env.BLUSTONE_LAB_CHEST_TICKET_DISPLAY === "1";
+  private readonly episodeCouponDisplay = process.env.BLUSTONE_LAB_EPISODE_COUPON_DISPLAY === "1";
+  private readonly selectionFixtureOwner = process.env.BLUSTONE_LAB_SELECTION_PVID;
+  private readonly selectionFixtureRedemption = process.env.BLUSTONE_LAB_SELECTION_REDEEM === "1";
   private nextPvid = 1_000_001;
   private readonly accountsByDevice = new Map<string, Account>();
   private readonly accountsByToken = new Map<string, Account>();
@@ -619,6 +628,8 @@ export class ServerState {
   private readonly profileMode:"disabled"|"archive-profile-projection";
   private readonly fishingCasts=new Map<number,FishingCastJournal>();
   private readonly fishingTutorials=new Map<number,FishingTutorialJournal>();
+  private readonly labFishingTutorialOwner?: string;
+  private readonly labFishingCastOwner?: string;
   private readonly fishingTutorialMode:"disabled"|"local-first-catch";
   private readonly fishingTutorialPolicy?:FishingTutorialPolicy;
   private readonly fishingCastMode:"disabled"|"local-configured";
@@ -699,7 +710,10 @@ export class ServerState {
     if(friendlyMode!=="disabled"&&friendlyMode!=="local-owned-defense")throw new TypeError("Unknown friendly battle mode");
     this.friendlyBattleMode=friendlyMode;
     this.quickAdvancement=quickAdvancementMode(Object.hasOwn(options,"quickAdvancementMode")?options.quickAdvancementMode:process.env.BLUSTONE_QUICK_ADVANCEMENT_MODE??"disabled");
-    if(this.quickAdvancement!=="disabled"&&HUNTER_MIN_RANK_PROFILE!=="catalogue-birth-rank-projection")throw new TypeError("Local quick advancement requires the catalogue minimum-rank profile");
+    if (this.quickAdvancement !== "disabled" &&
+        HUNTER_MIN_RANK_PROFILE !== "catalogue-birth-rank-projection" &&
+        HUNTER_MIN_RANK_PROFILE !== "expanded-material-catalogue-birth-rank-projection")
+      throw new TypeError("Local quick advancement requires the catalogue minimum-rank profile or its expanded material variant");
     this.dormExpansionPolicy=configuredDormExpansion(Object.hasOwn(options,"dormExpansionMode")?options.dormExpansionMode:process.env.BLUSTONE_DORM_EXPANSION_MODE??"disabled",
       Object.hasOwn(options,"dormExpansionPrices")?options.dormExpansionPrices:process.env.BLUSTONE_DORM_EXPANSION_PRICES_JSON===undefined?undefined:JSON.parse(process.env.BLUSTONE_DORM_EXPANSION_PRICES_JSON));
     this.resourceShopPolicy=configuredResourceShop(Object.hasOwn(options,"resourceShopMode")?options.resourceShopMode:process.env.BLUSTONE_RESOURCE_SHOP_MODE??"disabled",
@@ -778,6 +792,11 @@ export class ServerState {
     const castMode=options.fishingCastMode??process.env.BLUSTONE_FISHING_CAST_MODE??"disabled";
     if(castMode!=="disabled"&&castMode!=="local-configured")throw new TypeError("Unknown fishing cast mode");
     this.fishingCastMode=castMode;
+    const labCastOwner=process.env.BLUSTONE_LAB_FISHING_CAST_PVID;
+    if(labCastOwner!==undefined&&(!/^[1-9][0-9]*$/.test(labCastOwner)||
+      !Number.isSafeInteger(Number(labCastOwner))||castMode!=="local-configured"))
+      throw new TypeError("Lab fishing cast owner requires a valid PVID and enabled cast mode");
+    this.labFishingCastOwner=labCastOwner;
     const castPolicy=Object.hasOwn(options,"fishingCastPolicy")?options.fishingCastPolicy:
       process.env.BLUSTONE_FISHING_CAST_POLICY_JSON===undefined?undefined:JSON.parse(process.env.BLUSTONE_FISHING_CAST_POLICY_JSON);
     if(castMode==="local-configured")this.fishingCastPolicy=configuredFishingCasts(castPolicy,this.fishingItems,this.fishingCatalogue);
@@ -789,6 +808,11 @@ export class ServerState {
     const tutorialMode=options.fishingTutorialMode??process.env.BLUSTONE_FISHING_TUTORIAL_MODE??"disabled";
     if(tutorialMode!=="disabled"&&tutorialMode!=="local-first-catch")throw new TypeError("Unknown fishing tutorial mode");
     this.fishingTutorialMode=tutorialMode;
+    const labFishingOwner=process.env.BLUSTONE_LAB_FISHING_TUTORIAL_PVID;
+    if(labFishingOwner!==undefined&&(!/^[1-9][0-9]*$/.test(labFishingOwner)||
+      !Number.isSafeInteger(Number(labFishingOwner))||tutorialMode!=="local-first-catch"))
+      throw new TypeError("Lab fishing owner requires a valid PVID and enabled tutorial mode");
+    this.labFishingTutorialOwner=labFishingOwner;
     const tutorialPolicy=Object.hasOwn(options,"fishingTutorialPolicy")?options.fishingTutorialPolicy:
       process.env.BLUSTONE_FISHING_TUTORIAL_POLICY_JSON===undefined?undefined:JSON.parse(process.env.BLUSTONE_FISHING_TUTORIAL_POLICY_JSON);
     if(tutorialMode==="local-first-catch") {
@@ -902,43 +926,43 @@ export class ServerState {
   private restore(serialized: string) {
     let namespaceMigrated = false;
     const saved: unknown = parseStateWithGemIds(serialized);
-    if (!isRecord(saved) || (saved.version!==1&&saved.version!==2&&saved.version!==3&&saved.version!==4&&saved.version!==5&&saved.version!==6&&saved.version!==7&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20) || !Array.isArray(saved.accounts) || !Array.isArray(saved.transportKeys)||
+    if (!isRecord(saved) || (saved.version!==1&&saved.version!==2&&saved.version!==3&&saved.version!==4&&saved.version!==5&&saved.version!==6&&saved.version!==7&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21) || !Array.isArray(saved.accounts) || !Array.isArray(saved.transportKeys)||
       saved.version!==1&&!Array.isArray(saved.dispatches)||saved.version===1&&saved.dispatches!==undefined||
-      (saved.version===3||saved.version===4||saved.version===5||saved.version===6||saved.version===7||saved.version===8||saved.version===9||saved.version===10||saved.version===11||saved.version===12||saved.version===13||saved.version===14||saved.version===15||saved.version===16||saved.version===17||saved.version===18||saved.version===19||saved.version===20)&&!Array.isArray(saved.quests)||(saved.version===1||saved.version===2)&&saved.quests!==undefined) {
+      (saved.version===3||saved.version===4||saved.version===5||saved.version===6||saved.version===7||saved.version===8||saved.version===9||saved.version===10||saved.version===11||saved.version===12||saved.version===13||saved.version===14||saved.version===15||saved.version===16||saved.version===17||saved.version===18||saved.version===19||saved.version===20||saved.version===21)&&!Array.isArray(saved.quests)||(saved.version===1||saved.version===2)&&saved.quests!==undefined) {
       throw new Error("Unsupported or malformed local state; refusing to overwrite it");
     }
-    if(saved.mirageRuns!==undefined&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20)throw new TypeError("Mirage run journals require schema12");
+    if(saved.mirageRuns!==undefined&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Mirage run journals require schema12");
     if((saved.version===12||saved.version===13||saved.version===14)&&(!Array.isArray(saved.mirageRuns)||!saved.mirageRuns.length))throw new TypeError("Schema12 requires captured Mirage run journals");
-    if(saved.mirageSeries!==undefined&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20)throw new TypeError("Mirage re-entry journals require schema14");
+    if(saved.mirageSeries!==undefined&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Mirage re-entry journals require schema14");
     if(saved.version===14&&(!Array.isArray(saved.mirageSeries)||!saved.mirageSeries.length))throw new TypeError("Schema14 requires captured Mirage re-entry journals");
-    if(saved.fishingCasts!==undefined&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20)throw new TypeError("Fishing cast journals require schema15");
+    if(saved.fishingCasts!==undefined&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Fishing cast journals require schema15");
     if(saved.version===15&&(!Array.isArray(saved.fishingCasts)||!saved.fishingCasts.length))throw new TypeError("Schema15 requires captured fishing casts");
-    if(saved.gemPolishJournals!==undefined&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20)throw new TypeError("Gem polish journals require schema16");
+    if(saved.gemPolishJournals!==undefined&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Gem polish journals require schema16");
     if(saved.version===16&&(!Array.isArray(saved.gemPolishJournals)||!saved.gemPolishJournals.length))throw new TypeError("Schema16 requires completed supplied Gem polish work");
-    if(saved.fishingTutorials!==undefined&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20)throw new TypeError("Fishing tutorial journals require schema17");
+    if(saved.fishingTutorials!==undefined&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Fishing tutorial journals require schema17");
     if(saved.version===17&&(!Array.isArray(saved.fishingTutorials)||!saved.fishingTutorials.length))throw new TypeError("Schema17 requires captured fishing tutorial settlement");
     const hasPaidFinish=Array.isArray(saved.dispatches)&&saved.dispatches.some(row=>Array.isArray(row)&&isRecord(row[1])&&isRecord(row[1].active)&&Object.hasOwn(row[1].active,"paid_finish"));
-    if(hasPaidFinish&&saved.version!==18&&saved.version!==19&&saved.version!==20)throw new TypeError("Paid dispatch finish requires state schema18");
+    if(hasPaidFinish&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Paid dispatch finish requires state schema18");
     if(saved.version===18&&!hasPaidFinish)throw new TypeError("Schema18 requires captured paid dispatch finish");
     const hasRowSkips=Array.isArray(saved.dispatches)&&saved.dispatches.some(row=>Array.isArray(row)&&isRecord(row[1])&&isRecord(row[1].active)&&Object.hasOwn(row[1].active,"row_skips"));
-    if(hasRowSkips&&saved.version!==19&&saved.version!==20)throw new TypeError("Dispatch row skips require state schema19");
+    if(hasRowSkips&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Dispatch row skips require state schema19");
     if(saved.version===19&&!hasRowSkips)throw new TypeError("Schema19 requires captured dispatch row skips");
-    if(saved.guildFuelLedger!==undefined&&saved.version!==20)throw new TypeError("Guild fuel ledger requires state schema20");
-    if(saved.version===20&&(!isRecord(saved.guildFuelLedger)||!Array.isArray(saved.guildFuelLedger.requests)||!saved.guildFuelLedger.requests.length))
+    if(saved.guildFuelLedger!==undefined&&saved.version!==20&&saved.version!==21)throw new TypeError("Guild fuel ledger requires state schema20");
+    if((saved.version===20||saved.guildFuelLedger!==undefined)&&(!isRecord(saved.guildFuelLedger)||!Array.isArray(saved.guildFuelLedger.requests)||!saved.guildFuelLedger.requests.length))
       throw new TypeError("Schema20 requires a captured Guild fuel request ledger");
     const hasMirageRevive=Array.isArray(saved.mirageRuns)&&saved.mirageRuns.some(row=>Array.isArray(row)&&isRecord(row[1])&&isRecord(row[1].policy)&&row[1].policy.revive_prices!==undefined);
-    if(hasMirageRevive&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20)throw new TypeError("Mirage first-aid policies require schema13");
+    if(hasMirageRevive&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Mirage first-aid policies require schema13");
     if(saved.version===13&&!hasMirageRevive)throw new TypeError("Schema13 requires captured Mirage first-aid policy");
-    if(saved.hunterOvercomePolicy!==undefined&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20)throw new TypeError("Captured Hunter transcendence policy requires schema11");
+    if(saved.hunterOvercomePolicy!==undefined&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Captured Hunter transcendence policy requires schema11");
     if(saved.version===11&&saved.hunterOvercomePolicy===undefined)throw new TypeError("Schema11 requires a captured Hunter transcendence policy");
     if(saved.hunterOvercomePolicy!==undefined) {
       this.capturedOvercomePolicy=configuredHunterOvercome(saved.hunterOvercomePolicy,new Set(itemReference().item.map(row=>row.id)));
       if(this.configuredOvercomePolicy&&hunterOvercomeFingerprint(this.configuredOvercomePolicy)!==hunterOvercomeFingerprint(this.capturedOvercomePolicy))
         throw new TypeError("Configured transcendence policy differs from captured earned policy; refusing silent stat/cost changes");
     }
-    if(saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&Array.isArray(saved.gameStates)&&saved.gameStates.some(row=>Array.isArray(row)&&isRecord(row[1])&&Object.hasOwn(row[1],"dorm_expansion")))
+    if(saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21&&Array.isArray(saved.gameStates)&&saved.gameStates.some(row=>Array.isArray(row)&&isRecord(row[1])&&Object.hasOwn(row[1],"dorm_expansion")))
       throw new TypeError("Paid dorm expansion requires state schema10");
-    if(saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&Array.isArray(saved.gameStates)&&saved.gameStates.some(row=>Array.isArray(row)&&isRecord(row[1])&&
+    if(saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21&&Array.isArray(saved.gameStates)&&saved.gameStates.some(row=>Array.isArray(row)&&isRecord(row[1])&&
       [row[1].fuel_shop,row[1].bp_shop].some(shop=>isRecord(shop)&&Object.hasOwn(shop,"coupon"))))
       throw new TypeError("Resource coupon counters require state schema9");
     const ids = new Set<number>();
@@ -948,10 +972,10 @@ export class ServerState {
         !raw.token || !Number.isSafeInteger(raw.serverId) || !isRecord(raw.extraData)) {
         throw new Error("Malformed account in local state; refusing to overwrite it");
       }
-      if(raw.rupeeShopCounter!==undefined&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20)throw new TypeError("Rupee shop counters require state schema8");
-      if(raw.profileSettings!==undefined&&saved.version!==7&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20)throw new TypeError("Profile settings require state schema7 or newer");
-      if(raw.baitShopCounter!==undefined&&saved.version!==6&&saved.version!==7&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20)throw new TypeError("Bait purchase counters require state schema6 or newer");
-      if(raw.arenaComments!==undefined&&saved.version!==5&&saved.version!==6&&saved.version!==7&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20)throw new TypeError("Arena comments require state schema5 or newer");
+      if(raw.rupeeShopCounter!==undefined&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Rupee shop counters require state schema8");
+      if(raw.profileSettings!==undefined&&saved.version!==7&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Profile settings require state schema7 or newer");
+      if(raw.baitShopCounter!==undefined&&saved.version!==6&&saved.version!==7&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Bait purchase counters require state schema6 or newer");
+      if(raw.arenaComments!==undefined&&saved.version!==5&&saved.version!==6&&saved.version!==7&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Arena comments require state schema5 or newer");
       const account = normalizeStoredAccount(raw);
       if (ids.has(account.pvid) || this.accountsByDevice.has(account.deviceId) || this.accountsByPvid.has(account.pvid)) {
         throw new Error("Duplicate account in local state");
@@ -1033,7 +1057,7 @@ export class ServerState {
       for(const row of saved.quests as unknown[]) {
         if(!Array.isArray(row)||row.length!==2||!Number.isSafeInteger(row[0])||!this.accountsByPvid.has(row[0])||!this.gameByPvid.has(row[0])||this.quests.has(row[0]))throw new TypeError("Invalid quest journal owner");
         const journal=localQuestJournal(row[1],new Set(starterStages.stage.filter(row=>row.id.startsWith("n_")).map(row=>row.id)));
-        if(journal.linear&&saved.version!==4&&saved.version!==5&&saved.version!==6&&saved.version!==7&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20)throw new TypeError("Linear quests require state schema4 or newer");this.quests.set(row[0],journal);
+        if(journal.linear&&saved.version!==4&&saved.version!==5&&saved.version!==6&&saved.version!==7&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Linear quests require state schema4 or newer");this.quests.set(row[0],journal);
       }
     }
     if(saved.version===4&&![...this.quests.values()].some(row=>row.linear))throw new TypeError("Schema4 requires captured linear sequence");
@@ -1049,8 +1073,10 @@ export class ServerState {
       if(!Array.isArray(row)||row.length!==2||!Number.isSafeInteger(row[0])||!this.accountsByPvid.has(row[0])||!this.gameByPvid.has(row[0])||this.fishingCasts.has(row[0]))
         throw new TypeError("Invalid fishing cast journal owner");
       const journal=normalizeFishingCasts(row[1],this.fishingItems,this.fishingCatalogue);
-      if(this.fishingCastPolicy&&JSON.stringify(journal.policy)!==JSON.stringify(this.fishingCastPolicy))throw new TypeError("Configured fishing policy differs from captured casts");
-      if(this.fishingBindings&&JSON.stringify(this.fishingBindings[String(row[0])]??[])!==JSON.stringify(journal.base_bindings))
+      const activeCastOwner=this.labFishingCastOwner===undefined||String(row[0])===this.labFishingCastOwner;
+      if(activeCastOwner&&this.fishingCastPolicy&&JSON.stringify(journal.policy)!==JSON.stringify(this.fishingCastPolicy))
+        throw new TypeError("Configured fishing policy differs from captured casts");
+      if(activeCastOwner&&this.fishingBindings&&JSON.stringify(this.fishingBindings[String(row[0])]??[])!==JSON.stringify(journal.base_bindings))
         throw new TypeError("Configured fishing ownership bindings differ from captured casts");
       validateFishingCastStock(this.gameByPvid.get(row[0])!,journal,new Set(this.fishingItems.filter(item=>item.use_type===17).map(item=>item.id)));
       this.fishingCasts.set(row[0],journal);
@@ -1088,7 +1114,10 @@ export class ServerState {
       }
     }
     if (Number.isSafeInteger(saved.selectedServer)) this.selectedServer = Number(saved.selectedServer);
-    return namespaceMigrated;
+    const hasMarketHistory = [...this.gameByPvid.values()].some(game => game.fight_chip_market_serial !== undefined);
+    if (saved.version === 21 && !hasMarketHistory)
+      throw new TypeError("Schema21 requires Fight Chip Market purchase history");
+    return namespaceMigrated || (hasMarketHistory && saved.version !== 21);
   }
 
   private persist() {
@@ -1104,9 +1133,10 @@ export class ServerState {
     const paidRows=[...this.dispatches.values()].some(row=>row.active?.row_skips?.length);
     const paidFinish=[...this.dispatches.values()].some(row=>row.active?.paid_finish);
     const fuelLedger=this.guildFuelLedger?reconcileGuildFuelMembership(this.guildFuelLedger,this.guilds??[],this.accountsByPvid):undefined;
-    const snapshot = { version: fuelLedger?20:paidRows?19:paidFinish?18:this.fishingTutorials.size?17:this.gemPolishJournals.size?16:this.fishingCasts.size?15:this.mirageSeries.size?14:[...this.mirageRuns.values()].some(run=>run.policy.revive_prices!==undefined)?13:this.mirageRuns.size?12:this.capturedOvercomePolicy?11:dorms?10:resourceCoupons?9:rupees?8:profiles?7:bait?6:comments?5:[...this.quests.values()].some(row=>row.linear)?4:this.quests.size?3:this.dispatches.size?2:1, selectedServer: this.selectedServer,
-      ...(fuelLedger||paidRows||paidFinish||this.fishingTutorials.size||this.gemPolishJournals.size||this.fishingCasts.size||this.mirageRuns.size||this.capturedOvercomePolicy||dorms||resourceCoupons||rupees||profiles||bait||comments||this.dispatches.size||this.quests.size?{dispatches:[...this.dispatches]}:{}),
-      ...(fuelLedger||paidRows||paidFinish||this.fishingTutorials.size||this.gemPolishJournals.size||this.fishingCasts.size||this.mirageRuns.size||this.capturedOvercomePolicy||dorms||resourceCoupons||rupees||profiles||bait||comments||this.quests.size?{quests:[...this.quests]}:{}),
+    const marketHistory = [...this.gameByPvid.values()].some(game => game.fight_chip_market_serial !== undefined);
+    const snapshot = { version: marketHistory?21:fuelLedger?20:paidRows?19:paidFinish?18:this.fishingTutorials.size?17:this.gemPolishJournals.size?16:this.fishingCasts.size?15:this.mirageSeries.size?14:[...this.mirageRuns.values()].some(run=>run.policy.revive_prices!==undefined)?13:this.mirageRuns.size?12:this.capturedOvercomePolicy?11:dorms?10:resourceCoupons?9:rupees?8:profiles?7:bait?6:comments?5:[...this.quests.values()].some(row=>row.linear)?4:this.quests.size?3:this.dispatches.size?2:1, selectedServer: this.selectedServer,
+      ...(marketHistory||fuelLedger||paidRows||paidFinish||this.fishingTutorials.size||this.gemPolishJournals.size||this.fishingCasts.size||this.mirageRuns.size||this.capturedOvercomePolicy||dorms||resourceCoupons||rupees||profiles||bait||comments||this.dispatches.size||this.quests.size?{dispatches:[...this.dispatches]}:{}),
+      ...(marketHistory||fuelLedger||paidRows||paidFinish||this.fishingTutorials.size||this.gemPolishJournals.size||this.fishingCasts.size||this.mirageRuns.size||this.capturedOvercomePolicy||dorms||resourceCoupons||rupees||profiles||bait||comments||this.quests.size?{quests:[...this.quests]}:{}),
       ...(this.socialFriends === undefined ? {} : { socialFriends: this.socialFriends }),
       ...(this.socialLikes === undefined ? {} : { socialLikes: this.socialLikes }),
       ...(this.guilds === undefined ? {} : { guilds: this.guilds }),
@@ -1291,19 +1321,48 @@ export class ServerState {
    * `isAreaRewardClaimed`) and `tests/chest-reward.ts` need to reason about the
    * same state the handlers mutate. */
   gameFor(account: Account): LocalGameState {
-    let game = this.gameByPvid.get(account.pvid);
+    return this.loadGame(account);
+  }
+
+  private loadGame(account: Account, now?: number, { recordSupplyVisit = false, refreshCappedAnchors = true } = {}): LocalGameState {
+    const existing = this.gameByPvid.get(account.pvid);
+    let game = existing;
     if (!game) {
       const fresh = createLocalGameState();
       game = this.options.legacyCardIds ? fresh : migrateCardInstanceNamespace(fresh);
-      this.gameByPvid.set(account.pvid, game);
-      try { this.persist(); } catch (error) { this.gameByPvid.delete(account.pvid); throw error; }
     }
-    const regenerated = regenerateResources(game);
-    if (this.pendingGameMigrations.has(account.pvid) || regenerated) {
-      this.persist();
+    now ??= Date.now();
+    const bonus = game.login_bonus;
+    const { last_visit_day, eligible } = bonus;
+    const visited = recordSupplyVisit && observeLoginBonus(bonus, now);
+    const { ap, bp, ap_updated_at, bp_updated_at } = game;
+    const regenerated = regenerateResources(game, now, refreshCappedAnchors);
+    if (!existing) this.gameByPvid.set(account.pvid, game);
+    if (!existing || this.pendingGameMigrations.has(account.pvid) || regenerated || visited) {
+      try { this.persist(); }
+      catch (error) {
+        if (!existing) this.gameByPvid.delete(account.pvid);
+        else {
+          Object.assign(game, { ap, bp, ap_updated_at, bp_updated_at });
+          bonus.last_visit_day = last_visit_day;
+          bonus.eligible = eligible;
+        }
+        throw error;
+      }
       this.pendingGameMigrations.delete(account.pvid);
     }
     return game;
+  }
+
+  private selectionRoster(account: Account, fixtureRef: "023" | "052"): string[] {
+    // Each reference has dated eligibility evidence and is a single-row lab fixture.
+    return this.episodeCouponDisplay && account.isGuest === true &&
+      String(account.pvid) === this.selectionFixtureOwner &&
+      starterReference.some(row => row.base.id === fixtureRef) ? [fixtureRef] : [];
+  }
+
+  selectionRosterResponse(payload: Record<string, unknown>, headers: Record<string, string>) {
+    return this.envelope(this.selectionRoster(this.accountFor(payload, headers), "023"));
   }
 
   lobbyEnter(payload: Record<string, unknown>, headers: Record<string, string>) {
@@ -1360,6 +1419,8 @@ export class ServerState {
       // ignores the keys, and the parser tolerates missing keys (an absent
       // `ref_id_<n>` currently yields an empty string rather than throwing).
       ...ownedPartyProfile(account.pvid, game),
+      gacha_specific: this.selectionRoster(account, "023"),
+      gacha_specific_only_4: this.selectionRoster(account, "052"),
       nick_name: account.nickname,
       nickname: account.nickname,
       ...(quest?localQuestProgress(quest):{}),
@@ -1464,7 +1525,6 @@ export class ServerState {
     const rawTarget = String(payload.target_achieve_cnt ?? "");
     const target = Number(rawTarget.trim());
     const targetIsInteger = rawTarget.trim() !== "" && Number.isSafeInteger(target);
-    const echo = targetIsInteger ? target : 0;
 
     // A claim must never answer with a non-1 code, and an unauthenticated
     // request cannot be answered with a failure envelope either - so the
@@ -1473,7 +1533,9 @@ export class ServerState {
     let game: LocalGameState | null = null;
     let authenticated = true;
     try {
-      game = this.gameFor(this.accountFor(payload, headers));
+      const account = this.accountFor(payload, headers);
+      // Chest receipts do not synchronize AP/BP. Leave regeneration to its normal callers.
+      game = this.gameByPvid.get(account.pvid) ?? this.gameFor(account);
     } catch {
       authenticated = false;
     }
@@ -1483,10 +1545,8 @@ export class ServerState {
     // award happens for a value that is not a published reward.
     if (!game || !entry) {
       return this.envelope({
-        // **[RECOVERED]** echoed verbatim. For an unknown value this is exactly
-        // why the client refuses it: `ReqRewardCB` scans `GetRewards()` for a
-        // match and finds none.
-        achieve_cnt: echo,
+        // Zero cannot match a published reward in the native callback.
+        achieve_cnt: 0,
         // **[RECOVERED]** {prev,cur}: applied only when `prev != 0`
         // (`ghidra-chest-01-reward-route.txt:629-717`). Equal here - nothing paid.
         gold: { prev: game?.gold ?? 0, cur: game?.gold ?? 0 },
@@ -1529,15 +1589,44 @@ export class ServerState {
     const goldBefore = game.gold;
     const itemList: Array<{ inst_id: number; ref_id: string; qty: number }> = [];
     if (!alreadyClaimed && thresholdMet) {
+      const refuseClaim = (error_code: string) => this.envelope({
+        achieve_cnt: 0, gold: { prev: goldBefore, cur: goldBefore }, item: [],
+        area_id: areaId, authenticated: true, claimed: false,
+        area_achieve_cnt: areaTotal, required_achieve_cnt: entry.achieve_cnt,
+        error_code, reward: null, gold_balance: goldBefore,
+      });
+      const goldAfter = goldBefore + entry.gold;
+      if (!Number.isSafeInteger(goldBefore) || goldBefore < 0 ||
+          !Number.isSafeInteger(goldAfter) || goldAfter < 0 || goldAfter > 0xffff_ffff)
+        return refuseClaim("CHEST_GOLD_CAPACITY_EXCEEDED");
+      const firstId = game.next_item_inst_id;
+      const nextId = firstId + entry.item_list.length;
+      if (entry.item_list.length > 0 && (!Number.isSafeInteger(firstId) || firstId < 1 ||
+          !Number.isSafeInteger(nextId) || game.items.some((row) => {
+            const id = Number(row.inst_id);
+            return id >= firstId && id < nextId;
+          }))) {
+        return refuseClaim("INVENTORY_CAPACITY_EXCEEDED");
+      }
+      const claimCount = game.claimed_area_rewards.length;
+      const itemCount = game.items.length;
+      const nextItemId = game.next_item_inst_id;
       game.claimed_area_rewards.push({ area_id: areaId, achieve_cnt: entry.achieve_cnt });
-      game.gold = Math.max(0, game.gold + entry.gold);
+      game.gold = goldAfter;
       for (const item of entry.item_list) {
         const instId = game.next_item_inst_id;
         game.next_item_inst_id += 1;
         game.items.push({ inst_id: instId, ref_id: item.id, qty: item.qty, lock: 0 });
         itemList.push({ inst_id: instId, ref_id: item.id, qty: item.qty });
       }
-      this.persist();
+      try { this.persist(); }
+      catch {
+        game.claimed_area_rewards.length = claimCount;
+        game.items.length = itemCount;
+        game.next_item_inst_id = nextItemId;
+        game.gold = goldBefore;
+        return refuseClaim("CHEST_REWARD_SAVE_FAILED");
+      }
     }
     return this.envelope({
       // **[RECOVERED]** THE field. It equals `GetRewards()[i].achieve_cnt`
@@ -1545,7 +1634,7 @@ export class ServerState {
       // what makes `SetAchieveRewardReceived` run and flips the chest to
       // `opened` - the only state in which the "open and closed at once"
       // double sprite stops drawing.
-      achieve_cnt: entry.achieve_cnt,
+      achieve_cnt: alreadyClaimed || thresholdMet ? entry.achieve_cnt : 0,
       // **[RECOVERED]** {prev,cur} integer pair. `prev != 0` is what arms the
       // credit in `ReqRewardCB`'s `switch(*prev)`; the replica's gold balance
       // starts at 10000, so this is satisfied in practice.
@@ -1585,7 +1674,7 @@ export class ServerState {
     if (apChanged || bpChanged) {
       try{this.persist();}catch(error){Object.assign(game.fuel_shop,counters[0]);Object.assign(game.bp_shop,counters[1]);throw error;}
     }
-    return this.envelope({ item: game.items, global_item: [...fuelPurchaseInventory(game.fuel_shop), ...fuelPurchaseInventory(game.bp_shop, BP_SHOP_ID),
+    return this.envelope({ item: game.items.map(wireItemInstance), global_item: [...fuelPurchaseInventory(game.fuel_shop), ...fuelPurchaseInventory(game.bp_shop, BP_SHOP_ID),
       ...(this.baitShopPolicy?baitPurchaseInventory(account.baitShopCounter,Date.now()):[]),
       ...(this.rupeeShopPolicy?rupeePurchaseInventory(account.rupeeShopCounter,Date.now()):[]),
       ...(this.dormExpansionPolicy||game.dorm_expansion?dormPurchaseInventory(game.dorm_expansion):[])] });
@@ -1988,14 +2077,20 @@ export class ServerState {
 
   private ensureLocalQuests(pvid:number):LocalQuestJournal|undefined {
     const prior=this.quests.get(pvid);if(prior)return prior;
-    if(this.questMode!=="local-fixed"||!this.questPolicy||!this.gameByPvid.has(pvid))return undefined;
-    const next=beginLocalQuests(this.questPolicy,pvid);if(!next)return undefined;
+    const next=this.planInitialLocalQuests(pvid);if(!next)return undefined;
     this.quests.set(pvid,next);try{this.persist();}catch(error){this.quests.delete(pvid);throw error;}return next;
+  }
+
+  private planInitialLocalQuests(pvid: number): LocalQuestJournal | undefined {
+    if (this.questMode !== "local-fixed" || !this.questPolicy || !this.gameByPvid.has(pvid)) return undefined;
+    return beginLocalQuests(this.questPolicy, pvid);
   }
 
   fishingAction(route: string, payload: Record<string, unknown>, headers: Record<string, string>) {
     const account=this.accountFor(payload, headers);
     if(route==="/fishing/EndWithSell"&&(payload.log_id===-1||payload.log_id==="-1")) {
+      if(this.labFishingTutorialOwner!==undefined&&String(account.pvid)!==this.labFishingTutorialOwner)
+        return this.failure(2001,"Configured fishing tutorial is unavailable");
       const game=this.gameByPvid.get(account.pvid),ordinary=this.fishingCasts.get(account.pvid);
       // The native callback removes CURRENT consume markers even for old results.
       if(ordinary?.casts.at(-1)?.state==="pending")return this.failure(2001,"An ordinary fishing cast is pending");
@@ -2014,10 +2109,12 @@ export class ServerState {
       Object.assign(game,{items:plan.items,owned_fish:plan.owned_fish,gold:plan.gold,next_item_inst_id:plan.next_item_inst_id});
       this.fishingTutorials.set(account.pvid,plan.journal);
       try{this.persist();}catch(error){Object.assign(game,before);if(before.owned_fish===undefined)delete game.owned_fish;this.fishingTutorials.delete(account.pvid);throw error;}
-      // Only the client's subsequent /tutorial/Clear may advance27/2.
+      // Only the client's subsequent /tuto/Clear may advance 27/2.
       return this.envelope({...plan.receipt,achievement:null});
     }
     if(route==="/fishing/Begin"||route==="/fishing/EndWithSell") {
+      if(this.labFishingCastOwner!==undefined&&String(account.pvid)!==this.labFishingCastOwner)
+        return this.failure(2001,"Configured fishing catches are unavailable");
       const game=this.gameByPvid.get(account.pvid),prior=this.fishingCasts.get(account.pvid);
       if(this.fishingCastMode!=="local-configured"||!this.fishingCastPolicy||!this.fishingCatalogue||!game)
         return this.failure(2001,"Configured fishing catches are unavailable");
@@ -2033,9 +2130,9 @@ export class ServerState {
         }
         return this.envelope({...plan.receipt,achievement:null});
       }
-      let logId;
-      try{logId=fishingEndLog(payload);}catch(error){return this.failure(2001,error instanceof Error?error.message:"Invalid cast log");}
-      const cast=prior?.casts.find(c=>c.log_id===logId);
+      let result;
+      try{result=parseFishingEnd(payload);}catch(error){return this.failure(2001,error instanceof Error?error.message:"Invalid cast result");}
+      const cast=prior?.casts.find(c=>c.log_id===result.log_id);
       // LOCAL terminal mapping to native consume cleanup. Replaying additive
       // success would duplicate cached items/counts. Absolute cache repair after
       // a lost reply is not proved by insert-only GetInven/GetRecord.
@@ -2045,7 +2142,7 @@ export class ServerState {
       }
       if(!prior||!cast)return this.failure(2001,"No matching owned pending fishing log");
       let plan;
-      try{plan=planFishingEnd(game,account.pvid,prior,this.fishingCatalogue,fishIds,payload,"");}
+      try{plan=planFishingEnd(game,account.pvid,prior,this.fishingCatalogue,fishIds,result,"");}
       catch(error){if(error instanceof TypeError)return this.failure(2001,error.message);throw error;}
       const before={items:game.items,owned_fish:game.owned_fish,gold:game.gold,next_item_inst_id:game.next_item_inst_id};
       Object.assign(game,{items:plan.items,owned_fish:plan.owned_fish,gold:plan.gold,next_item_inst_id:plan.next_item_inst_id});
@@ -2055,6 +2152,8 @@ export class ServerState {
       return this.envelope({...plan.receipt,achievement:null});
     }
     if(route==="/fishing/SellFish") {
+      if(this.labFishingCastOwner!==undefined&&String(account.pvid)!==this.labFishingCastOwner)
+        return this.failure(2001,"Bound fishing sale is unavailable");
       const game=this.gameByPvid.get(account.pvid);
       if(this.fishingSaleMode!=="local-bound"||!this.fishingBindings||!this.fishingCatalogue||!game)return this.failure(2001,"Bound fishing sale is unavailable");
       let plan;try{plan=planFishingSale(game,account.pvid,this.fishingCasts.has(account.pvid)?{[String(account.pvid)]:fishingCastBindings(this.fishingCasts.get(account.pvid)!)}:this.fishingBindings,this.fishingCatalogue,
@@ -2088,6 +2187,46 @@ export class ServerState {
       return this.envelope([...records.values()]);
     }
     return this.failure(2001, "Fishing catches, pools, prices and settlement are not reconstructed");
+  }
+
+  itemReferenceDisplayRows() {
+    const reference = this.itemReferenceRows();
+    if (this.fightChipMarketEnabled()) {
+      reference.trace.push(...fightChipMarketTraceSources());
+      // Use the recovered Hunter portraits for the local offers.
+      reference.item = reference.item.map(row => {
+        const trace = fightChipMarketTraces.find(entry => entry.itemId === row.id);
+        return trace ? {
+          ...row, thumbnail_id: trace.sprite,
+          desc: `Available in the local Fight Chip Shop. Collect ${row.collect_qty} to recruit ${trace.hunter}.`,
+        } : row;
+      });
+    }
+    if (this.freeMandaDisplay && !reference.item.some(row => row.id === FREE_MANDA_DISPLAY_REFERENCE.id)) {
+      reference.item.push({
+        ...FREE_MANDA_DISPLAY_REFERENCE,
+        thumbnail_id: this.arenaWeeklyPreview ? "IT_FMD" : FREE_MANDA_DISPLAY_REFERENCE.thumbnail_id,
+      });
+    }
+    const episodeDisplayRows = [
+      ...(this.episodeShopCurrencyDisplay ? EPISODE_SHOP_CURRENCY_DISPLAY_REFERENCES : []),
+      ...(this.episodeCouponDisplay ? EPISODE_COUPON_DISPLAY_REFERENCES : []),
+    ];
+    for (const row of episodeDisplayRows) {
+      if (!reference.item.some((item) => item.id === row.id)) reference.item.push({ ...row });
+    }
+    if (process.env.BLUSTONE_LAB_SYLVESTER_TRACE_DISPLAY === "1" &&
+        process.env.BLUSTONE_PACKAGE_NAMES?.split(",").includes("UI_ITEM_CHA.jet")) {
+      const index = reference.item.findIndex(row => row.id === "local_sylvester_trace" && row.thumbnail_id === "");
+      if (index >= 0) reference.item[index] = { ...reference.item[index], thumbnail_id: "IT_CHA_006" };
+    }
+    if (this.chestTicketDisplay && !reference.item.some(row => row.id === "914")) {
+      reference.item.push({
+        id: "914", name: "★4 Transcendence Ticket", desc: "", thumbnail_id: "C914_THN",
+        rank: 4, use_type: 0, effect: "", sell_price: 0, collect_qty: 0,
+      });
+    }
+    return reference;
   }
 
   itemReferenceRows() {
@@ -2381,8 +2520,11 @@ export class ServerState {
         }
         return this.envelope({ ...neutral, item: [], user });
       }
+      const itemRef = chapter.id === "E15" && this.selectionFixtureRedemption &&
+        this.selectionRoster(account, "023").length && rewards.length === 1 &&
+        rewards[0].ref_id === "GC9" && rewards[0].qty === 1 ? "GC9" : SEARCH_CAPSULE_ID;
       if (!rewards.length || chapter.reward.free_iap || chapter.reward.iap || rewards.some((row) =>
-          row.ref_id !== SEARCH_CAPSULE_ID || !Number.isSafeInteger(row.qty) || row.qty <= 0))
+          row.ref_id !== itemRef || !Number.isSafeInteger(row.qty) || row.qty <= 0))
         return refuse("Episode reward material references are not reconstructed");
       const required = episodeStoryIds(chapter);
       if (!required.length || required.some((id) => !game.episode_progress.cleared_ids.includes(id)))
@@ -2390,16 +2532,21 @@ export class ServerState {
       // Never repeat an additive native receipt after a settled claim.
       if (game.episode_progress.reward_ids.includes(chapter.id)) return this.envelope({ ...neutral, item: [], user: null });
       const qty = rewards.reduce((sum, row) => sum + row.qty, 0);
-      let item = game.items.find((row) => row.ref_id === SEARCH_CAPSULE_ID && row.lock === 0);
+      let item = game.items.find((row) => row.ref_id === itemRef && row.lock === 0);
       if (!Number.isSafeInteger(qty) || qty > 0x7fffffff || (item && (!Number.isSafeInteger(item.qty) || item.qty < 0 || item.qty + qty > 0xffffffff)) ||
           (!item && (!Number.isSafeInteger(game.next_item_inst_id) || game.next_item_inst_id < 1 || game.next_item_inst_id >= Number.MAX_SAFE_INTEGER ||
-            game.items.some((row) => row.inst_id === game.next_item_inst_id))))
+            game.items.some((row) => Number.isSafeInteger(Number(row.inst_id)) && Number(row.inst_id) >= game.next_item_inst_id))))
         return refuse("Episode inventory capacity exceeded");
+      let receiptId: unknown;
+      try { receiptId = item ? wireItemInstance(item).inst_id : game.next_item_inst_id; }
+      catch { return refuse("Episode inventory identity is invalid"); }
       const previousItem = item;
+      if (previousItem && game.items.some((row) => row !== previousItem && String(row.inst_id) === String(previousItem.inst_id)))
+        return refuse("Episode inventory identity is duplicated");
       const previousQty = item?.qty ?? 0;
       const previousNext = game.next_item_inst_id;
       if (!item) {
-        item = { inst_id: game.next_item_inst_id++, ref_id: SEARCH_CAPSULE_ID, qty: 0, lock: 0 };
+        item = { inst_id: game.next_item_inst_id++, ref_id: itemRef, qty: 0, lock: 0 };
         game.items.push(item);
       }
       item.qty += qty;
@@ -2412,7 +2559,7 @@ export class ServerState {
         else game.items.splice(game.items.indexOf(item), 1);
         return refuse("Episode reward could not be saved");
       }
-      return this.envelope({ ...neutral, item: [{ inst_id: item.inst_id, ref_id: item.ref_id, added: qty }], user: null });
+      return this.envelope({ ...neutral, item: [{ inst_id: receiptId, ref_id: item.ref_id, added: qty }], user: null });
     }
     if (route !== "/episode/Read") return refuse("Episode reward settlement is not reconstructed");
     // Native client reports reading/clearing, including deferred offline retries.
@@ -2459,14 +2606,17 @@ export class ServerState {
   specialSupplyInventory(payload: Record<string, unknown>, headers: Record<string, string>) {
     const account = this.accountFor(payload, headers);
     const game = this.gameByPvid.get(account.pvid) ?? this.gameFor(account);
-    return this.envelope({ special: specialSupplyList(game.special_supply) });
+    return this.envelope({ special: specialSupplyList(game.special_supply), gacha_specific: this.selectionRoster(account, "023") });
   }
 
   supplyInventory(payload: Record<string, unknown>, headers: Record<string, string>, refresh = false) {
-    const game = this.gameFor(this.accountFor(payload, headers));
-    if (!refresh && observeLoginBonus(game.login_bonus, Date.now())) this.persist();
-    const data = refresh ? supplyActivities(game.supply_fuel_claim_day, Date.now())
-      : supplyInstances(game.supply_fuel_claim_day, Date.now(), game.login_bonus);
+    const account = this.accountFor(payload, headers);
+    const now = Date.now();
+    try { fuelCycle(now); }
+    catch { return this.failure(2001, "Invalid Supply clock"); }
+    const game = this.loadGame(account, now, { recordSupplyVisit: !refresh });
+    const data = refresh ? supplyActivities(game.supply_fuel_claim_day, now)
+      : supplyInstances(game.supply_fuel_claim_day, now, game.login_bonus);
     return this.envelope({ ...data, special: specialSupplyList(game.special_supply) });
   }
 
@@ -2478,20 +2628,21 @@ export class ServerState {
     if (!Number.isSafeInteger(count) || count < 1 || count !== game.login_bonus.eligible)
       return this.failure(2001, "Login bonus day is not currently offered");
     if (game.login_bonus.claimed.includes(count)) return this.failure(2001, "Login bonus already received");
-    if (!Number.isSafeInteger(game.gold + LOGIN_BONUS_GOLD)) return this.failure(2001, "Invalid gold balance");
+    const nextGold = game.gold + LOGIN_BONUS_GOLD;
+    if (!Number.isSafeInteger(game.gold) || game.gold < 0 || nextGold > 0xffffffff)
+      return this.failure(2001, "Invalid gold balance");
     if (!Number.isSafeInteger(game.vip_exp) || game.vip_exp < 0 || game.vip_exp + LOGIN_BONUS_VIP_EXP > 0xffffffff)
       return this.failure(2001, "Veteran EXP capacity exceeded");
     const prevVipExp = game.vip_exp;
     const prevGold = game.gold;
-    const prevClaims = [...game.login_bonus.claimed];
-    game.gold += LOGIN_BONUS_GOLD;
+    game.gold = nextGold;
     game.vip_exp += LOGIN_BONUS_VIP_EXP;
     game.login_bonus.claimed.push(count);
     try { this.persist(); }
     catch (error) {
       game.gold = prevGold;
       game.vip_exp = prevVipExp;
-      game.login_bonus.claimed = prevClaims;
+      game.login_bonus.claimed.pop();
       throw error;
     }
     return this.envelope({ reward: { user: { gold: { cur: game.gold }, vip_exp: { prev: prevVipExp, cur: game.vip_exp } } }, inst: loginBonusInstance(game.login_bonus),
@@ -2553,8 +2704,58 @@ export class ServerState {
       "Friendly battle opponent projection and battle flow are not reconstructed");
   }
 
+  private redeemSelectionFixture(account: Account, game: LocalGameState, payload: Record<string, unknown>) {
+    const target = payload.target_ref_id;
+    if ((target !== "023" && target !== "052") || !this.selectionRoster(account, target).length ||
+        Object.hasOwn(payload, "target_id") || Object.hasOwn(payload, "qty"))
+      return this.failure(2001, "Invalid selection target");
+    const ref = target === "023" ? "GC9" : "GC12";
+    const rawId = payload.inst_id;
+    const id = typeof rawId === "string" || (typeof rawId === "number" && Number.isSafeInteger(rawId))
+      ? String(rawId) : "";
+    if (!/^[1-9][0-9]{0,19}$/.test(id) || BigInt(id) > 0xffff_ffff_ffff_ffffn)
+      return this.failure(2001, "Invalid selection coupon ID");
+    const items = game.items.filter(row => String(row.inst_id) === id);
+    const item = items[0];
+    if (items.length !== 1 || item.ref_id !== ref || item.lock !== 0 ||
+        !Number.isInteger(item.qty) || item.qty < 1 || item.qty > 0xffffffff)
+      return this.failure(2001, "Invalid owned selection coupon");
+    if (game.active_battle?.state === "active" || game.arena.active || game.search.active)
+      return this.failure(2001, "Finish active combat before selection recruitment");
+    assertOwnedCardCompatibility(game);
+    const roster = [...game.starter_cards, ...game.recruited_cards];
+    const nextId = Math.max(game.next_card_inst_id, ...roster.map(card => card.inst_id + 1));
+    if (!Number.isSafeInteger(nextId) || nextId < 1 || nextId >= CARD_INSTANCE_LIMIT ||
+        roster.length >= hunterCapacity(game))
+      return this.failure(2001, "Selection recruitment capacity reached");
+    const instance = {
+      ...cardInstance(nextId, target, ref === "GC9" ? 3 : 4),
+      regdate: hunterRegistrationTime(Date.now()),
+    };
+    const consumed = { inst_id: wireItemInstance(item).inst_id, qty: 1 };
+    const before = { book: game.card_book, nextId: game.next_card_inst_id, qty: item.qty };
+    const book = mergeCardBook(game.card_book, [instance]);
+    item.qty--;
+    game.recruited_cards.push(instance);
+    game.card_book = book;
+    game.next_card_inst_id = nextId + 1;
+    try {
+      this.persist();
+    } catch (error) {
+      item.qty = before.qty;
+      game.recruited_cards.pop();
+      game.card_book = before.book;
+      game.next_card_inst_id = before.nextId;
+      throw error;
+    }
+    return this.envelope({ gacha: { card: [instance] }, consumed_item_list: [consumed] });
+  }
+
   useAdvancementTicket(payload:Record<string,unknown>,headers:Record<string,string>) {
     const account=this.accountFor(payload,headers),game=this.gameByPvid.get(account.pvid);
+    if (this.selectionFixtureRedemption && game && Object.hasOwn(payload, "target_ref_id") &&
+        String(account.pvid) === this.selectionFixtureOwner)
+      return this.redeemSelectionFixture(account, game, payload);
     if(this.quickAdvancement==="disabled"||!game)return this.failure(2001,"Item effects and consumption settlement are not reconstructed");
     if(game.active_battle?.state==="active"||game.arena.active||game.search.active)return this.failure(2001,"Finish active combat before quick advancement");
     let plan;try{assertOwnedCardCompatibility(game);plan=planQuickAdvancement(payload,game,starterReference,starterLevels.card);
@@ -2683,10 +2884,11 @@ export class ServerState {
    * Increment1 and gold-only prices are local policies; no native retry nonce
    * was recovered, so separate accepted requests are separate upgrades. */
   trainSkill(payload: Record<string, unknown>, headers: Record<string, string>) {
-    const game = this.gameFor(this.accountFor(payload, headers));
+    const game = this.gameByPvid.get(this.accountFor(payload, headers).pvid);
+    if (!game) return this.failure(2001, "Owned skill training snapshot is unavailable");
     assertOwnedCardCompatibility(game);
     const parseKey = (value: unknown) => typeof value === "number" ? value
-      : typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value) : NaN;
+      : typeof value === "string" && /^[1-9]\d*$/.test(value) ? Number(value) : NaN;
     const targetId = parseKey(payload.target_inst_id);
     const index = parseKey(payload.skill_idx);
     if (!Number.isSafeInteger(targetId) || targetId < 1 || !Number.isSafeInteger(index) || index < 1 || index > 5) {
@@ -2706,7 +2908,8 @@ export class ServerState {
     const role = Number(reference.base.role);
     if (previousLevel >= skillLevelLimit(role, rank)) return this.failure(2001, "skill level cap reached");
     const price = skillUpPrice(role, previousLevel + 1);
-    if (!price || !Number.isSafeInteger(price.gold) || price.gold < 0 || game.gold < price.gold) {
+    if (!price || !Number.isSafeInteger(price.gold) || price.gold < 0 || !Number.isInteger(game.gold) ||
+        game.gold < price.gold || game.gold > 0xffff_ffff) {
       return this.failure(2001, "skill training price unavailable or insufficient gold");
     }
     let materials;try{materials=planSkillMaterials(game.items,[price],this.skillMaterialIds);}catch(error){if(error instanceof TypeError)return this.failure(2001,error.message);throw error;}
@@ -2728,17 +2931,18 @@ export class ServerState {
   /** Native typo and five-count order are intentional. Validate the whole
    * batch, including every intermediate local price, before any mutation. */
   trainSkills(payload: Record<string, unknown>, headers: Record<string, string>) {
-    const game = this.gameFor(this.accountFor(payload, headers));
+    const game = this.gameByPvid.get(this.accountFor(payload, headers).pvid);
+    if (!game) return this.failure(2001, "Owned skill training snapshot is unavailable");
     assertOwnedCardCompatibility(game);
     const rawId = payload.target_inst_id;
     const targetId = typeof rawId === "number" ? rawId
-      : typeof rawId === "string" && /^\d+$/.test(rawId.trim()) ? Number(rawId) : NaN;
+      : typeof rawId === "string" && /^[1-9]\d*$/.test(rawId) ? Number(rawId) : NaN;
     let counts: unknown = payload.mulit_skill_up_count;
     if (typeof counts === "string") {
       try { counts = JSON.parse(counts); } catch { return this.failure(2001, "invalid batch skill counts"); }
     }
     if (!Number.isSafeInteger(targetId) || targetId < 1 || !Array.isArray(counts) || counts.length !== 5 ||
-        !counts.every((count) => typeof count === "number" && Number.isSafeInteger(count) && count >= 0) ||
+        !Array.from(counts).every((count) => typeof count === "number" && Number.isSafeInteger(count) && count >= 0) ||
         !counts.some((count) => count > 0)) return this.failure(2001, "invalid batch skill target/counts");
     const target = [...game.starter_cards, ...game.recruited_cards].find((card) => card.inst_id === targetId);
     if (!target) return this.failure(2001, "skill target is not owned");
@@ -2768,7 +2972,8 @@ export class ServerState {
       }
       changes.push({ field, current: previous + count });
     }
-    if (!Number.isSafeInteger(total) || game.gold < total) return this.failure(2001, "insufficient gold for batch skill training");
+    if (!Number.isSafeInteger(total) || !Number.isInteger(game.gold) || game.gold < total || game.gold > 0xffff_ffff)
+      return this.failure(2001, "insufficient or invalid gold for batch skill training");
     let materials;try{materials=planSkillMaterials(game.items,materialPrices,this.skillMaterialIds);}catch(error){if(error instanceof TypeError)return this.failure(2001,error.message);throw error;}
     const previousGold = game.gold;
     const previousItems=game.items;
@@ -2826,14 +3031,18 @@ export class ServerState {
     }
     if (!Array.isArray(value) || !value.length) return this.failure(2001, "missing deck_info");
     const ownedCards = [...game.starter_cards, ...game.recruited_cards];
-    const owned = new Set(ownedCards.map((card) => card.inst_id));
-    const ownedRefs = new Map(ownedCards.map((card) => [card.inst_id, card.ref_id]));
+    const ownedRefs = new Map<number, string>();
+    const ambiguous = new Set<number>();
+    for (const card of ownedCards) {
+      if (ownedRefs.has(card.inst_id)) ambiguous.add(card.inst_id);
+      ownedRefs.set(card.inst_id, card.ref_id);
+    }
     const updates: LocalGameState["decks"] = [];
     for (const row of value) {
       if (!isRecord(row) || !Number.isSafeInteger(row.type) || Number(row.type) < 1 ||
           !Array.isArray(row.list) || row.list.length < 1 || row.list.length > 5 ||
-          !row.list.every((id) => Number.isSafeInteger(id) && Number(id) >= 0 && (id === 0 || owned.has(Number(id))))) {
-        return this.failure(2001, "deck contains invalid or unowned slots");
+          !Array.from(row.list).every((id) => Number.isSafeInteger(id) && Number(id) >= 0 && (id === 0 || (ownedRefs.has(Number(id)) && !ambiguous.has(Number(id)))))) {
+        return this.failure(2001, "deck contains invalid, unowned or ambiguous slots");
       }
       const members = row.list.filter((id) => id !== 0);
       // Native ordinary crew selection rejects a second instance of the same
@@ -2842,13 +3051,23 @@ export class ServerState {
       if (row.type === 1 && new Set(members.map((id) => ownedRefs.get(Number(id)))).size !== members.length)
         return this.failure(2001, "The same Hunter reference cannot be in an ordinary team twice");
       const incomingList = row.list;
-      if (row.type === 1 && game.search.active && JSON.stringify(Array.from({ length: 5 }, (_, index) => Number(incomingList[index] ?? 0))) !==
-          JSON.stringify(game.decks.find((deck) => deck.type === 1)?.list)) {
-        return this.failure(2001, "Search party cannot change during an active attempt");
+      if (row.type === 1 && game.search.active) {
+        const attempt = game.search.active;
+        const current = game.decks.find(deck => deck.type === 1)?.list;
+        const incoming = Array.from({ length: 5 }, (_, index) => Number(incomingList[index] ?? 0));
+        const allowed = matchesSearchParty(attempt, current)
+          ? current?.length === incoming.length && current.every((id, index) => id === incoming[index])
+          : matchesSearchParty(attempt, incoming);
+        if (!allowed) return this.failure(2001, "Search party cannot change during an active attempt");
       }
-      if (row.type === 4 && game.arena.active && JSON.stringify(Array.from({ length: 5 }, (_, index) => Number(incomingList[index] ?? 0))) !==
-          JSON.stringify(game.decks.find((deck) => deck.type === 4)?.list)) {
-        return this.failure(2001, "Fight Club deck cannot change during an active attempt");
+      if (row.type === 4 && game.arena.active) {
+        const attempt = game.arena.active;
+        const current = game.decks.find(deck => deck.type === 4)?.list;
+        const incoming = Array.from({ length: 5 }, (_, index) => Number(incomingList[index] ?? 0));
+        const allowed = matchesArenaAttempt(attempt, current)
+          ? current?.length === incoming.length && current.every((id, index) => id === incoming[index])
+          : matchesArenaAttempt(attempt, incoming);
+        if (!allowed) return this.failure(2001, "Fight Club deck cannot change during an active attempt");
       }
       if (!members.length || new Set(members).size !== members.length || updates.some((deck) => deck.type === row.type)) {
         return this.failure(2001, "duplicate deck type or instance");
@@ -2879,12 +3098,19 @@ export class ServerState {
   /** Recovered ReqCardLockCB (0xf65c8c): flat numeric inst_id/lock fields.
    * The request only names target_inst_id; native sends no desired state. */
   toggleCardLock(payload: Record<string, unknown>, headers: Record<string, string>) {
-    const game = this.gameFor(this.accountFor(payload, headers));
-    const id = Number(payload.target_inst_id);
-    const card = [...game.starter_cards, ...game.recruited_cards].find((entry) => entry.inst_id === id);
-    if (!Number.isSafeInteger(id) || !card) return this.failure(2001, "card is not owned");
-    card.lock = Number(card.lock) === 0 ? 1 : 0;
-    this.persist();
+    const game = this.gameByPvid.get(this.accountFor(payload, headers).pvid);
+    if (!game) return this.failure(2001, "Owned card snapshot is unavailable");
+    const rawId = payload.target_inst_id;
+    const id = typeof rawId === "string" ? Number(rawId) : rawId;
+    if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1 ||
+        (typeof rawId === "string" && rawId !== String(id)))
+      return this.failure(2001, "Invalid owned card identity");
+    const matches = [...game.starter_cards, ...game.recruited_cards].filter((entry) => entry.inst_id === id);
+    if (matches.length !== 1) return this.failure(2001, "card is not uniquely owned");
+    const [card] = matches;
+    const before = card.lock;
+    card.lock = Number(before) === 0 ? 1 : 0;
+    try { this.persist(); } catch (error) { card.lock = before; throw error; }
     return this.envelope({ inst_id: id, lock: card.lock });
   }
 
@@ -2917,6 +3143,9 @@ export class ServerState {
     const target = inventory.find((card) => card.inst_id === targetId);
     const refuse = (reason: string) => this.failure(2001, reason);
     if (!Number.isSafeInteger(targetId) || !target) return refuse("training target is not owned");
+    if ((game.active_battle?.state === "active" && game.active_battle.deck_inst_ids.includes(targetId)) ||
+        game.search.active?.deck_inst_ids.includes(targetId) || game.arena.active?.deck_inst_ids.includes(targetId))
+      return refuse("training target is in an active battle");
     let sources: unknown = payload.source_inst_list;
     if (typeof sources === "string") {
       try { sources = JSON.parse(sources); } catch { return refuse("invalid training sources"); }
@@ -2979,7 +3208,8 @@ export class ServerState {
     const target = inventory.find((card) => card.inst_id === targetId);
     const refuse = (reason: string) => this.failure(2001, reason);
     if (!Number.isSafeInteger(targetId) || !target) return refuse("advancement target is not owned");
-    if (game.active_battle?.state === "active" && game.active_battle.deck_inst_ids.includes(targetId))
+    if ((game.active_battle?.state === "active" && game.active_battle.deck_inst_ids.includes(targetId)) ||
+        game.search.active?.deck_inst_ids.includes(targetId) || game.arena.active?.deck_inst_ids.includes(targetId))
       return refuse("advancement target is in an active battle");
     if (payload.is_tuto !== undefined && ![0, 1, "0", "1"].includes(payload.is_tuto as number | string))
       return refuse("invalid advancement tutorial flag");
@@ -3205,7 +3435,7 @@ export class ServerState {
         const ref = starterReference.find((entry) => entry.base.id === refId && entry.base.is_source === 0);
         return ref && ref.stat.length ? Math.min(...ref.stat.map((row) => row.rank)) : undefined;
       },
-      knownItemIds: new Set(itemReference().item.map((item) => item.id)),
+      knownItemIds: new Set(this.itemReferenceRows().item.map((item) => item.id)),
     });
     if ("error" in plan) return this.failure(2001, plan.error!);
     const before = { gold: game.gold, items: game.items, nextItemId: game.next_item_inst_id,
@@ -3309,7 +3539,7 @@ export class ServerState {
 
   dispatchBlocks(route:string,payload:Record<string,unknown>,headers:Record<string,string>):boolean {
     if(!this.dispatches.size)return false;
-    if(!(/^\/(gym|card_handler|gem)\//.test(route)||["/world/SetDeck","/shop/SellCard","/mission/Start","/arena/BattleStart","/explore/Begin"].includes(route)))return false;
+    if(!(/^\/(gym|card_handler|gem)\//.test(route)||["/world/SetDeck","/shop/SellCard","/mission/Start","/arena/BattleStart","/explore/Begin","/world/GetFriendlyBattleInfo"].includes(route)))return false;
     const actor=this.accountFor(payload,headers);
     return !!this.dispatches.get(actor.pvid)?.active;
   }
@@ -3609,16 +3839,20 @@ export class ServerState {
    */
   gachaPremium(payload: Record<string, unknown>, headers: Record<string, string>) {
     const account = this.accountFor(payload, headers);
-    const game = this.gameFor(account);
     // Coupon LotteryShot uses this same route with an owned item instance.
     // Its reference/pool/debit contract is not yet reconstructed: never turn
     // that request into a paid Manda draw by silently ignoring item_inst_id.
     const couponInstance = payload.item_inst_id;
-    if (couponInstance !== undefined && couponInstance !== 0 && couponInstance !== "0") return this.envelope({
-      cnt: 0, card: null,
-      user: { iap_qty: game.gacha_iap_qty, free_iap_qty: game.gacha_free_qty, gold: { cur: game.gold } },
-      error_code: "GACHA_COUPON_UNRECONSTRUCTED", cost: 0, granted: 0,
-    });
+    const couponOnlyType = [3, "3", 4, "4", 7, "7", 8, "8"].some((type) => type === payload.gacha_type);
+    if (couponOnlyType || (couponInstance !== undefined && couponInstance !== 0 && couponInstance !== "0")) {
+      const game = this.gameByPvid.get(account.pvid) ?? this.gameFor(account);
+      return this.envelope({
+        cnt: 0, card: null,
+        user: { iap_qty: game.gacha_iap_qty, free_iap_qty: game.gacha_free_qty, gold: { cur: game.gold } },
+        error_code: "GACHA_COUPON_UNRECONSTRUCTED", cost: 0, granted: 0,
+      });
+    }
+    const game = this.gameFor(account);
     assertOwnedCardCompatibility(game);
     // Select a published recruit without replacing the old002 reference or
     // starter snapshot. The pool/prices remain deterministic local fixtures.
@@ -3715,6 +3949,26 @@ export class ServerState {
     });
   }
 
+  private fightChipMarketEnabled() {
+    return process.env.BLUSTONE_LOCAL_FIGHT_CHIP_MARKET === "1" &&
+      LOCAL_MOWGLI_TRACE_EXCHANGE && Boolean(this.stateFile);
+  }
+
+  fightChipMarket(route: string, payload: Record<string, unknown>, headers: Record<string, string>) {
+    if (!this.fightChipMarketEnabled()) return undefined;
+    if (route === "/reference/GetShop") return this.envelope(fightChipMarketReference());
+    const account = this.accountFor(payload, headers);
+    const game = this.gameByPvid.get(account.pvid) ?? this.gameFor(account);
+    const now = Date.now();
+    if (route === "/lobby/GetShopInst") return this.envelope({ list: [fightChipMarketStock(game, now)] });
+    if (route === "/shop/Refresh") {
+      const stock = fightChipMarketStock(game, now);
+      return payload.shop_id === stock.shop_id ? this.envelope(stock) : undefined;
+    }
+    const receipt = buyFightChipOffer(game, payload, now, () => this.persist());
+    return receipt ? this.envelope(receipt) : undefined;
+  }
+
   pieceExchange(payload: Record<string, unknown>, headers: Record<string, string>) {
     const account = this.accountFor(payload, headers);
     const game = this.gameByPvid.get(account.pvid) ?? this.gameFor(account);
@@ -3725,12 +3979,28 @@ export class ServerState {
 
   arenaAction(route: string, payload: Record<string, unknown>, headers: Record<string, string>) {
     if(route==="/arena/GetMyRank")return this.arenaRankingAction(route,payload,headers);
+    if (route === "/arena/RefreshRival") {
+      this.resolveAccount(payload, headers);
+      return this.failure(2001, "No Fight Club rival refresh is available");
+    }
+    if (route === "/arena/WeeklyReward") {
+      this.resolveAccount(payload, headers);
+      return this.failure(2001, "No finalized Fight Club weekly reward is available");
+    }
     const account = this.accountFor(payload, headers);
     let rank=1;
     if(route==="/arena/Enter")try{rank=this.localArenaRank(account);}catch(error){return this.failure(2001,error instanceof Error?error.message:"Local Arena rank is unavailable");}
-    const game = this.gameFor(account);
-    const result = arenaRequest(route, payload, account.pvid, game, () => this.persist(),account.arenaComments,rank);
+    // BattleStart stages resource recovery itself. The other Arena replies
+    // do not synchronize AP or BP.
+    const game = this.gameByPvid.get(account.pvid);
+    if (!game) return this.failure(2001, "Fight Club requires a saved game");
+    const result = arenaRequest(route, payload, account.pvid, game, () => this.persist(),account.arenaComments,rank,this.arenaSeasonNo(account));
     return "error" in result ? this.failure(2001, result.error) : this.envelope(result.data);
+  }
+
+  private arenaSeasonNo(actor: Account): number {
+    const previous = this.previousArenaStandings;
+    return previous?.serverId === actor.serverId ? previous.seasonNo + 1 : 1;
   }
 
   private localArenaStandingRows(actor:Account) {
@@ -3771,14 +4041,29 @@ export class ServerState {
       for(const owner of [own,game])for(const gem of owner.owned_gems??[])occupied.add(String(gem.inst_id));
       const rival=ownedDefenseRival({pvid:peer.pvid,nickname:peer.nickname,profile_status:this.profileStatus(peer.pvid),arenaComments:peer.arenaComments},game,refs,occupied,this.gemReferences);
       rival.battle.rank=row.rank;
+      rival.battle.season_no=this.arenaSeasonNo(actor);
       return rival;
     });
   }
 
   arenaRankingAction(route:string,payload:Record<string,unknown>,headers:Record<string,string>) {
+    if (route === "/arena/PrevSeasonRanking") {
+      const actor = this.resolveAccount(payload, headers);
+      const snapshot = this.previousArenaStandings;
+      if (snapshot?.serverId !== actor.serverId) return this.envelope([]);
+      // The client derives rank from array position, so preserve the entire
+      // supplied ordering or withhold it if any row is outside visibility.
+      const visible = snapshot.rows.every(({ pvid }) => {
+        const peer = this.accountsByPvid.get(pvid);
+        return peer?.serverId === actor.serverId &&
+          !Object.hasOwn(actor.socialBlocks ?? {}, String(pvid)) &&
+          !Object.hasOwn(peer.socialBlocks ?? {}, String(actor.pvid));
+      });
+      return this.envelope(visible ? snapshot.rows.map(row => ({ ...row })) : []);
+    }
     const actor=this.accountFor(payload,headers);
     try {
-      if(route==="/arena/GetGlobalRankList")return this.envelope({season_no:1,list:this.localArenaGlobalRows(actor,payload)});
+      if(route==="/arena/GetGlobalRankList")return this.envelope({season_no:this.arenaSeasonNo(actor),list:this.localArenaGlobalRows(actor,payload)});
       const rows=this.localArenaStandingRows(actor);
       if(route==="/arena/GetMyRank")return this.envelope({rank:rows.find(row=>row.pvid===actor.pvid)!.rank});
       if(route!=="/arena/GetFriendRankList")return this.failure(2001,"Unknown Arena ranking operation");
@@ -3797,7 +4082,7 @@ export class ServerState {
     let plan,battle;
     try {
       plan=planArenaComments(account.arenaComments,payload.comment_info);
-      battle=arenaProfile(account.pvid,game.arena,plan.next,this.localArenaRank(account));
+      battle=arenaProfile(account.pvid,game.arena,plan.next,this.localArenaRank(account),this.arenaSeasonNo(account));
       for(const key of ["rank","season_no","weekly_no","league_level","rating_point","league_win","win","lose"] as const)
         if(!Number.isInteger(battle[key])||battle[key]<0||battle[key]>0xffff_ffff)throw new TypeError("Arena profile counter exceeds native uint32");
     }catch(error){return this.failure(2001,error instanceof Error?error.message:"Invalid Arena comment");}
@@ -3966,7 +4251,8 @@ export class ServerState {
       state: "active",
       started_at: now,
       completed_at: 0,
-      deck_inst_ids: deckInstIds.length > 0 ? deckInstIds : (game.decks.find((deck) => deck.type === 1)?.list.filter((id) => id > 0) ?? [game.leader_inst_id]),
+      deck_inst_ids: deckInstIds.length > 0 ? deckInstIds :
+        (game.decks.find((deck) => deck.type === 1)?.list.slice(0, 4).filter((id) => id > 0) ?? [game.leader_inst_id]),
       enemy_count: 1,
       result: 0,
       stars: 0,
@@ -4056,16 +4342,16 @@ export class ServerState {
    * result level-up flag can now reflect an actual published threshold crossing.
    */
   completeMission(payload: Record<string, unknown>, headers: Record<string, string>) {
-    const account = this.accountFor(payload, headers), liveGame = this.gameFor(account);
-    const priorQuest = this.ensureLocalQuests(account.pvid), planned = structuredClone(liveGame);
+    const account = this.accountFor(payload, headers), liveGame = this.gameByPvid.get(account.pvid) ?? this.gameFor(account);
+    const priorQuest = this.quests.get(account.pvid), planned = structuredClone(liveGame);
     let changed = false, nextQuest = priorQuest;
-    const response = this.completeMissionWithGame(payload, planned, priorQuest,
+    const response = this.completeMissionWithGame(payload, planned, account.pvid, priorQuest,
       () => { changed = true; }, journal => { nextQuest = journal; });
     if (changed) this.commitCampaignMutation(account, liveGame, planned, nextQuest);
     return response;
   }
 
-  private completeMissionWithGame(payload: Record<string, unknown>, game: LocalGameState,
+  private completeMissionWithGame(payload: Record<string, unknown>, game: LocalGameState, pvid: number,
       priorQuest: LocalQuestJournal | undefined, persist: () => void,
       captureQuest: (journal: LocalQuestJournal) => void) {
     const requestedStageId = String(payload.stage_id ?? payload.stage ?? game.active_stage_id ?? "");
@@ -4099,6 +4385,8 @@ export class ServerState {
     // stores `param_1` into it, and `param_1` is `left.remain != 0`
     // (battle-completion.md §3.3). It is the first real combat telemetry the
     // replica receives.
+    const now = Date.now();
+    regenerateResources(game, now);
     const cleared = playInfoClearFlag(payload.play_info) === 1;
     // Original final HELP_DATA CONTENTS2_3: defeat/forfeit consumes no fuel.
     // Refund only the charge recorded by this matching active attempt. Removing
@@ -4107,7 +4395,7 @@ export class ServerState {
     const apBeforeCompletion = game.ap;
     if (!cleared && active && (active.ap_spent ?? 0) > 0) {
       game.ap = Math.min(Math.max(game.max_ap, game.ap, active.ap_refund_cap ?? 0), game.ap + active.ap_spent!);
-      if (game.ap >= game.max_ap) game.ap_updated_at = Date.now();
+      if (game.ap >= game.max_ap) game.ap_updated_at = now;
     }
     // Recovered map of absolute EXP pairs, not nested card records. Local
     // policy grants advertised character_exp on each new matching battle win.
@@ -4145,12 +4433,12 @@ export class ServerState {
     // standalone/repeated Complete. Search does not award campaign drops.
     const acceptedNormalVictory = explicitSearchCapsuleVictory(payload.play_info) && !!active && /^n_\d+_\d+$/.test(stageId) &&
       starterStages.stage.some((row) => row.id === stageId);
-    const nextQuest=priorQuest&&this.questMode==="local-fixed"&&acceptedNormalVictory?
-      recordLocalQuestWin(priorQuest,active!.battle_id,stageId):priorQuest;
+    const quest = priorQuest ?? this.planInitialLocalQuests(pvid);
+    const nextQuest = quest && this.questMode === "local-fixed" && acceptedNormalVictory
+      ? recordLocalQuestWin(quest, active.battle_id, stageId) : quest;
     const itemDrops = acceptedNormalVictory ? earnSearchCapsule(game) : [];
     const rewardGold = firstClear ? FIXTURE_STAGE_CLEAR_GOLD : 0;
     const rewardExp = firstClear ? FIXTURE_STAGE_CLEAR_EXP : 0;
-    const now = Date.now();
     const previousOrders = earnedStageOrders(game, stageId);
     if (firstClear && itemDrops.length) recordVictoryNotice(game.mail, stageId, now);
     if (firstClear && acceptedNormalVictory) earnSpecialSupply(game.special_supply, stageId);

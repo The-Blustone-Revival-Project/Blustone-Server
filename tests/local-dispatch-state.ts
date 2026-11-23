@@ -16,6 +16,8 @@ try {
   const saved=JSON.parse(readFileSync(file,"utf8"));
   for(const [,game] of saved.gameStates){game.stage_achievements={n_01_01:[0],n_01_05:[2]};game.stage_stars={n_01_01:1,n_01_05:1};
     game.recruited_cards=[cardInstance(1000101,"001"),cardInstance(1000102,"002")];game.next_card_inst_id=1000103;game.decks.push({type:2,list:[1000101,1000102,0,0,0]});}
+  const importedStackId = "9007199254740993";
+  saved.gameStates[0][1].items = [{ inst_id: importedStackId, ref_id: "AIRSHIP_TICKET", qty: 1, lock: 0 }];
   writeFileSync(file,JSON.stringify(saved));
   const policy={max_runs:3,gold_per_run:7,user_exp_per_run:11,card_exp_per_run:13,skip_price:1,entrust_second_per_cost:60,
     items_per_run:[{ref_id:"AIRSHIP_TICKET",qty:2}],
@@ -71,6 +73,7 @@ try {
   assert.deepEqual(result.gold,{prev:10000,cur:10014});assert.deepEqual([result.user_exp.prev,result.user_exp.cur],[0,22]);
   assert.equal(result.user_exp.ap.cur,49,"Existing lazy AP recovery is included coherently at collection");
   assert.equal(result.card_exp.length,2);assert.ok(result.card_exp.every(row=>row.prev===0&&row.cur===26));assert.equal(result.item.length,1);
+  assert.equal(result.item[0].inst_id, importedStackId);
   assert.equal(result.item[0].ref_id,"AIRSHIP_TICKET");assert.equal(result.item[0].added,4,"Restart collects immutable pending award, not changed policy");
   assert.equal(collected.ret_data.user,null);const endBytes=readFileSync(file);
   const restored=(restart as any).gameByPvid.get(actor.pvid);restored.gold+=100;restored.recruited_cards[0].exp+=5;(restart as any).persist();const afterOther=readFileSync(file);
@@ -79,17 +82,53 @@ try {
   assert.deepEqual(replay.ret_data.result.card_exp,[{inst_id:1000101,prev:31,cur:31},{inst_id:1000102,prev:26,cur:26}],"Lost End reply restores current Hunter EXP without duplicate growth/rewind");
   assert.deepEqual(readFileSync(file),afterOther,"Replay repairs current snapshots without reward duplication/rewind/write");
   const inventory=(gameResponse(restart,"/lobby/GetItemInven",actor) as any).ret_data.item;
-  assert.equal(inventory.find((row:any)=>String(row.inst_id)===result.item[0].inst_id).qty,4,"Absolute inventory refresh repairs lost additive reply");
+  const inventoryWire = JSON.stringify(inventory);
+  assert.match(inventoryWire, new RegExp(`"inst_id":${importedStackId}[,}]`));
+  const decodedInventory = JSON.parse(inventoryWire, (_key, value, context?: { source: string }) =>
+    typeof value === "number" && !Number.isSafeInteger(value) ? context!.source : value);
+  assert.equal(decodedInventory.find((row: any) => row.inst_id === importedStackId).qty, 5,
+    "inventory refresh reports initial stock plus one collection after replay");
+  assert.equal(restored.items.find((row: any) => row.inst_id === importedStackId).qty, 5);
   const latest=JSON.parse(afterOther.toString());assert.deepEqual(latest.gameStates[1],saved.gameStates[1],"Peer gameplay unchanged");
   assert.deepEqual(latest.gameStates[0][1].starter_cards,saved.gameStates[0][1].starter_cards);assert.deepEqual(latest.gameStates[0][1].stage_achievements,saved.gameStates[0][1].stage_achievements);
+  const searchPacket = {
+    ...actor, type: "1", ref_id: "017", owner: "0", inst_id: "0",
+    friend_pvid: "0", friend_leader_id: "0", vfid: "", wave_info: "1",
+  };
+  const search = gameResponse(restart, "/explore/Begin", searchPacket) as any;
+  assert.equal(search.result_code, 1, "collecting Dispatch releases Search admission");
+  const searchPending = readFileSync(file);
+  const searchGame = structuredClone(restored);
+  const dispatchRefusal = gameResponse(restart, "/mission/Entrust", body) as any;
+  assert.equal(dispatchRefusal.ret_data.error, "Local dispatch requires idle normal deck2 request");
+  assert.deepEqual(restored, searchGame);
+  assert.deepEqual(readFileSync(file), searchPending);
+  const searchEnd = gameResponse(restart, "/explore/End", {
+    ...actor, log_id: search.ret_data.log_id, cleared_wave: "0", play_info: '{"clear":0,"item_use":[]}',
+  }) as any;
+  assert.equal(searchEnd.result_code, 1);
   const cap=trainingCurve(restored.recruited_cards[1])!.maxExp;restored.recruited_cards[0].exp=cap+100;restored.recruited_cards[1].exp=cap-1;
   (restart as any).persist();const requestOne={...body,cnt:"1"};
   assert.equal((gameResponse(restart,"/mission/Entrust",requestOne) as any).result_code,1);
+  const dispatchPending = readFileSync(file);
+  const friendlyRoute = "/world/GetFriendlyBattleInfo";
+  const friendlyRequest = { ...actor, target_pvid: peer.pvid };
+  const friendlyRefusal = gameResponse(restart, friendlyRoute, friendlyRequest) as any;
+  assert.equal(friendlyRefusal.ret_data.error, "Local dispatch preserves Hunter/combat commitments until collection");
+  assert.equal(restart.dispatchBlocks(friendlyRoute, { ...peer, target_pvid: actor.pvid }, {}), false,
+    "the reservation belongs to the attacker and does not freeze other players");
+  const dispatchGame = structuredClone(restored);
+  const searchRefusal = gameResponse(restart, "/explore/Begin", searchPacket) as any;
+  assert.equal(searchRefusal.ret_data.error, "Local dispatch preserves Hunter/combat commitments until collection");
+  assert.deepEqual(restored, dispatchGame);
+  assert.deepEqual(readFileSync(file), dispatchPending);
   const nextId=(restart as any).dispatches.get(actor.pvid).active.snapshot.entrust_id;time+=150000;
   const oldGold=restored.gold;restored.gold=0xffff_ffff;
   const held=JSON.stringify(restored);assert.equal((gameResponse(restart,"/mission/EndEntrust",{...actor,entrust_id:nextId}) as any).result_code,2001);
   assert.equal(JSON.stringify(restored),held,"Wallet overflow cannot partially apply Hunter growth");restored.gold=oldGold;
   const capped=gameResponse(restart,"/mission/EndEntrust",{...actor,entrust_id:nextId}) as any;assert.equal(capped.result_code,1);
+  assert.equal(restart.dispatchBlocks(friendlyRoute, friendlyRequest, {}), false,
+    "collection releases the Friendly Battle preparation gate");
   assert.deepEqual(capped.ret_data.result.card_exp.map((row:any)=>[row.prev,row.cur]),[[cap+100,cap+100],[cap-1,cap]],"Cap applies to new growth without truncating existing over-cap EXP");
   let invoked=false;const ownerMap={};Object.defineProperty(ownerMap,String(actor.pvid),{enumerable:true,get(){invoked=true;return policy.passes[actor.pvid];}});
   assert.throws(()=>dispatchPolicy({...policy,passes:ownerMap}),/data fields/);assert.equal(invoked,false);

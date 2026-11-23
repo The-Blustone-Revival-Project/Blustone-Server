@@ -13,6 +13,12 @@ const ranks=[1,2,3,4,5].map(rank=>({rank,awk_step:0,hp:'source',hp_up:'unchanged
 const references=['001','002','003','004','005','006','020','999'].map(id=>({base:{id,is_main:id==='001'?1:0},stat:structuredClone(ranks)}));
 const unaffected=projectHunterMinimumRanks(references,mode);assert.deepEqual(unaffected,references);
 unaffected.forEach((row,i)=>assert.equal(row,references[i]));
+const previewRefs=[...references,...["023","052"].map(id=>({base:{id,is_main:0},stat:structuredClone(ranks)}))];
+const existingPreview=projectHunterMinimumRanks(previewRefs,mode);
+const selectionPreview=projectHunterMinimumRanks(previewRefs,"lab-selection-birth-rank-projection");
+assert.deepEqual(selectionPreview.filter(row=>row.base.id!=="023"),existingPreview.filter(row=>row.base.id!=="023"));
+assert.equal(existingPreview.find(row=>row.base.id==="023")?.stat[0].rank,1);
+assert.deepEqual(selectionPreview.find(row=>row.base.id==="023")?.stat,ranks.slice(2));
 const births=catalogueBirthRanks();
 assert.deepEqual(ids.map(id=>births.get(id)),[2,2,3,3,4,4]);
 for(const id of ids) {

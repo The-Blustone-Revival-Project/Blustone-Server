@@ -3,9 +3,9 @@ import {mkdtempSync,readFileSync,mkdirSync,rmdirSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {ServerState} from "../src/state.js";
-import {gameResponse} from "../src/game-routes.js";
 import {QUEST_CURRENCY_FIELDS} from "../src/quest-contracts.js";
 import {SEARCH_CAPSULE_ID} from "../src/search-capsules.js";
+import {starterLevels} from "../src/bootstrap.js";
 
 const dir=mkdtempSync(path.join(tmpdir(),"blustone-campaign-atomic-")),file=path.join(dir,"state.json"),clock=Date.now;
 Date.now=()=>1_800_000_000_000;
@@ -16,6 +16,9 @@ try {
   let game=(state as any).gameByPvid.get(actor.pvid);
   // Settle the existing pre-handler lazy resource boundary before snapshots.
   state.gameFor(state.accountFor(actor,{}));state.gameFor(state.accountFor(peer,{}));
+  // Put the disposable guest one point short of the published second level.
+  game.exp = starterLevels.user[1]!.min_exp - 1;
+  (state as any).persist();
   const snapshot=()=>{
     const games=(state as any).gameByPvid as Map<number,any>,accounts=(state as any).accountsByPvid as Map<number,any>;
     const quests=(state as any).quests as Map<number,any>,refs:{root:any;path:string[];value:any}[]=[];
@@ -59,6 +62,11 @@ try {
   failures(()=>complete());assert.equal(game.active_battle.battle_id,begun.ret_data.battle_id);
   const first=complete();assert.equal(first.result_code,1);assert.equal(first.ret_data.accepted,true);
   assert.equal(game.gold,initial.gold+10);assert.equal(game.exp,initial.exp+30);assert.equal(game.active_battle,null);
+  assert.equal(first.ret_data.user.exp.level.prev, 1);
+  assert.ok(first.ret_data.user.exp.level.cur > 1);
+  assert.deepEqual(first.ret_data.user.exp.max_ap, { prev: initial.max_ap, cur: initial.max_ap });
+  assert.deepEqual(first.ret_data.user.ap, { prev: initial.ap - 1, cur: initial.ap - 1 });
+  assert.equal(game.ap, initial.ap - 1);
   assert.equal(game.starter_cards[0],heldCard);assert.ok(heldCard.exp>initial.starter_cards[0].exp);
   const capsule=game.items.find((row:any)=>row.ref_id===SEARCH_CAPSULE_ID);assert.equal(capsule.qty,1);
   const afterFirst=structuredClone(game),settled=snapshot();mkdirSync(file+".tmp");
@@ -84,11 +92,33 @@ try {
   const options={questMode:"local-fixed" as const,questPolicy:{period_id:"campaign-atomic",minimum_stage:"n_01_01",references:[quest],
     rules:[{id:quest.id,event:"mission-win",stage_id:null}],owners:{[actor.pvid]:[{daily_quest_id:quest.id,is_rewarded:0,cur_val:0}]}}};
   state=new ServerState("http://localhost",file,options);game=(state as any).gameByPvid.get(actor.pvid);
-  assert.equal(gameResponse(state,"/dailyquest/GetRefList",actor).result_code,1);
-  const priorQuest=(state as any).quests.get(actor.pvid);
-  assert.equal(start("n_01_03").result_code,1);failures(()=>complete("n_01_03"));
-  assert.equal((state as any).quests.get(actor.pvid),priorQuest);assert.equal(priorQuest.instances[0].cur_val,0);
-  assert.equal(complete("n_01_03").result_code,1);assert.equal((state as any).quests.get(actor.pvid).instances[0].cur_val,1);
+  assert.equal((state as any).quests.has(actor.pvid), false);
+  assert.equal(start("n_01_03").result_code,1);
+  game.ap = 0;
+  game.bp = 0;
+  game.ap_updated_at = Date.now() - 301_000;
+  game.bp_updated_at = Date.now() - 1_801_000;
+  (state as any).persist();
+  const uninitialized = snapshot();
+  mkdirSync(file + ".tmp");
+  try {
+    assert.equal(complete("n_01_04").ret_data.accepted, false);
+    unchanged(uninitialized);
+  } finally { rmdirSync(file + ".tmp"); }
+  failures(()=>complete("n_01_03"));
+  assert.equal((state as any).quests.has(actor.pvid), false);
+  const write = (state as any).persist;
+  let writes = 0;
+  (state as any).persist = () => { writes++; write.call(state); };
+  const resumed = complete("n_01_03");
+  (state as any).persist = write;
+  assert.equal(resumed.result_code, 1);
+  assert.equal(writes, 1);
+  assert.deepEqual(resumed.ret_data.user.ap, {prev: 1, cur: 1});
+  assert.deepEqual(resumed.ret_data.user.bp, {prev: 1, cur: 1});
+  assert.equal(game.ap_updated_at, Date.now() - 1000);
+  assert.equal(game.bp_updated_at, Date.now() - 1000);
+  assert.equal((state as any).quests.get(actor.pvid).instances[0].cur_val,1);
   const completed=snapshot();assert.equal(complete("n_01_03").ret_data.accepted,false);unchanged(completed);
   const restartQuest=new ServerState("http://localhost",file,options);assert.deepEqual((restartQuest as any).quests.get(actor.pvid),(state as any).quests.get(actor.pvid));
   assert.deepEqual((restartQuest as any).gameByPvid.get(actor.pvid),game);assert.deepEqual(readFileSync(file),completed.bytes);

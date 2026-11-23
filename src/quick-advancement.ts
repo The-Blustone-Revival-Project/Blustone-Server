@@ -1,4 +1,6 @@
 import {mergeCardBook,type LocalGameState} from "./game.js";
+import {catalogueBirthRanks} from "./hunter-minimum-rank.js";
+const birthRanks = catalogueBirthRanks();
 export const QUICK_ADVANCEMENT_TICKETS={3:"SU1",4:"SU2"} as const;
 export function quickAdvancementMode(raw:unknown):"disabled"|"local-owned-tickets" {
   if(raw!=="disabled"&&raw!=="local-owned-tickets")throw new TypeError("Unknown quick advancement mode");return raw;
@@ -30,7 +32,7 @@ export function planQuickAdvancement(payload:Record<string,unknown>,game:LocalGa
   const owned=[...game.starter_cards,...game.recruited_cards],matches=owned.filter(row=>String(row.inst_id)===targetId);
   if(matches.length!==1)throw new TypeError("Unambiguous owned target Hunter required");const target=matches[0];
   const rank=uint(target.rank),reference=references.find(row=>row.base.id===target.ref_id);
-  if((rank!==3&&rank!==4)||target.awk_step!==0||!reference||reference.base.is_main!==0||reference.stat[0]?.rank!==rank||reference.stat[0]?.awk_step!==0)
+  if((rank!==3&&rank!==4)||target.awk_step!==0||birthRanks.get(target.ref_id)!==rank||!reference||reference.base.is_main!==0||reference.stat[0]?.rank!==rank||reference.stat[0]?.awk_step!==0)
     throw new TypeError("Ordinary natural three- or four-star target required");
   if(!reference.stat.some(row=>row.rank===rank+1&&row.awk_step===0))throw new TypeError("Next-grade target stat reference unavailable");
   const nextLevels=levels.filter(row=>row.rank===rank+1&&row.level===1);

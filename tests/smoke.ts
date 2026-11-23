@@ -120,7 +120,8 @@ try {
     const plaintext = Buffer.concat([decipher.update(encryptedResponse), decipher.final()]);
     const responseSignature = response.headers.get("pv-signature");
     assert.equal(responseSignature, crypto.createHmac("sha384", derivedKey).update(plaintext).digest("base64"));
-    return { response, body: JSON.parse(plaintext.toString("utf8")) as Record<string, unknown> };
+    const text = plaintext.toString("utf8");
+    return { response, text, body: JSON.parse(text) as Record<string, unknown> };
   }
 
   const guest = await secureJson("/v2/account/RegisterGuest", { device_id: "typescript-smoke" });
@@ -828,6 +829,166 @@ try {
   const handoff = await fetch(base + "/maintenance-replica-online");
   assert.equal(handoff.status, 200);
   assert.match(await handoff.text(), /Blustone Replica/);
+
+  const capsuleAuth = { otp: String(resumedGuest.otp), pvid: String(guest.body.pvid) };
+  const capsuleGame = context.state.gameFor(context.state.accountFor(capsuleAuth, {}));
+  const capsule = { inst_id: 1, ref_id: "AIRSHIP_TICKET", qty: 2, lock: 0 };
+  Object.assign(capsule, { inst_id: "9007199254741001" });
+  capsuleGame.items.push(capsule);
+  const attempt = { ...capsuleAuth, stage_id: "n_01_01", deck_inst_id_1: "1" };
+  const capsuleStart = await secureJson("/mission/Start", attempt);
+  assert.equal((capsuleStart.body.ret_data as { accepted: boolean }).accepted, true);
+  const completeCapsule = { ...attempt, play_info: '{"clear":1,"clear_time":10,"dead_cnt":0}' };
+  const capsuleWin = await secureJson("/mission/Complete", completeCapsule);
+  assert.equal(capsuleWin.response.status, 200);
+  assert.equal((capsuleWin.body.ret_data as { accepted: boolean }).accepted, true);
+  assert.match(capsuleWin.text ?? "", /"inst_id":9007199254741001,"ref_id":"AIRSHIP_TICKET","added":1/);
+  assert.equal(capsule.qty, 3);
+  const capsuleRetry = await secureJson("/mission/Complete", completeCapsule);
+  assert.deepEqual((capsuleRetry.body.ret_data as { item: unknown[] }).item, []);
+  assert.equal(capsule.qty, 3);
+
+  const trace = { inst_id: 2, ref_id: "local_sylvester_trace", qty: 9, lock: 0 };
+  Object.assign(trace, { inst_id: "9007199254741017" });
+  capsuleGame.items.push(trace);
+  const firstWideLog = 4_294_967_311;
+  capsuleGame.search.next_log_id = firstWideLog;
+  const searchForm = {
+    ...capsuleAuth, owner: "0", type: "1", ref_id: "017", inst_id: "0",
+    friend_pvid: "0", friend_leader_id: "0", wave_info: "1",
+  };
+  const mismatchedPartner = await secureJson("/explore/Begin", {
+    ...searchForm, vfid: "local_lantern_helper", friend_leader_id: "18",
+  });
+  assert.equal(mismatchedPartner.body.result_code, 2001);
+  assert.equal(capsule.qty, 3);
+  const searchBegin = await secureJson("/explore/Begin", searchForm);
+  assert.equal(searchBegin.body.result_code, 1);
+  assert.match(searchBegin.text ?? "", /"consume_result":\[\{"inst_id":9007199254741001,"qty":1\}\]/);
+  assert.equal(capsule.qty, 2);
+  const repeatedBegin = await secureJson("/explore/Begin", searchForm);
+  assert.deepEqual((repeatedBegin.body.ret_data as { consume_result: unknown[] }).consume_result, []);
+  assert.equal(capsule.qty, 2);
+
+  const searchLog = searchBegin.body.ret_data as { log_id: number; wave_info: unknown[] };
+  assert.equal(searchLog.log_id, firstWideLog);
+  assert.match(searchBegin.text ?? "", /"log_id":4294967311[},]/);
+  const searchEndForm = {
+    ...capsuleAuth, log_id: String(searchLog.log_id), cleared_wave: String(searchLog.wave_info.length),
+    play_info: '{"clear":1,"item_use":[]}',
+  };
+  const searchEnd = await secureJson("/explore/End", searchEndForm);
+  assert.equal(searchEnd.body.result_code, 1);
+  assert.match(searchEnd.text ?? "", /"inst_id":9007199254741017,"ref_id":"local_sylvester_trace","added":1/);
+  assert.equal(trace.qty, 10);
+  const repeatedEnd = await secureJson("/explore/End", searchEndForm);
+  assert.deepEqual((repeatedEnd.body.ret_data as { item: unknown[] }).item, []);
+  const conflictingEnd = await secureJson("/explore/End", {
+    ...searchEndForm, cleared_wave: "0", play_info: '{"clear":0,"item_use":[]}',
+  });
+  assert.equal(conflictingEnd.body.result_code, 2001);
+  assert.equal(trace.qty, 10);
+
+  const dispatchForm = { ...capsuleAuth, owner: "0", type: "1", ref_id: "017", inst_id: "0" };
+  assert.deepEqual(encryptNativeForm(dispatchForm), encryptNativeForm(dispatchForm),
+    "independently built identical Dispatch requests carry no per-operation identity");
+  const beforeDispatch = structuredClone(capsuleGame);
+  for (let operation = 0; operation < 2; operation++) {
+    const dispatch = await secureJson("/explore/Entrust", dispatchForm);
+    assert.equal(dispatch.body.result_code, 2001);
+  }
+  assert.deepEqual(capsuleGame, beforeDispatch, "unsupported Dispatch requests preserve the earned Search clear and inventory");
+
+  const recruitsBefore = capsuleGame.recruited_cards.length;
+  const exchangeForm = { ...capsuleAuth, item_inst_id: "9007199254741017", cnt: "1" };
+  const traceExchange = await secureJson("/shop/PieceExchange", exchangeForm);
+  assert.equal(traceExchange.body.result_code, 1);
+  assert.match(traceExchange.text ?? "", /"consumed_inst_list":\[\{"inst_id":9007199254741017,"qty":10\}\]/);
+  const recruited = traceExchange.body.ret_data as { card: Array<{ ref_id: string }> };
+  assert.deepEqual(recruited.card.map(card => card.ref_id), ["006"]);
+  assert.equal(trace.qty, 0);
+  assert.equal(capsuleGame.recruited_cards.length, recruitsBefore + 1);
+  const spentStack = await secureJson("/shop/PieceExchange", exchangeForm);
+  assert.notEqual(spentStack.body.result_code, 1);
+  assert.equal(trace.qty, 0);
+  assert.equal(capsuleGame.recruited_cards.length, recruitsBefore + 1);
+
+  capsuleGame.gacha_free_qty += 10; // Fund the disposable paid retry.
+  const retryFree = capsuleGame.gacha_free_qty;
+  const retryPaid = capsuleGame.gacha_iap_qty;
+  const retryForm = { ...capsuleAuth, ref_id: "017", price: "10", price_type: "1" };
+  const searchRetry = await secureJson("/explore/Retry", retryForm);
+  assert.equal(searchRetry.body.result_code, 1);
+  assert.deepEqual((searchRetry.body.ret_data as { user: unknown }).user, {
+    iap: { prev: retryPaid, cur: retryPaid }, free_iap: { prev: retryFree, cur: retryFree - 10 },
+    iap_qty: retryPaid, free_iap_qty: retryFree - 10,
+  });
+  const afterRetry = structuredClone(capsuleGame);
+  const searchRetryReplay = await secureJson("/explore/Retry", retryForm);
+  assert.equal(searchRetryReplay.body.result_code, 1);
+  assert.deepEqual((searchRetryReplay.body.ret_data as { user: unknown }).user, {
+    iap_qty: retryPaid, free_iap_qty: retryFree - 10,
+  });
+  assert.deepEqual(capsuleGame, afterRetry);
+  const retryBegin = await secureJson("/explore/Begin", searchForm);
+  assert.equal(retryBegin.body.result_code, 1);
+  assert.equal(capsule.qty, 1);
+  const retryLog = retryBegin.body.ret_data as { log_id: number; wave_info: unknown[] };
+  const zeroWaveForm = {
+    ...capsuleAuth, log_id: String(retryLog.log_id), cleared_wave: "0",
+    // Full metrics emitted by the source-level SearchForfeitRequest helper.
+    play_info: JSON.stringify({
+      clear: 0, clear_time: 0, dead_cnt: 0, player_total_hp: 0, player_total_hp_max: 0,
+      enemy_total_hp: 0, enemy_total_hp_max: 0, atk_total: 0, atk_cnt: 0, item_use: [],
+    }),
+  };
+  const zeroWave = await secureJson("/explore/End", zeroWaveForm);
+  assert.equal(zeroWave.body.result_code, 1);
+  assert.deepEqual(zeroWave.body.ret_data, {
+    wave: { cleared_wave: 0, max_wave: retryLog.wave_info.length },
+    consume_result: [], item: [], gem: [], special: [], reward_item: [],
+  });
+  const afterZeroWave = structuredClone(capsuleGame);
+  const zeroWaveReplay = await secureJson("/explore/End", zeroWaveForm);
+  assert.equal(zeroWaveReplay.body.result_code, 1);
+  assert.deepEqual(zeroWaveReplay.body.ret_data, zeroWave.body.ret_data);
+  assert.deepEqual(capsuleGame, afterZeroWave);
+  assert.equal(capsuleGame.search.active, null);
+  assert.equal(capsuleGame.search.repeat.play_log.at(-1)?.log_id, retryLog.log_id);
+  assert.equal(capsule.qty, 1);
+  assert.equal(trace.qty, 0);
+
+  capsuleGame.gacha_free_qty = 20; // Exercise a split debit in the disposable fixture.
+  capsuleGame.gacha_iap_qty = 40;
+  const resetForm = { ...capsuleAuth, price: "30", price_type: "1" };
+  const searchReset = await secureJson("/explore/Reset", resetForm);
+  assert.equal(searchReset.body.result_code, 1);
+  const resetData = searchReset.body.ret_data as { user: unknown; play_log: unknown[]; retry_log: unknown[] };
+  assert.deepEqual(resetData.user, {
+    iap: { prev: 40, cur: 30 }, free_iap: { prev: 20, cur: 0 }, iap_qty: 30, free_iap_qty: 0,
+  });
+  assert.deepEqual(resetData.play_log, []);
+  assert.deepEqual(resetData.retry_log, []);
+  const afterReset = structuredClone(capsuleGame);
+  const searchResetReplay = await secureJson("/explore/Reset", resetForm);
+  assert.equal(searchResetReplay.body.result_code, 1);
+  assert.deepEqual((searchResetReplay.body.ret_data as { user: unknown }).user, { iap_qty: 30, free_iap_qty: 0 });
+  assert.deepEqual(capsuleGame, afterReset);
+
+  const nextSearch = await secureJson("/explore/Begin", searchForm);
+  assert.equal(nextSearch.body.result_code, 1);
+  const nextLog = (nextSearch.body.ret_data as { log_id: number }).log_id;
+  assert.ok(nextLog > retryLog.log_id);
+  const beforeStaleForfeit = structuredClone(capsuleGame);
+  const staleForfeit = await secureJson("/explore/End", zeroWaveForm);
+  assert.equal(staleForfeit.body.result_code, 2001);
+  assert.deepEqual(capsuleGame, beforeStaleForfeit);
+
+  const nextForfeit = await secureJson("/explore/End", { ...zeroWaveForm, log_id: String(nextLog) });
+  assert.equal(nextForfeit.body.result_code, 1);
+  assert.deepEqual(nextForfeit.body.ret_data, zeroWave.body.ret_data);
+  assert.equal(capsuleGame.search.active, null);
+  assert.equal(capsuleGame.search.repeat.play_log.at(-1)?.log_id, nextLog);
 
   console.log(`TypeScript smoke test passed with ${context.endpoints.length} recovered routes.`);
 } finally {

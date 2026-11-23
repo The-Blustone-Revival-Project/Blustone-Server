@@ -147,3 +147,21 @@ State tests cover malformed policy, byte-preserving refusals, ownership/auth,
 write and rename rollback, overflow, equal/longer record rules, schema downgrade,
 corrupt generated stock and preservation of unrelated accounts/progression.
 No native catch/minigame/rendering validation or original numeric-data claim.
+
+### Imported bait stack identity
+
+Fish End forwards root consumed_inst_list to UseItem at Gb2ae90.
+The original and retained Instrumented library bytes match at that
+call site and in both UseItem overloads. Integer JSON instance IDs
+load both words at Gaea68e, and the full ID selects the stack before
+the uint32 quantity delta is subtracted at Gaea7fc and stored at
+Gaea800. The same consumer is documented in
+`skill-material-useitem-contract-2026-10-16.md`.
+
+The disposable route regression replenishes a zero-quantity imported
+stack above the JavaScript safe integer boundary, starts a cast,
+restores the pending journal after restart, and settles a loss with
+an exact numeric ID and the configured two-bait delta. A repeated
+End makes no further write. This establishes the replica path and
+native reader width. An Android run with the imported stack remains
+pending.

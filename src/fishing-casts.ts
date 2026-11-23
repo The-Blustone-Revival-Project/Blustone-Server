@@ -1,3 +1,4 @@
+import {exactItemIdentity, wireItemInstance} from "./inventory-item-sync.js";
 import {createHash} from "node:crypto";
 import type {LocalGameState} from "./game.js";
 import type {FishingItemReference} from "./fishing-item-references.js";
@@ -27,7 +28,7 @@ export interface FishingCastPolicy {
 }
 interface Cast {
   log_id:number; context_index:number; outcome_index:number;
-  bait:{inst_id:number; qty:number}[];
+  bait:{inst_id:number|string; qty:number}[];
   state:"pending"|"won"|"lost";
   item_inst_id:number|null;
 }
@@ -129,7 +130,7 @@ export function normalizeFishingCasts(raw:unknown,items:readonly Readonly<Fishin
   if(row.reference_hash!==fishingReferenceHash(policy,items,catalogue))throw new TypeError("Captured fishing references differ from their supplied definitions");
   const fishIds=new Set(items.filter(item=>item.use_type===17).map(item=>item.id));
   const base_bindings=[...fishingSaleBindings({"1":row.base_bindings},fishIds)["1"]].map(b=>({...b}));
-  const usedIds=new Set(base_bindings.map(b=>b.inst_id)),contextUses=new Map<number,number>();
+  const usedIds=new Set(base_bindings.map(b=>String(b.inst_id))),contextUses=new Map<number,number>();
   const input=array(row.casts);
   const casts=input.map((rawCast,index):Cast=>{
     const c=object(rawCast,["log_id","context_index","outcome_index","bait","state","item_inst_id"]);
@@ -139,16 +140,16 @@ export function normalizeFishingCasts(raw:unknown,items:readonly Readonly<Fishin
     contextUses.set(context_index,count+1);
     if(!["pending","won","lost"].includes(String(c.state)) || (c.state==="pending"&&index!==input.length-1))
       throw new TypeError("Fishing cast has an invalid terminal history");
-    const baitIds=new Set<number>();let quantity=0;
+    const baitIds=new Set<string>();let quantity=0;
     const bait=array(c.bait).map(rawBait=>{
-      const b=object(rawBait,["inst_id","qty"]),inst_id=uint(b.inst_id,1,Number.MAX_SAFE_INTEGER),qty=uint(b.qty,1);
-      if(baitIds.has(inst_id))throw new TypeError("Duplicate fishing bait debit identity");baitIds.add(inst_id);quantity+=qty;return {inst_id,qty};
+      const b=object(rawBait,["inst_id","qty"]),identity=exactItemIdentity(b.inst_id),qty=uint(b.qty,1);
+      if(baitIds.has(identity))throw new TypeError("Duplicate fishing bait debit identity");baitIds.add(identity);quantity+=qty;return {inst_id:b.inst_id as number|string,qty};
     });
     if(quantity!==policy.bait_qty)throw new TypeError("Fishing bait debit does not match captured policy");
     let item_inst_id:null|number=null;
     if(c.state==="won") {
       item_inst_id=uint(c.item_inst_id,1,Number.MAX_SAFE_INTEGER-1);
-      if(usedIds.has(item_inst_id))throw new TypeError("Fishing catch stack identity was reused");usedIds.add(item_inst_id);
+      if(usedIds.has(String(item_inst_id)))throw new TypeError("Fishing catch stack identity was reused");usedIds.add(String(item_inst_id));
     }else if(c.item_inst_id!==null)throw new TypeError("Unwon cast cannot own a catch stack");
     return {log_id,context_index,outcome_index,bait,state:c.state as Cast["state"],item_inst_id};
   });
@@ -167,10 +168,19 @@ export function fishingCastBindings(journal:FishingCastJournal):FishingStackBind
 /** The explicit LOCAL bridge is journaled, never guessed from item IDs.
  * Existing positive stock must already have its independently supplied binding. */
 export function validateFishingCastStock(game:LocalGameState,journal:FishingCastJournal,fishIds:ReadonlySet<string>):void {
-  const owned=ownedFishingInventory(game.owned_fish??[],fishIds),bindings=fishingCastBindings(journal),ids=new Set<number>();
+  const owned=ownedFishingInventory(game.owned_fish??[],fishIds),bindings=fishingCastBindings(journal),ids=new Set<string>();
   for(const item of game.items) {
-    uint(item.inst_id,1,Number.MAX_SAFE_INTEGER);uint(item.qty,0,0xffff_ffff);
-    if(ids.has(item.inst_id) || ![0,1].includes(item.lock))throw new TypeError("Malformed fishing item stock");ids.add(item.inst_id);
+    const id=exactItemIdentity(item.inst_id);uint(item.qty,0,0xffff_ffff);
+    if(ids.has(id) || ![0,1].includes(item.lock))throw new TypeError("Malformed fishing item stock");ids.add(id);
+  }
+  const pending = journal.casts.at(-1);
+  if (pending?.state === "pending") {
+    const lure = journal.policy.contexts[pending.context_index].lure_id;
+    for (const debit of pending.bait) {
+      const item = game.items.find(row => String(row.inst_id) === String(debit.inst_id));
+      if (!item || item.ref_id !== lure || item.lock !== 0 || item.qty < debit.qty)
+        throw new TypeError("Captured fishing bait is no longer available");
+    }
   }
   for(const cast of journal.casts)if(cast.state==="won") {
     const item=game.items.find(item=>item.inst_id===cast.item_inst_id);
@@ -179,11 +189,11 @@ export function validateFishingCastStock(game:LocalGameState,journal:FishingCast
   for(const fish_id of new Set(journal.policy.contexts.flatMap(c=>c.outcomes.map(o=>o.fish_id)))) {
     const bound=bindings.filter(b=>b.fish_id===fish_id),counts=[0,0,0];
     for(const binding of bound) {
-      const item=game.items.find(i=>i.inst_id===binding.inst_id);
+      const item=game.items.find(i=>String(i.inst_id)===String(binding.inst_id));
       if(!item || item.ref_id!==fish_id || item.lock!==0)throw new TypeError("Captured fishing stack is missing, unrelated or locked");
       counts[binding.grade-1]+=item.qty;
     }
-    if(game.items.some(i=>i.ref_id===fish_id&&i.qty>0&&!bound.some(b=>b.inst_id===i.inst_id)))
+    if(game.items.some(i=>i.ref_id===fish_id&&i.qty>0&&!bound.some(b=>String(b.inst_id)===String(i.inst_id))))
       throw new TypeError("Fishing stock has an unbound positive fish stack");
     const fish=owned.find(f=>f.fish_id===fish_id);
     if(counts.some((count,i)=>count!==(fish?.[(["b_cnt","s_cnt","g_cnt"] as const)[i]]??0)))
@@ -205,8 +215,8 @@ export function planFishingBegin(game:LocalGameState,pvid:number,policy:FishingC
     return {journal:prior!,changed:false,receipt:{log_id:pending.log_id,...structuredClone(policy.contexts[context_index].tuning)}};
   }
   if(journal.casts.length>=HISTORY_LIMIT)throw new TypeError("Fishing cast history has reached the supported bound");
-  const bait:{inst_id:number;qty:number}[]=[];let remaining=policy.bait_qty;
-  for(const item of [...game.items].filter(i=>i.ref_id===lure_id&&i.lock===0).sort((a,b)=>a.inst_id-b.inst_id)) {
+  const bait:Cast["bait"]=[];let remaining=policy.bait_qty;
+  for(const item of [...game.items].filter(i=>i.ref_id===lure_id&&i.lock===0).sort((a,b)=>BigInt(a.inst_id)<BigInt(b.inst_id)?-1:1)) {
     const qty=Math.min(remaining,item.qty);if(!qty)continue; bait.push({inst_id:item.inst_id,qty});remaining-=qty;if(!remaining)break;
   }
   if(remaining)throw new TypeError("Insufficient unlocked owned bait for configured cast");
@@ -225,28 +235,28 @@ export function fishingCastRecordRows(journal:FishingCastJournal|undefined) {
   return [...records.values()];
 }
 
-export function fishingEndLog(raw:Record<string,unknown>):number {return formUint(raw.log_id,1);}
+export function parseFishingEnd(raw:Record<string,unknown>) {
+  const log_id = formUint(raw.log_id, 1), is_win = formUint(raw.is_win);
+  if (is_win !== 0 && is_win !== 1) throw new TypeError("Fishing result must be exactly 0 or 1");
+  return {log_id, is_win};
+}
 
 export function planFishingEnd(game:LocalGameState,pvid:number,prior:FishingCastJournal,catalogue:FishingCatalogue,
-  fishIds:ReadonlySet<string>,raw:Record<string,unknown>,noCatchId:string) {
-  const log_id=fishingEndLog(raw),is_win=formUint(raw.is_win);
-  if(is_win!==0&&is_win!==1)throw new TypeError("Fishing result must be exactly0 or1");
+  fishIds:ReadonlySet<string>,{log_id,is_win}:ReturnType<typeof parseFishingEnd>,noCatchId:string) {
   const journal=structuredClone(prior),cast=journal.casts.find(c=>c.log_id===log_id);
   if(!cast || cast.state!=="pending")throw new TypeError("Fishing pending log is unavailable");
   validateFishingCastStock(game,journal,fishIds);
   const context=journal.policy.contexts[cast.context_index],items=game.items.map(i=>({...i}));
   for(const debit of cast.bait) {
-    const item=items.find(i=>i.inst_id===debit.inst_id);
-    if(!item || item.ref_id!==context.lure_id || item.lock!==0 || item.qty<debit.qty)
-      throw new TypeError("Captured fishing bait is no longer available");
+    const item=items.find(i=>String(i.inst_id)===String(debit.inst_id))!;
     item.qty-=debit.qty;
   }
   let owned_fish=ownedFishingInventory(game.owned_fish??[],fishIds),gold=uint(game.gold,0,0xffff_ffff),next_item_inst_id=game.next_item_inst_id;
-  const receipt:Record<string,unknown>={fish_id:noCatchId,grade:0,length:0,consumed_inst_list:cast.bait.map(b=>({...b}))};
+  const receipt:Record<string,unknown>={fish_id:noCatchId,grade:0,length:0,consumed_inst_list:cast.bait.map(b=>({inst_id:wireItemInstance({...b,ref_id:context.lure_id}).inst_id,qty:b.qty}))};
   cast.state=is_win?"won":"lost";
   if(is_win) {
     const outcome=context.outcomes[cast.outcome_index],inst_id=uint(next_item_inst_id,1,Number.MAX_SAFE_INTEGER-1);
-    if(items.some(i=>i.inst_id>=inst_id))throw new TypeError("Fishing item allocator would reuse an existing identity");
+    if(items.some(i=>Number(i.inst_id)>=inst_id && Number(i.inst_id)<=Number.MAX_SAFE_INTEGER))throw new TypeError("Fishing item allocator would reuse an existing identity");
     next_item_inst_id=inst_id+1;cast.item_inst_id=inst_id;
     items.push({inst_id,ref_id:outcome.fish_id,qty:1,lock:0});
     let fish=owned_fish.find(f=>f.fish_id===outcome.fish_id);
@@ -257,7 +267,7 @@ export function planFishingEnd(game:LocalGameState,pvid:number,prior:FishingCast
     Object.assign(receipt,outcome,{item:[{inst_id,ref_id:outcome.fish_id,added:1}]});
     if(journal.policy.on_win==="sell") {
       const sale=planFishingSale({...game,items,owned_fish,gold},pvid,{[String(pvid)]:fishingCastBindings(journal)},catalogue,fishIds,
-        {fish_id:outcome.fish_id,grade:outcome.grade,qty:1});
+        {fish_id:outcome.fish_id,grade:outcome.grade,qty:1},inst_id);
       // AddItem/grade increment run before optional ParseSell removals and
       // absolute grade replacement. Preserve original callback ordering.
       items.splice(0,items.length,...sale.items);owned_fish=sale.owned_fish;gold=sale.gold;receipt.sell=sale.receipt;

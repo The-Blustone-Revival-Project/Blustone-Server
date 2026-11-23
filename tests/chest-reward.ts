@@ -50,7 +50,7 @@
  * §11/§16 wording "3/9 progress" is the correct one.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -191,6 +191,32 @@ try {
 
   // The dual publication: `SetArea`'s recovered notes disagree on whether
   // `achieve_reward` hangs off `ret_data` or off each area record.
+  const { state: areaReferenceState } = fixture("area-reference");
+  const areaReference = gameResponse(areaReferenceState, "/reference/GetArea", {}, {}) as {
+    ret_data: { achieve_reward: Array<{ item_list: string; card_list: string }>; area: unknown };
+  };
+  assert.deepEqual(areaReference.ret_data.area, starterAreas.area);
+  const previousPreviewFlag = process.env.BLUSTONE_LAB_CHEST_TICKET_DISPLAY;
+  try {
+    delete process.env.BLUSTONE_LAB_CHEST_TICKET_DISPLAY;
+    const { state: baseline } = fixture("no-ticket-display");
+    const originalItems = baseline.itemReferenceDisplayRows();
+    assert.ok(!originalItems.item.some(row => row.id === "914"));
+    process.env.BLUSTONE_LAB_CHEST_TICKET_DISPLAY = "1";
+    const { state: preview } = fixture("ticket-display");
+    const rendered = preview.itemReferenceDisplayRows();
+    assert.equal(rendered.item.find(row => row.id === "914")?.thumbnail_id, "C914_THN");
+    assert.deepEqual({ ...rendered, item: rendered.item.filter(row => row.id !== "914") }, originalItems);
+    assert.deepEqual(preview.itemReferenceRows(), baseline.itemReferenceRows());
+  } finally {
+    if (previousPreviewFlag === undefined) delete process.env.BLUSTONE_LAB_CHEST_TICKET_DISPLAY;
+    else process.env.BLUSTONE_LAB_CHEST_TICKET_DISPLAY = previousPreviewFlag;
+  }
+  assert.deepEqual(areaReference.ret_data.achieve_reward.map((reward) => ({
+    ...reward,
+    item_list: JSON.parse(reward.item_list),
+    card_list: JSON.parse(reward.card_list),
+  })), starterAreas.achieve_reward);
   assert.equal(starterAreas.achieve_reward.length, (starterAreas.area.length - 1) * FIXTURE_CHEST_COUNT,
     "the top-level achieve_reward[] form (AGENTS.md §11) must stay published");
   for (const area of starterAreas.area) {
@@ -260,6 +286,94 @@ try {
       "the route seam must produce the same echoing response as the handler");
   }
 
+  {
+    const { state, otp } = fixture("failed-persist");
+    clearAllSnowfieldStages(state, otp);
+    const realNow = Date.now;
+    Date.now = () => 1795000000000;
+    try {
+      const game = state.gameFor(state.accountFor({ otp }, {}));
+      const before = structuredClone(game);
+      const claims = game.claimed_area_rewards;
+      const items = game.items;
+      const file = path.join(directories.at(-1)!, "state.json");
+      const saved = readFileSync(file);
+      const body = claimForm("n_01", areaAchieveRewardList("n_01")[0]!.achieve_cnt, otp);
+      for (const nextId of [before.next_item_inst_id, Number.MAX_SAFE_INTEGER]) {
+        game.next_item_inst_id = nextId;
+        if (nextId === before.next_item_inst_id)
+          items.push({ inst_id: nextId, ref_id: "AP1", qty: 1, lock: 0 });
+        const unavailable = structuredClone(game);
+        const refused = claim(state, body);
+        assert.equal(refused.result_code, 1);
+        assert.equal(refused.ret_data.achieve_cnt, 0);
+        assert.equal(refused.ret_data.error_code, "INVENTORY_CAPACITY_EXCEEDED");
+        assert.deepEqual(refused.ret_data.item, []);
+        assert.deepEqual(game, unavailable);
+        assert.deepEqual(readFileSync(file), saved);
+        if (nextId === before.next_item_inst_id) items.pop();
+      }
+      game.next_item_inst_id = before.next_item_inst_id;
+      mkdirSync(file + ".tmp");
+      const failedSave = claim(state, body);
+      assert.equal(failedSave.result_code, 1);
+      assert.equal(failedSave.ret_data.achieve_cnt, 0);
+      assert.equal(failedSave.ret_data.error_code, "CHEST_REWARD_SAVE_FAILED");
+      assert.equal(failedSave.ret_data.claimed, false);
+      assert.deepEqual(failedSave.ret_data.item, []);
+      assert.deepEqual(failedSave.ret_data.gold, { prev: before.gold, cur: before.gold });
+      assert.deepEqual(game, before);
+      assert.equal(game.claimed_area_rewards, claims);
+      assert.equal(game.items, items);
+      assert.deepEqual(readFileSync(file), saved);
+      rmSync(file + ".tmp", { recursive: true });
+      const rewardGold = areaAchieveRewardList("n_01")[0]!.gold;
+      game.gold = 0xffff_ffff - rewardGold + 1;
+      const beforeOverflow = structuredClone(game);
+      const overflow = claim(state, body);
+      assert.equal(overflow.result_code, 1);
+      assert.equal(overflow.ret_data.achieve_cnt, 0);
+      assert.equal(overflow.ret_data.error_code, "CHEST_GOLD_CAPACITY_EXCEEDED");
+      assert.deepEqual(overflow.ret_data.item, []);
+      assert.deepEqual(game, beforeOverflow);
+      assert.deepEqual(readFileSync(file), saved);
+      game.gold -= 1;
+      const retry = claim(state, body).ret_data;
+      assert.equal(retry.gold.cur, 0xffff_ffff);
+      assert.equal(retry.claimed, true);
+      assert.equal(retry.item[0]?.inst_id, before.next_item_inst_id);
+      assert.equal(claim(state, body).ret_data.claimed, false);
+    } finally {
+      Date.now = realNow;
+    }
+  }
+
+  {
+    const { state, otp } = fixture("zero-gold");
+    clearAllSnowfieldStages(state, otp);
+    const account = state.accountFor({ otp }, {});
+    const game = state.gameFor(account);
+    game.gold = 0;
+    const body = claimForm("n_01", CHEST0, otp);
+    const first = claim(state, body).ret_data;
+    const award = areaAchieveRewardList("n_01").find((row) => row.achieve_cnt === CHEST0)!.gold;
+    assert.ok(award > 0);
+    assert.equal(first.claimed, true);
+    assert.deepEqual(first.gold, { prev: 0, cur: award });
+
+    const file = path.join(directories.at(-1)!, "state.json");
+    const restored = new ServerState("http://127.0.0.1:8080", file);
+    assert.equal(restored.gameFor(restored.accountFor({ otp }, {})).gold, award);
+    const lobby = gameResponse(restored, "/lobby/Enter", { otp }, {}) as
+      { result_code: number; ret_data: { user: { gold: number } } };
+    assert.equal(lobby.result_code, 1);
+    assert.equal(lobby.ret_data.user.gold, award);
+    const replay = claim(restored, body).ret_data;
+    assert.equal(replay.claimed, false);
+    assert.deepEqual(replay.item, []);
+    assert.deepEqual(replay.gold, { prev: award, cur: award });
+  }
+
   // =========================================================================
   // 4. IDEMPOTENT. A second claim of the same (area, achieve_cnt) pays nothing.
   // =========================================================================
@@ -273,7 +387,17 @@ try {
       "[FIXTURE] the first claim pays the published achieve_reward[].gold");
     assert.equal(first.ret_data.item.length, 1, "and hands over the published item");
 
+    const game = state.gameFor(state.accountFor({ otp }, {}));
+    game.ap = 0;
+    game.bp = 0;
+    game.ap_updated_at = Date.now() - 3_600_000;
+    game.bp_updated_at = game.ap_updated_at;
+    const beforeReplay = structuredClone(game);
+    const saveFile = path.join(directories.at(-1)!, "state.json");
+    const saved = readFileSync(saveFile);
     const second = claim(state, claimForm("n_01", CHEST0, otp));
+    assert.deepEqual(game, beforeReplay);
+    assert.deepEqual(readFileSync(saveFile), saved);
     assert.equal(second.result_code, 1, "a duplicate claim is still answered 1, never a failure code");
     assert.equal(second.ret_data.achieve_cnt, CHEST0, "and still echoes the count so the chest opens");
     assert.equal(second.ret_data.claimed, false, "but it is recognised as a replay");
@@ -334,16 +458,14 @@ try {
     assert.equal(response.ret_data.error_code, expectedError, `${label}: expected ${expectedError}`);
     assert.equal(response.ret_data.gold.prev, response.ret_data.gold.cur, `${label}: pays nothing`);
     assert.deepEqual(response.ret_data.item, [], `${label}: grants nothing`);
-    // Echoing an unmatched value is what makes the CLIENT refuse it: its own
-    // scan of GetRewards() finds nothing, `found` stays false, cb(-1,0) fires.
-    assert.equal(response.ret_data.achieve_cnt, target === "" || target === "3.5" ? 0 : Number(target),
-      `${label}: the echo is deliberate - an unmatched value is how the client is told 'no'`);
+    assert.equal(response.ret_data.achieve_cnt, 0, `${label}: no chest can match the refusal count`);
   }
   {
     const { state, otp } = fixture("refuse-unknown-area");
     const response = claim(state, claimForm("n_99", 3, otp));
     assert.equal(response.result_code, 1, "an unknown area is a refusal, not an error code");
     assert.equal(response.ret_data.error_code, "UNKNOWN_AREA");
+    assert.equal(response.ret_data.achieve_cnt, 0);
     assert.equal(response.ret_data.claimed, false);
   }
   {
@@ -355,6 +477,7 @@ try {
     assert.equal(response.result_code, 1,
       "an unauthenticated claim still answers 1; it simply pays nothing and persists nothing");
     assert.equal(response.ret_data.authenticated, false);
+    assert.equal(response.ret_data.achieve_cnt, 0);
     assert.equal(response.ret_data.claimed, false);
     assert.deepEqual(response.ret_data.item, []);
   }
@@ -532,6 +655,7 @@ try {
       "D1: a chest below its threshold must NOT report claimed");
     assert.equal(poor.error_code, "THRESHOLD_NOT_MET",
       "D1: a below-threshold claim is refused through the PAYLOAD, never result_code");
+    assert.equal(poor.achieve_cnt, 0, "The native callback must not mark an unearned chest opened");
     assert.deepEqual(poor.item, [], "D1: no items for an unearned chest");
     assert.equal(poor.reward?.gold, 0, "D1: no gold for an unearned chest");
     assert.equal(poor.gold?.cur, poor.gold?.prev, "D1: the gold balance must be unchanged");
@@ -549,6 +673,7 @@ try {
     clearAllSnowfieldStages(state, otp, "n_04");
     clearAllSnowfieldStages(state, otp, "n_05");
     const rich = claim(state, claimForm("n_01", reward.achieve_cnt, otp)).ret_data as RewardData;
+    assert.equal(rich.achieve_cnt, reward.achieve_cnt);
     assert.equal(rich.claimed, true, "D1: a met threshold pays and reports claimed");
     assert.ok((rich.reward?.gold ?? 0) > 0, "D1: a met threshold pays gold");
     assert.equal(isAreaRewardClaimed(state.gameFor(state.accountFor({ otp }, {})), "n_01", reward.achieve_cnt), true,

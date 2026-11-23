@@ -24,6 +24,11 @@ try {
   const seed=new ServerState('http://localhost',file);
   const auth=seed.registerGuest({device_id:'tutorial-http-owner'},{}).ret_data as any;
   seed.registerGuest({device_id:'tutorial-http-peer'},{});
+  const seedGame = seed.gameFor(seed.accountFor(auth, {}));
+  const unrelated = {inst_id: 1, ref_id: "local_sylvester_trace", qty: 10, lock: 0};
+  Object.assign(unrelated, {inst_id: "9007199254741017"});
+  seedGame.items.push(unrelated);
+  (seed as any).persist();
   let context=createApp(options),base='';
   const listen=async()=>{
     server=createServer(context.app);await new Promise<void>(resolve=>server!.listen(0,'127.0.0.1',resolve));
@@ -66,6 +71,7 @@ try {
   for(const malformed of malformedPackets) {
     assert.equal((await secure('/fishing/EndWithSell',malformed)).result_code,2001);assert.deepEqual(readFileSync(file),beforeBytes);
   }
+  assert.deepEqual((await secure('/fishing/GetPriceRef',{fish_id:''})).ret_data,catalogue.prices);
   assert.deepEqual((await secure('/fishing/GetRecord')).ret_data,[]);
   assert.equal(ownerBefore.items.some((row:any)=>row.ref_id==='LU003'&&row.qty>0),false,'No bait is seeded or bought for the guide');
   mkdirSync(file+'.tmp');

@@ -24,9 +24,9 @@ fields remain explicit uint32. Types1/3 and other unproved classifications refus
 
 GetItem preserves all existing sections and appends those same detached rows.
 Authenticated GetFishingPool returns the complete ordered supplied table,
-ignoring invented lure/place filters. GetPriceRef accepts one nonempty scalar
-fish_id and returns a bare array of matching rows, including explicit zero
-prices. A missing price yields[], while a missing entire catalogue refuses2001.
+ignoring invented lure/place filters. GetPriceRef accepts an empty fish_id for
+the full price table on Village startup. A nonempty fish_id returns a bare
+array of matching rows, including explicit zero prices. A missing price yields[], while a missing entire catalogue refuses2001.
 An explicitly supplied empty catalogue may return[]; defaults remain unavailable.
 Config/input/response mutation cannot change subsequent publication. Reads and
 restart leave the complete saved games/accounts byte-identical. No fish/item

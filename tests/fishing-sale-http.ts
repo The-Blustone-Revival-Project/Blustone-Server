@@ -15,9 +15,9 @@ try {
   const seed=new ServerState("http://localhost",file,{fishingSaleMode:"disabled"});
   const auth=seed.registerGuest({device_id:"fishing-http-owner"},{}).ret_data as any;
   seed.registerGuest({device_id:"fishing-http-peer"},{});
-  const saved=JSON.parse(readFileSync(file,"utf8")),game=saved.gameStates[0][1],stackId=4_294_967_307;
+  const saved=JSON.parse(readFileSync(file,"utf8")),game=saved.gameStates[0][1],stackId="18446744073709551615",nextItemId=9;
   game.items=[{inst_id:stackId,ref_id:"AUTHORED_FISH",qty:3,lock:0},{inst_id:8,ref_id:"unrelated",qty:7,lock:1}];
-  game.next_item_inst_id=stackId+1;game.owned_fish=[{fish_id:"AUTHORED_FISH",b_cnt:3,s_cnt:0,g_cnt:0}];
+  game.next_item_inst_id=nextItemId;game.owned_fish=[{fish_id:"AUTHORED_FISH",b_cnt:3,s_cnt:0,g_cnt:0}];
   writeFileSync(file,JSON.stringify(saved));
   const options={baseUrl:"http://127.0.0.1",stateFile:file,fishingSaleMode:"local-bound" as const,
     fishingItems:[{id:"AUTHORED_FISH",name:"Authored fish",desc:"",thumbnail_id:"",effect:"",rank:1,use_type:17,sell_price:0,collect_qty:0}],
@@ -49,7 +49,8 @@ try {
       const bytes=Buffer.concat([decipher.update(Buffer.from(await response.arrayBuffer())),decipher.final()]);
       assert.equal(response.headers.get("pv-signature"),sign(bytes));text=bytes.toString("utf8");
     }else text=await response.text();
-    const decoded=JSON.parse(text);if(decoded.result_code===1)assert.equal(encrypted,true,"Successful replies require native encrypted transport");
+    const decoded=JSON.parse(text,(_key,value,context?:{source:string})=>
+      typeof value==="number"&&!Number.isSafeInteger(value)?context!.source:value);if(decoded.result_code===1)assert.equal(encrypted,true,"Successful replies require native encrypted transport");
     return {decoded,text};
   };
   assert.equal((await secure("/lobby/Enter",{})).decoded.result_code,1);
@@ -60,7 +61,7 @@ try {
   assert.equal(sold.result_code,1);assert.equal(sold.ret_data.sell,undefined,"Standalone sale has no EndWithSell wrapper");
   assert.deepEqual(sold.ret_data.user.gold,{prev:10000,cur:10033});
   assert.deepEqual(sold.ret_data.item,[{inst_id:stackId,qty:3}],"Exact full64-capable ID and removal delta, not absolute remaining quantity");
-  assert.ok(response.text.includes('"inst_id":'+stackId),"Wire ID must remain numeric and retain its high word");
+  assert.ok(response.text.includes(`"inst_id":${stackId},"qty":3`),"Wire ID must remain numeric and retain its high word");
   assert.deepEqual(sold.ret_data.sell_result,{fish_id:"AUTHORED_FISH",b_cnt:0,s_cnt:0,g_cnt:0});
   const settled=readFileSync(file);
   assert.equal((await secure("/fishing/SellFish",sale)).decoded.result_code,2001,"An unavailable repeat cannot debit stacks or re-credit gold");
@@ -76,7 +77,7 @@ try {
   assert.deepEqual(readFileSync(file),settled,"Authoritative ownership reads preserve state at this fixed clock");
   const restart=new ServerState(base,file,options),restored=(restart as any).gameByPvid.get(auth.pvid);
   assert.equal(restored.gold,10033);assert.equal(restored.items.find((row:any)=>row.inst_id===stackId).qty,0);
-  assert.deepEqual(restored.owned_fish,counts.ret_data);assert.equal(restored.next_item_inst_id,stackId+1);
+  assert.deepEqual(restored.owned_fish,counts.ret_data);assert.equal(restored.next_item_inst_id,nextItemId);
   const persisted=JSON.parse(settled.toString());assert.deepEqual(persisted.gameStates[1],saved.gameStates[1],"Peer gameplay is unchanged");
   assert.deepEqual(readFileSync(file),settled,"Restart does not grant catches or repeat settlement");
 }finally{

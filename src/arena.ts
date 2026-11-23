@@ -37,6 +37,11 @@ export interface ArenaState {
 }
 export interface ArenaPair { prev: number; cur: number }
 export interface ArenaReceipt { user: { battle: Record<string, ArenaPair>; honor: ArenaPair }; card: Record<string, ArenaPair> }
+export function matchesArenaAttempt(attempt: ArenaAttempt, slots: readonly number[] = []): boolean {
+  const members = slots.filter(id => id > 0);
+  return members.length === attempt.deck_inst_ids.length &&
+    members.every((id, index) => id === attempt.deck_inst_ids[index]);
+}
 export function emptyArena(): ArenaState {
   return { league_level: 1, win: 0, lose: 0, league_win: 0, rating_point: 0, active: null, last_result: null };
 }
@@ -78,8 +83,8 @@ export function normalizeArena(raw: unknown): ArenaState {
   return { league_level: value.league_level, win: value.win, lose: value.lose,
     league_win: value.league_win, rating_point: value.rating_point, active, last_result: last };
 }
-export function arenaProfile(pvid: number, arena: ArenaState,comments?:ArenaComments,rank=1) {
-  return { pvid, rank, season_no: 1, weekly_no: 1, league_level: arena.league_level,
+export function arenaProfile(pvid: number, arena: ArenaState,comments?:ArenaComments,rank=1,seasonNo=1) {
+  return { pvid, rank, season_no: seasonNo, weekly_no: 1, league_level: arena.league_level,
     rating_point: arena.rating_point, league_win: arena.league_win,
     win: arena.win, lose: arena.lose, refresh_datetime: 0,
     ...(comments??ARENA_COMMENT_DEFAULTS) };
@@ -88,28 +93,68 @@ export function arenaProfile(pvid: number, arena: ArenaState,comments?:ArenaComm
  * Units are recovered; weekly alignment and season schedule remain fixtures.
  * See arena-season-time-units.md. Native lobby countdown verified2026-10-10
  * in analysis/testing/arena-entry-001/countdown-proof.json (0..1s capture lag). */
-export function arenaSeason(now = Date.now()) {
+export function arenaSeason(now = Date.now(), seasonNo = 1) {
   const start = Math.floor(now / 1000 / 604800) * 604800;
-  return { season_no: 1, weekly_no: 1, start_datetime: start,
+  return { season_no: seasonNo, weekly_no: 1, start_datetime: start,
     end_datetime: start + 604800, next_datetime: start + 604800,
     weekly_start_datetime: start, weekly_end_datetime: start + 604800,
     weekly_next_datetime: start + 604800 };
 }
-export function arenaRival() {
+export function arenaRival(seasonNo = 1) {
   const ref = starterReference.some((row) => row.base.id === "002") ? "002" : "001";
   return { nickname: "Local sparring hunter", thumbnail: ref, profile_status: "", country_code: "",
     status: 1, user_exp: 0, vip_exp: 0, chain_bonus: [],
     card_book: { atk: 0, def: 0, hp: 0, crt_dmg: 0, crt_chance: 0 },
-    battle: arenaProfile(ARENA_RIVAL_PVID, emptyArena()),
+    battle: arenaProfile(ARENA_RIVAL_PVID, emptyArena(), undefined, 1, seasonNo),
     // ParseDefender iterates exactly inst_1..inst_N by container size.
     // Full instances use already published/downloaded reference002; no grants
     // to the account and no new client art are involved.
     deck: { inst_1: cardInstance(9_000_001_001, ref),
       inst_2: { inst_id: 0 }, inst_3: { inst_id: 0 }, inst_4: { inst_id: 0 }, inst_5: { inst_id: 0 } }, gem: [] };
 }
-export function arenaReference() {
+// Original English reward table, scrape row 894. Only fully visible rows.
+const archivedWeeklyBrackets = [
+  [11, 20, 2100, 500],
+  [21, 30, 2000, 475],
+  [31, 50, 1900, 450],
+  [51, 70, 1800, 425],
+  [71, 100, 1700, 400],
+  [101, 130, 1600, 375],
+  [131, 180, 1500, 350],
+] as const;
+
+/** Prepare wallet fields for a caller that already established eligibility.
+ * The archived table covers only ranks 11–180. No state is committed here. */
+export function planArchivedWeeklyArenaReward(
+  closing: { ranking: number; season_no: number; league_level: number; rating_point: number },
+  balances: { honor: number; free_iap: number },
+) {
+  const { ranking, season_no, league_level, rating_point } = closing;
+  const bracket = archivedWeeklyBrackets.find(([min, max]) => ranking >= min && ranking <= max);
+  if (!Number.isInteger(ranking) || !bracket) throw new RangeError("No verified weekly reward bracket for this rank");
+  const isUint32 = (value: number) => Number.isInteger(value) && value >= 0 && value <= 0xffff_ffff;
+  if (![season_no, league_level, rating_point, balances.honor, balances.free_iap].every(isUint32) ||
+      season_no === 0 || league_level < 1 || league_level > 6)
+    throw new RangeError("Invalid weekly reward metadata or wallet balance");
+  const honor = balances.honor + bracket[2];
+  const freeIap = balances.free_iap + bracket[3];
+  if (![honor, freeIap].every(isUint32)) throw new RangeError("Weekly reward exceeds native wallet capacity");
+  return { user: { reward: {
+    ranking, season_no, league_level, rating_point,
+    // Reset the native receipt pairs. Zero current values bypass its wallet writes.
+    exp: { prev: 0, cur: 0 },
+    gold: { prev: 0, cur: 0 },
+    honor: { prev: balances.honor, cur: honor },
+    free_iap: { prev: balances.free_iap, cur: freeIap },
+  } } };
+}
+
+export function arenaReference(archivedWeeklyPreview = false) {
+  const weeklyBrackets = archivedWeeklyPreview
+    ? archivedWeeklyBrackets
+    : [[1, 999999, 0, 0]];
   return { league: Array.from({ length: 6 }, (_, index) => ({ league_level: index + 1,
     max_win: 6, user_exp: 0, gold: 0, free_iap: 0, iap: 0, honor: 0, item_list: [] })),
-    weekly_reward: [{ min_ranking: 1, max_ranking: 999999, user_exp: 0, gold: 0,
-      honor: 0, free_iap: 0, item_list: [] }] };
+    weekly_reward: weeklyBrackets.map(([min_ranking, max_ranking, honor, free_iap]) =>
+      ({ min_ranking, max_ranking, user_exp: 0, gold: 0, honor, free_iap, item_list: [] })) };
 }

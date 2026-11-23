@@ -31,8 +31,24 @@ assert.deepEqual(applyDispatchItems(locked,job),[{inst_id:"10",ref_id:"AIRSHIP_T
 const wide=game([],4294967301),wideItems=applyDispatchItems(wide,job);
 const wideResult=parseEntrustEndResult({gold:{prev:0,cur:0},user_exp:{prev:0,cur:0,max_ap:{prev:50,cur:50},ap:{cur:50,ap_charge_time:0}},card_exp:[],item:wideItems});
 assert.equal(dispatchEndWire(wideResult).item[0].inst_id,4294967301,"Normal End identity retains the high word unlike Search rewards");
-for(const broken of [game([{inst_id:10,ref_id:"RP1",qty:0,lock:0}]),game([{inst_id:11,ref_id:"RP1",qty:0,lock:0}]),game([],0),game([],Number.MAX_SAFE_INTEGER),
+const importedIds = ["9007199254740995", "9007199254740993"];
+const imported = game(importedIds.map(inst_id => ({ inst_id: inst_id as unknown as number,
+  ref_id: "AIRSHIP_TICKET", qty: 1, lock: 0 })));
+const importedItems = applyDispatchItems(imported,job);
+assert.deepEqual(imported.items.map(row => row.qty), [1, 5]);
+assert.deepEqual(imported.items.map(row => row.inst_id), importedIds);
+assert.equal(imported.next_item_inst_id, 10);
+assert.equal(JSON.stringify(dispatchEndWire({...wideResult,item:importedItems}).item),
+  '[{"inst_id":9007199254740993,"ref_id":"AIRSHIP_TICKET","added":4}]');
+const importedUnrelated = { inst_id: "18446744073709551615" as unknown as number,
+  ref_id: "RP1", qty: 3, lock: 0 };
+const newStack = game([importedUnrelated]);
+assert.deepEqual(applyDispatchItems(newStack, job), [{ inst_id: "10", ref_id: "AIRSHIP_TICKET", added: 4 }]);
+assert.deepEqual(newStack.items, [importedUnrelated, { inst_id: 10, ref_id: "AIRSHIP_TICKET", qty: 4, lock: 0 }]);
+assert.equal(newStack.next_item_inst_id, 11);
+for(const broken of [game([{inst_id:10,ref_id:"RP1",qty:0,lock:0}]),game([{inst_id:"11" as unknown as number,ref_id:"RP1",qty:0,lock:0}]),game([],0),game([],Number.MAX_SAFE_INTEGER),
   game([{inst_id:5,ref_id:"AIRSHIP_TICKET",qty:0xffff_ffff,lock:0}]),game([{inst_id:5,ref_id:"RP1",qty:1,lock:0},{inst_id:5,ref_id:"AIRSHIP_TICKET",qty:0,lock:0}]),
+  game([{inst_id:2,ref_id:"RP1",qty:1,lock:0},{inst_id:"2" as unknown as number,ref_id:"AIRSHIP_TICKET",qty:0,lock:0}]),
   game([{inst_id:2,ref_id:"RP1",qty:-1,lock:0}]),game([{inst_id:2,ref_id:"RP1",qty:1,lock:2}])]) {
   const before=structuredClone(broken);assert.throws(()=>applyDispatchItems(broken,job));assert.deepEqual(broken,before);
 }

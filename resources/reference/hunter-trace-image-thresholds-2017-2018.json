@@ -38,6 +38,18 @@
     "batch-54.tsv": {
       "path": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-54.tsv",
       "sha256": "8feb8dcdf48d62877b3bd7dd02add0c401364bdb56ddb71b4b758859dd5ae840"
+    },
+    "batch-04.tsv": {
+      "path": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-04.tsv",
+      "sha256": "668d0cde87ff9dce5e550124c67945d1cd840125eebd06a81ed588d9d9d82e5b"
+    },
+    "batch-39.tsv": {
+      "path": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-39.tsv",
+      "sha256": "5c10e65172e86d62ec4eeb7c1dbb77b6fef4dd7335b5e828f8fff85b8026012a"
+    },
+    "batch-32.tsv": {
+      "path": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-32.tsv",
+      "sha256": "1e5e1d74f7acfca9b479e7df5063f4ca936327652cb8178d4778caac4cd25bc9"
     }
   },
   "observations": [
@@ -159,6 +171,27 @@
       "line": 42,
       "idx": 2691,
       "raw_tsv": "2691\tScreenshot_20180515-160742-66d0c1e71b59db62.png\t720\t1280\trecruit\t\t\t\t\t\tRecruit a Hunter trace-collection: Offense 11/12; Critical Damage Bonus 11.0% -> 12.0%; Renegade Vincent 0/160 / Strange Twins Lily & Lyla 0/160 / Noble Spear Natalia 3/80 / Wolf Child Bibi 29/80 / Girl with Two Faces Heidi 0/80 / Ice Skating Fairy Yuri 34/80; all Lv.1; Items Collected; chat letters : Lo-lo-loooovvvveee... (full-view)\t\tno\thigh\tTrace costs 160/80 by hunter; Bibi 29/80 + Yuri 34/80 nearest completion; hit=no (no stars/stats)"
+    },
+    {
+      "id": "b04-l48",
+      "source": "batch-04.tsv",
+      "line": 48,
+      "idx": 197,
+      "raw_tsv": "197\tBlustone_2017-06-30-17-57-43-2cefed5668a57809.png\t1080\t1920\trecruit\tNene; Gerard; Riko; Captain; Robin; Hecate\tWalking Disaster; Invincible One; Hard-Knock Life; Captain; King of Survival; Protector\t\t\t003; 005; 024; 009; 018; 011\ttab=Defense; count=6/7; Defense Bonus=6.0%>7.0%; Nene=61/80; unknown_card=0/7062908; Gerard=55/40 Recruit; Riko=112/40 Recruit; Captain HoZhihui=21/20 Recruit; Robin=30/20 Recruit; Hecate=34/20 Recruit\t\tno\tmedium-high\tFind-a-hunter; middle card title illegible so left unmapped; Captain shows player-style name HoZhihui"
+    },
+    {
+      "id": "b39-l7",
+      "source": "batch-39.tsv",
+      "line": 7,
+      "idx": 1906,
+      "raw_tsv": "1906\tScreenshot_20170715-222750-9d2b5d849c6c61aa.png\t1080\t1920\tother\t\t\t\t\t\tFind a hunter Defense 7/7; Defense Bonus 7.0% -> 8.0%; Walking Disaster Nene 43/80 Items Collected / Flame of the Battlefield Athena 12/80 Items Collected / Invincible One Gerard 69/40 Recruit / Hard-Knock Life Riko 23/40 Items Collected / Captain Katze 34/20 Recruit / King of Survival Robin 87/20 Recruit / Protector Hecate 47/20 Recruit\t\tno\thigh\tClient Riko matches catalog 024 exactly; rows map Nene 003 / Athena 027 / Gerard 005 / Riko 024 / Robin 018 / Hecate 011 but multi-hero so catalog blank"
+    },
+    {
+      "id": "b32-l5",
+      "source": "batch-32.tsv",
+      "line": 5,
+      "idx": 1554,
+      "raw_tsv": "1554\timage-f6e3315d4e327b54.png\t1242\t2208\tother\t\t\t\t\t\tFind a hunter (Support tab); Support 6/7; Support Health Bonus 6.0% -> 7.0%; Maiden of Gods Akasha 54/80 Items Collected; Acerola 0/40 Items Collected; Clean Fairy Denali 689/40 Recruit; Experiment #2 Sunny 0/40 Items Collected; In Wonderland Tyltyl 1/20 Items Collected; In Wonderland Tyltyl 0/20 Items Collected; Death Metal Preacher Bruce Bang (counts cut)\t\tno\thigh\tTITLE NOTE: client In Wonderland vs catalog 004 World’s Best Cook (Tyltyl rows); other titles match catalog (008/030/013/022/016); catalog blank"
     }
   ],
   "requirements": [
@@ -208,6 +241,15 @@
       ]
     },
     {
+      "ref_id": "008",
+      "hunter": "Akasha",
+      "collect_qty": 80,
+      "observations": [
+        "b09-l42",
+        "b32-l5"
+      ]
+    },
+    {
       "ref_id": "009",
       "hunter": "Captain",
       "collect_qty": 20,
@@ -241,6 +283,15 @@
       "observations": [
         "b09-l18",
         "b28-l12"
+      ]
+    },
+    {
+      "ref_id": "024",
+      "hunter": "Riko",
+      "collect_qty": 40,
+      "observations": [
+        "b04-l48",
+        "b39-l7"
       ]
     },
     {

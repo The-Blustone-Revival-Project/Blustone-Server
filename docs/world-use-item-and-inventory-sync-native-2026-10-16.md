@@ -155,3 +155,32 @@ world-item-combined-sync-native-2026-10-16.md. Current RefreshInven supports
 all three selector modes with exact absolute per-instance updates. The old
 item_ref_list refusals describe the initial checkpoint only. UseItem and
 friendly-battle success paths remain unsupported; their refusals remain.
+
+### Exact inventory selector admission
+
+Card refresh now reads only dense array elements with ordinary own
+data fields, consistent with item refresh. Getter-backed elements
+and custom iterators refuse without invocation. Card selectors and
+stored item identities reject strings longer than the 20 decimal
+digits a uint64 can contain before converting them. Native numeric
+JSON selectors still accept UINT64_MAX exactly, and covered owned
+item IDs retain their exact numeric wire representation.
+
+TypeScript build, both inventory sync parser and state suites, and
+Search atomic-state passed. This checkpoint used disposable data.
+
+### UseItem refusal and the native mutation gate
+
+The original ReqUseItemCB checks transport status and the response
+object's result at Gf6b316–Gf6b31e. It then decodes the body and stores
+its result_code at Gf6b3c4 for the callback, but does not compare that
+body code again before checking ret_data and entering the mutation
+path at Gf6b3da–Gf6b402. A refusal body must therefore carry no
+inventory, card or progression operations even if its result_code
+already signals failure.
+
+The compiled signed HTTP regression checks that unsupported coupon
+requests return none of those mutation fields and preserve the saved
+bytes. The existing successful owned-ticket settlement and absolute
+inventory refresh passed. This does not establish ordinary consumable
+effects or an original coupon issuance policy.

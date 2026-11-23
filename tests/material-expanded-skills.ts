@@ -62,6 +62,12 @@ for(const ref of after.refs) {
   }
 }
 assert.deepEqual({...after,refs:before.refs,provenance:before.provenance},before,'No ownership, births, acquisition, item or inventory changes');
+const genovia=after.refs.find((ref:any)=>ref.base.id==='056');
+assert.equal(donors.get('056')?.sourceIndex,135);
+assert.equal(genovia.skill[0].effect[0].base_number,-1500);
+assert.deepEqual(genovia.skill[3].effect.map((effect:any)=>
+  [effect.effect_type,effect.target_stat,effect.base_number]),[[1,1,-1500]],
+  'Owned Genovia retains her selected follow-up without the CB1602 block-damage modifier');
 assert.equal(after.provenance.length,14);assert.deepEqual(after.provenance.slice(0,8),before.provenance);
 assert.ok(!after.provenance.some((p:any)=>p.refId==='020'),'Sienna cost mismatch is excluded');
 for(const [id,type,count] of [['052',5,2],['056',5,2]] as const)

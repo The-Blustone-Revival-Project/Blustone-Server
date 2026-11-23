@@ -1,3 +1,4 @@
+import { exactItemIdentity, wireItemInstance } from "./inventory-item-sync.js";
 import type { LocalCardInstance, LocalItemInstance } from "./game.js";
 
 /** GetExtra.card_sell_profit rows consumed by CSRRefData.SetExtra Gdda744..
@@ -59,14 +60,17 @@ export function planHunterSale(cards: readonly LocalCardInstance[], payload: Rec
   }
   if (!Number.isSafeInteger(gold) || gold > 0xffff_ffff) return { error: "Hunter sale wallet overflow" };
   const items = context.items.map((item) => ({ ...item }));
-  if (new Set(items.map((item) => item.inst_id)).size !== items.length || items.some((item) =>
-    !Number.isSafeInteger(item.inst_id) || item.inst_id < 1 || typeof item.ref_id !== "string" ||
+  let itemIds: string[];
+  try { itemIds = items.map(item => exactItemIdentity(item.inst_id)); }
+  catch { return { error: "Invalid owned sale reward inventory" }; }
+  if (new Set(itemIds).size !== items.length || items.some((item) =>
+    typeof item.ref_id !== "string" ||
     !Number.isSafeInteger(item.qty) || item.qty < 0 || item.qty > 0xffff_ffff))
     return { error: "Invalid owned sale reward inventory" };
   let nextItemId = context.nextItemId;
-  if (!Number.isSafeInteger(nextItemId) || nextItemId < 1 || items.some((item) => item.inst_id >= nextItemId))
+  if (!Number.isSafeInteger(nextItemId) || nextItemId < 1 || itemIds.map(Number).some(id => Number.isSafeInteger(id) && id >= nextItemId))
     return { error: "Invalid next sale reward item identity" };
-  const added: Array<{ inst_id: number; ref_id: string; added: number }> = [];
+  const added: Array<{ inst_id: unknown; ref_id: string; added: number }> = [];
   for (const [refId, quantity] of rewards) {
     if (!Number.isSafeInteger(quantity) || quantity > 0xffff_ffff) return { error: "Hunter sale item delta overflow" };
     if (quantity === 0) continue;
@@ -78,7 +82,8 @@ export function planHunterSale(cards: readonly LocalCardInstance[], payload: Rec
     if (!Number.isSafeInteger(item.qty + quantity) || item.qty + quantity > 0xffff_ffff)
       return { error: "Hunter sale item quantity overflow" };
     item.qty += quantity;
-    added.push({ inst_id: item.inst_id, ref_id: refId, added: quantity });
+    try { added.push({ inst_id: wireItemInstance(item).inst_id, ref_id: refId, added: quantity }); }
+    catch { return { error: "Invalid sale reward item wire identity" }; }
   }
   return { removedIds: ids, gold, items, nextItemId,
     // ParseSellCard removes its captured REQUEST vector after crediting rewards.

@@ -2,8 +2,9 @@
 
 `BLUSTONE_QUICK_ADVANCEMENT_MODE=local-owned-tickets` enables a narrow
 `/world/UseItem` implementation for already owned SU1/SU2 tickets. It requires
-`BLUSTONE_HUNTER_MIN_RANK_PROFILE=catalogue-birth-rank-projection`; otherwise
-startup refuses before serving or saving. Default behavior remains guarded2001.
+either `catalogue-birth-rank-projection` or
+`expanded-material-catalogue-birth-rank-projection` for
+`BLUSTONE_HUNTER_MIN_RANK_PROFILE`. Other profiles refuse at startup. Default behavior remains guarded2001.
 No tickets, currency, purchase rights or IAP receipts are created or validated.
 The retained live profile is unchanged and Android validation remains pending.
 
@@ -102,3 +103,27 @@ full native purchase/recovery UI remain incomplete. No live/private save,
 physical device, client rebuild, original binary, Docker, Collector or inference
 endpoint changed. Future ticket producers must supply actual owned stock through
 a separately reconstructed issuance path rather than granting it at startup.
+
+### Expanded catalogue compatibility
+
+The opt-in owned-ticket mode now accepts the expanded material
+catalogue used by the 280-pack Episode lab and the prepared 282-pack
+art profile. A target's source-backed catalogue grade and first
+published stat rank must both match its current rank. This keeps a
+previously promoted or unsupported Hunter from appearing eligible
+under a shifted reference.
+
+The compiled later-Episode profile check promoted an authored owned
+Windblade from rank four to five using one SU2 in a separate in-memory
+guest. The existing authored save bytes matched. The original
+owned-ticket state and encrypted HTTP regressions passed, including
+legacy startup refusal. Android qualification and ticket issuance
+remain open.
+
+The signed HTTP regression also exercises the expanded catalogue in
+a separate compiled server process. An authored SU2 with UINT64_MAX
+instance ID promoted Windblade from rank four to five. The receipt
+carried the exact numeric ID. After restarting the process, combined
+RefreshInven returned the promoted Hunter and zero ticket stock.
+Resending UseItem refused with identical saved bytes and an unchanged
+peer game. TypeScript build and the compiled HTTP suite passed.

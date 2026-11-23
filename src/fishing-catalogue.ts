@@ -51,9 +51,9 @@ export function configuredFishingCatalogue(raw:unknown,itemIds:ReadonlySet<strin
   // explicit catalogue is allowed for read-only publication, never settlement.
   return Object.freeze({pools:Object.freeze(pools),prices:Object.freeze(prices)});
 }
-/** Native RequestPrice posts one scalar fish_id; response remains an ARRAY
- * even for that one identity. A miss is unavailable, not a fabricated zero. */
+/** Both native Village initializers pass an empty fish_id to preload prices. */
 export function fishingPriceRows(catalogue:FishingCatalogue,fishId:unknown):FishingPriceRow[] {
+  if(fishId==="") return catalogue.prices.map(row=>({...row}));
   const id=identity(fishId);
   return catalogue.prices.filter(row=>row.fish_id===id).map(row=>({...row}));
 }

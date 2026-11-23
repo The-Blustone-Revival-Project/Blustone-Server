@@ -3,14 +3,15 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ServerState } from "./legacy-state-fixture.js";
-import { arenaReference, arenaStageReference, ARENA_STAGE_ID, ARENA_BP_COST, ARENA_RIVAL_PVID } from "../src/arena.js";
+import { arenaReference, planArchivedWeeklyArenaReward, arenaStageReference, ARENA_STAGE_ID, ARENA_BP_COST, ARENA_RIVAL_PVID } from "../src/arena.js";
 import { starterAreas, starterStages } from "../src/bootstrap.js";
 import { gameResponse } from "../src/game-routes.js";
 
 const directory = mkdtempSync(path.join(tmpdir(), "blustone-arena-"));
 const filename = path.join(directory, "state.json"), realNow = Date.now;
 try {
-  Date.now = () => Date.parse("2026-10-04T12:00:00Z");
+  let now = Date.parse("2026-10-04T12:00:00.999Z");
+  Date.now = () => now;
   let state = new ServerState("http://localhost", filename);
   const auth = state.registerGuest({ device_id: "arena-test" }, {}).ret_data as { otp: string };
   let game = state.gameFor(state.accountFor(auth, {}));
@@ -77,6 +78,51 @@ try {
   assert.equal(Object.keys(rival.deck).length, 5);
   assert.equal(JSON.stringify([game.starter_cards, game.recruited_cards]), inventoryBefore, "rival is not an owned grant");
   assert.equal(arenaReference().league.length, 6);
+  const closing = { ranking: 102, season_no: 4, league_level: 6, rating_point: 1205 };
+  const balances = { honor: 25, free_iap: 80 };
+  const planned = planArchivedWeeklyArenaReward(closing, balances);
+  assert.deepEqual(planned.user.reward, {
+    ...closing,
+    exp: { prev: 0, cur: 0 }, gold: { prev: 0, cur: 0 },
+    honor: { prev: 25, cur: 1625 }, free_iap: { prev: 80, cur: 455 },
+  });
+  assert.deepEqual(balances, { honor: 25, free_iap: 80 });
+  assert.throws(() => planArchivedWeeklyArenaReward({ ...closing, league_level: 7 }, balances), /metadata/);
+  for (const rank of [10, 181, 102.5])
+    assert.throws(() => planArchivedWeeklyArenaReward({ ...closing, ranking: rank }, balances), /bracket/);
+  assert.throws(() => planArchivedWeeklyArenaReward(closing, { ...balances, honor: 0xffff_ffff }), /capacity/);
+  assert.throws(() => planArchivedWeeklyArenaReward(closing, { ...balances, free_iap: 0xffff_ffff }), /capacity/);
+  assert.equal(planArchivedWeeklyArenaReward(closing, { honor: 0xffff_ffff - 1600, free_iap: 0xffff_ffff - 375 })
+    .user.reward.free_iap.cur, 0xffff_ffff);
+  const previewFlag = process.env.BLUSTONE_LAB_ARENA_WEEKLY_PREVIEW;
+  const battleReference = (referenceState: ServerState) => gameResponse(referenceState, "/reference/GetBattle", {})?.ret_data as ReturnType<typeof arenaReference>;
+  const savedBeforePreview = readFileSync(filename, "utf8");
+  try {
+    delete process.env.BLUSTONE_LAB_ARENA_WEEKLY_PREVIEW;
+    assert.deepEqual(battleReference(new ServerState("http://localhost")).weekly_reward, [
+      { min_ranking: 1, max_ranking: 999999, user_exp: 0, gold: 0, honor: 0, free_iap: 0, item_list: [] },
+    ]);
+    process.env.BLUSTONE_LAB_ARENA_WEEKLY_PREVIEW = "1";
+    const previewState = new ServerState("http://localhost");
+    const items = (gameResponse(previewState, "/reference/GetItem", {})?.ret_data as {
+      item: { id: string; thumbnail_id: string }[];
+    }).item;
+    assert.deepEqual(items.filter(row => row.id === "FMD1").map(row => row.thumbnail_id), ["IT_FMD"]);
+    delete process.env.BLUSTONE_LAB_ARENA_WEEKLY_PREVIEW;
+    const rows = battleReference(previewState).weekly_reward;
+    assert.deepEqual(rows.map(({ min_ranking, max_ranking, honor, free_iap }) =>
+      [min_ranking, max_ranking, honor, free_iap]), [
+      [11, 20, 2100, 500], [21, 30, 2000, 475],
+      [31, 50, 1900, 450], [51, 70, 1800, 425], [71, 100, 1700, 400],
+      [101, 130, 1600, 375], [131, 180, 1500, 350],
+    ]);
+    assert.ok(rows.every(row => row.item_list.length === 0));
+    assert.equal((action("Enter").ret_data as { user: { is_weekly_reward: number } }).user.is_weekly_reward, 0);
+    assert.equal(readFileSync(filename, "utf8"), savedBeforePreview);
+  } finally {
+    if (previewFlag === undefined) delete process.env.BLUSTONE_LAB_ARENA_WEEKLY_PREVIEW;
+    else process.env.BLUSTONE_LAB_ARENA_WEEKLY_PREVIEW = previewFlag;
+  }
   assert.equal(state.setDeck({ ...auth, deck_info: [{ type: 4, list: [2, 0, 0, 0, 0] }] }, {}).result_code, 1);
   const start = { target_pvid: ARENA_RIVAL_PVID, bid: "0", is_revenge: "0", is_friendship: "0" };
   for (const invalid of [{ target_pvid: 999 }, { bid: 1 }, { is_friendship: 1 }, { is_revenge: 1 }, { bid: true }]) {
@@ -88,7 +134,9 @@ try {
   const first = action("BattleStart", start).ret_data as any;
   assert.equal(first.user.ap, ap);
   assert.equal(first.user.bp, bp - 1);
-  assert.equal(typeof first.user.bp_charge_time, "number");
+  assert.equal(game.bp_updated_at, now, "the first spend from cap starts a new BP interval");
+  const firstDeadline = Date.parse("2026-10-04T12:30:01Z") / 1000;
+  assert.equal(first.user.bp_charge_time, firstDeadline);
   assert.equal(first.user.bp.cur, undefined, "native Start consumes scalar resources");
   assert.equal(first.arena.combat_info.battle.pvid, ARENA_RIVAL_PVID);
   assert.deepEqual(game.arena.active?.deck_inst_ids, [2]);
@@ -135,7 +183,11 @@ try {
   assert.equal(lobby.battle.win, 1); assert.equal(lobby.battle.rating_point, game.arena.rating_point);
   const profile = state.partyProfileSnapshot(state.accountFor(auth, {}).pvid);
   assert.equal(profile.rating_point, game.arena.rating_point);
-  assert.equal(action("BattleStart", start).result_code, 1);
+  now += 123_000;
+  const belowCap = action("BattleStart", start);
+  assert.equal(belowCap.result_code, 1);
+  assert.equal((belowCap.ret_data as any).user.bp_charge_time, firstDeadline,
+    "spending below cap preserves the partially elapsed interval");
   const loss = action("BattleComplete", { ...complete, play_info: { ...metrics, is_win: 0, enemy_total_hp: 200 } }).ret_data as any;
   assert.deepEqual(loss.user.battle.lose, { prev: 0, cur: 1 });
   assert.deepEqual(loss.user.honor, { prev: honor + 10, cur: honor + 10 });

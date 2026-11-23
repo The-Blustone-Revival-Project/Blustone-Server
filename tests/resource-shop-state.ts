@@ -41,7 +41,7 @@ try {
     {price_type:4,item_inst_id:4294967331},{price_type:4,item_inst_id:"09007199254740993"},{price:1},{added:999},{target_ref_id:"unknown"}])failure(extra);
   const bpBefore=game.bp,apClock=game.ap_updated_at,bpClock=game.bp_updated_at;
   const gold=run({price_type:2});assert.equal(gold.result_code,1);assert.equal(game.ap,140);assert.equal(game.gold,20000);
-  assert.equal(gold.ret_data.user.ap.ap_charge_time,Math.floor(now/1000)+300);assert.equal(gold.ret_data.user.bp,undefined);
+  assert.equal(gold.ret_data.user.ap.ap_charge_time,Math.ceil(now/1000)+300);assert.equal(gold.ret_data.user.bp,undefined);
   assert.deepEqual(gold.ret_data.user.gold,{prev:25000,cur:20000});
   const money=[game.gold,game.gacha_free_qty,game.gacha_iap_qty];
   const coupon=run({price_type:4,item_inst_id:"9007199254740993"});assert.equal(coupon.result_code,1);

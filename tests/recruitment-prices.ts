@@ -33,9 +33,19 @@ for (const item_inst_id of [1, "1", -1, "invalid", "", "   ", false, [], [0], {}
   assert.equal(result.error_code, "GACHA_COUPON_UNRECONSTRUCTED");
   assert.equal(snapshot(), before, "unsupported coupon cannot debit Manda, consume items or grant hunters");
 }
-for (const item_inst_id of [0, "0"]) {
+for (const gacha_type of [3, "3", 4, "4", 7, "7", 8, "8"]) {
+  for (const ticket of [{}, { item_inst_id: 0 }, { item_inst_id: "0" }]) {
+    const before = JSON.stringify(game);
+    const result = state.gachaPremium({ ...auth, cnt: 1, gacha_type, ...ticket }, {}).ret_data as any;
+    assert.equal(result.error_code, "GACHA_COUPON_UNRECONSTRUCTED");
+    assert.equal(result.cnt, 0);
+    assert.equal(result.cost, 0);
+    assert.equal(JSON.stringify(game), before, "Coupon-only recruitment cannot fall through to a paid pull");
+  }
+}
+for (const [gacha_type, item_inst_id] of [[1, 0], ["1", "0"]] as const) {
   game.gacha_free_qty = 100;
-  const result = state.gachaPremium({ ...auth, cnt: 1, item_inst_id }, {}).ret_data as any;
+  const result = state.gachaPremium({ ...auth, cnt: 1, gacha_type, item_inst_id }, {}).ret_data as any;
   assert.equal(result.cnt, 1, "documented zero ticket forms retain paid recruitment");
   assert.equal(game.gacha_free_qty, 70);
 }

@@ -42,5 +42,14 @@ try {
   assert.equal(refs.find((card) => card.base.id === "002").base.attr, 3);
   const legacy = normalizeLocalGameState({ starter_cards: game.starter_cards.filter((card) => card.inst_id === 1), recruited_cards: [] });
   assert.deepEqual(legacy.decks[0].list, [1, 0, 0, 0, 0], "migration cannot recreate a previously consumed frontliner");
+  const sparse = [{ type: 1, list: [2, 0, 0, 0, 1] }];
+  assert.equal(restored.setDeck({ ...auth, deck_info: sparse }, {}).result_code, 1);
+  const sparseBattle = restored.startMission({ ...auth, stage_id: "n_01_02" }, {}).ret_data as any;
+  assert.deepEqual(sparseBattle.battle.deck_inst_ids, [2], "the fallback reads ordinary slots one through four before filtering zeros");
+  const cold = new ServerState("http://localhost", filename);
+  assert.deepEqual(cold.gameFor(cold.accountFor(auth, {})).decks, sparse);
+  assert.equal((cold.lobbyEnter(auth, {}).ret_data as any).deck[0].inst_id_5, 1);
+  const explicitBattle = cold.startMission({ ...auth, stage_id: "n_01_03", deck_inst_id_4: 1 }, {}).ret_data as any;
+  assert.deepEqual(explicitBattle.battle.deck_inst_ids, [1], "the explicit native roster takes precedence over the fallback");
   console.log("Deck persistence: native shapes, four/five slots, profiles, protection and atomic refusal passed.");
 } finally { rmSync(directory, { recursive: true, force: true }); }

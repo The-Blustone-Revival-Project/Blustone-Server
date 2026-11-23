@@ -121,3 +121,153 @@ The overall revival goal remains active.
 
 All13 profile test programs passed after adding this candidate and the recursive
 graph regression. The three focused graph/preparer/compiled HTTP lanes pass.
+
+## Linux lab Story entry checkpoint (2026-11-19)
+
+The follow-up below identifies this screen as the dialogue archive.
+
+The 280-pack/stamp 1634696 lab loaded the release +15 client on the
+isolated Fishing Sale QA guest. Its development preset already marks E18
+and all five stories read/cleared, so it can only qualify replay. Village
+menu > Story opened the native title bar and background but remained
+without chapter tiles across two fresh captures. The same session sent
+encrypted /episode/GetLog and received HTTP 200. It never reached
+New Starting Line (E18_S05, entrypoint EP_2505A).
+
+The installed EPISODE.jet and R_EPISODE.jet were exact SHA-256 matches
+to the corresponding server runtime packs. A copy of the installed
+UI_XML_RO database contained the EN and KO E_T_EPISODE records. The EN
+record has a visible TV_EPI table, EPISODE_CELL template, EPISODE_DUMMY
+and the SCROLL_TH control targeting TV_EPI. This establishes the input
+bytes, while XML lookup and live table population remain unverified.
+
+In the installed ELF, CSRSceneMEpisodeList::OnInit loads
+EPISODE/E_T_EPISODE and obtains the current episode ID from CSRUserDB.
+On an empty cached ID it calls CSRMEpisode::GetFirst(0), which returns
+the normal graph's first ID pointer from manager +0x94. The scene calls
+SetData then InitView. InitView looks up TV_EPI at 0xe42cc2 and stores
+its pointer at scene +0x6b0. GetContentItemCount uses the vector at
+scene +0x68c/+0x690. These give separate runtime checks for a missing
+table object, a zero-length episode data vector and a populated vector
+that fails to render. The local libnative_core UserDbEpisodeProgress
+model supports the persisted-ID read/write seam; it is not a full
+implementation of the Episode List scene.
+
+A level-1 Fresh campaign guest accepted initial resource setup from
+the local replica (including R_EPISODE range 206) and reached native
+Village. Its opening Airport tutorial held the menu tap. A control
+attempt on the five-stage Supply QA guest rolled back with the lab
+identity mismatch error before Story navigation. Thus the comparison
+does not establish whether the blank list depends on the authored
+all-cleared progression. No chapter was entered or reward tested.
+Captures: episode18-story-map.png, episode18-story-list.png and
+episode18-fresh-village.png in Instrumented local/android-lab.
+
+### Airport route and native E18 replay
+
+The blank Story scene's live vtable was 0x2180fd8, identifying
+CSRTableDlgCollection, the dialogue archive. The Episode manager held
+normal root S01 and event root EV05. The documented Airport > “I heard
+I have missions?” route opened Season 1. Metron Hunter. The scene
+vtable was 0x2170578 (CSRSceneMEpisodeList), the TV_EPI pointer was a
+live CMTableView2, and the 28-byte chapter-row vector contained 19
+entries. Visible rows included Epilogue, Eternal Flame and Mingled
+Anger. The runtime checks read only the named app's scene, catalog
+and table fields and invoked no native functions.
+
+The first Epilogue selection automatically claimed its outstanding
+chapter reward on the pre-cleared Fishing Sale QA guest. The replica
+recorded E18 once and credited 100,000 gold (1,000,180 to 1,100,180).
+The native Story All Clear popup showed a blank reward icon and
+99,994, which did not match the gold award. This is a presentation
+defect to trace separately. The claim used development clear flags
+and was not earned campaign progression.
+
+Reopening Epilogue displayed all five story titles and the Midgard
+map. New Starting Line opened native English dialogue with a
+rendered portrait and Airport background. After advancing one line,
+Skip showed a cut-in transition and returned to the five-story list.
+This verifies story entry and skip-return, not full dialogue/voice
+playback. Read and clear IDs matched their prior digest, with E18 as
+the only reward marker. The guest returned to Village. The recovered
+source save and the replica's three recovered account/game records
+matched their original digests.
+
+Captures: episode-route-chapters.png, episode18-replay-list-ready.png,
+episode18-five-stories.png, episode18-new-starting-line-loaded.png,
+episode18-replay-outcome.png.
+
+### E18 Story 05 replay through its ending
+
+Release +15 and the 280-pack lab profile replayed New Starting Line
+(E18_S05) on Fishing Sale QA. The original EP_2505A graph in DIAL-EN
+has a linear route. The lab advanced the dialogue normally without
+Skip, from the opening Airport scene through the underground
+flashback, the Airport return and Genovia portrait, and both
+CUTIN_E1801 and CUTIN_E1802. The final Mighty line advanced through
+the terminal fade and returned to the Epilogue list. Home then
+returned to Village. Captures include e18-full-underground.png,
+e18-full-genovia.png, e18-full-cutin1801.png, e18-full-cutin1802.png,
+e18-full-terminal-dialogue.png and e18-full-outcome.png.
+
+The replica answered native Episode reads with HTTP 200. Its read,
+clear and reward markers remained unchanged, with no active campaign
+stage or new Episode reward. The recovered source save and recovered
+account/game digests matched the original. This verifies the native
+visual path and normal ending of one previously cleared story on
+preset progress. The lab did not capture audio or qualify an earned
+first clear.
+
+### E17 Story 03 combat replay
+
+On the release +15 client with 280 packs, Airport > missions >
+Season finale. Eternal Flame > Original Sin (E17_S03) opened its
+English intro. Skip advanced to the original CB1701 preparation
+screen. It showed the fixed ally and the 150,000-power opponent;
+the four optional ally slots were left empty. Begin Battle rendered
+the two fighters and the original environment. The selected resource
+graph binds the opponent's C510 body and the ST901 environment.
+
+The run resolved quickly without manual battle taps. The client
+entered the original EP_2403B outcome and rendered Vincent and the
+hostages. All three CB1701 outcome fields point to EP_2403B, so this
+dialogue does not identify the combat result. The run establishes
+native combat entry, resource rendering, and outcome routing;
+it does not establish a win, skill activation or damage fidelity.
+The outcome dialogue advanced through its ending and returned to
+the E17 story list. Home returned to Village.
+
+Entering E17 issued a Reward request, but no E17 reward marker or
+wallet/inventory credit appeared. E02/E18 reward markers, the read
+and clear digest, and the recovered account/game digests remained
+unchanged. The source save matched its original SHA-256. Captures:
+e17-cb1701-entry.png, e17-cb1701-native.png,
+e17-cb1701-post-vincent.png, e17-cb1701-return.png.
+
+### E17 Story 07 chained combat replay
+
+Release +15 and the 280-pack profile opened Whirlpool (E17_S07) on
+the same isolated preset guest. The original DIAL-EN graph links
+EP_2407A to CB1703, EP_2407B to CB1704 and EP_2407C to CB1705.
+The latter two combats only appear through those outcome scripts.
+The client reached three distinct preparation screens and entered
+each fight via Begin Battle. The lava arena (ST007) and both fixed
+fighters rendered. The CB1703 capture showed damage numbers and the
+live timer, and CB1704 showed a battle effect with status text.
+
+Skip was used in the opening and intermediate dialogue to reach
+each combat. Each battle's outcome keys converge on its designated
+dialogue, so these transitions identify the graph path rather than
+a win or loss. A short tap burst in the first fight overlapped the
+transition, so no specific combat effect is attributed to those taps.
+After the third fight, EP_2407D rendered. Normal dialogue advance
+reached the ending and returned to the E17 list, then Home returned
+to Village.
+
+Wallet, inventory, peers and reward markers matched the pre-run
+snapshot; the recovered source save checksum matched. This verifies
+entry, rendering and routing across the three chained battles on
+preset progress. It does not establish skill formulas, authored
+victory or earned first-clear settlement. Captures:
+e17-chain-first-outcome.png (CB1703 HUD), e17-chain-cb1704-outcome.png
+(CB1704 HUD), e17-chain-cb1705-live.png and e17-chain-return.png.

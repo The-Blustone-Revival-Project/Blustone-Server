@@ -4,7 +4,7 @@ import {repositoryPath} from "./paths.js";
 
 export const TRACE_THRESHOLD_EVIDENCE={
   path:"resources/reference/hunter-trace-image-thresholds-2017-2018.json",
-  sha256:"5c1b38f5dcddc4997f2f002a910ba70004efb472e736a620b25591c0e6afe402",
+  sha256:"fc210ee9547faddc0620aab16fda238309cd7bf8ff5e159f5b1b8ee903cdbd41",
 } as const;
 interface ThresholdEvidence {
   label:string;release:string;scope:string;

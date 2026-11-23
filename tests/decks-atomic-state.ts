@@ -53,6 +53,22 @@ try {
     [{type:1,list:[first]},{type:1,list:[second]}]]) {
     assert.notEqual(set(rows).result_code,1);unchanged(after);
   }
+  const sparseSlots = new Array<number>(3);
+  sparseSlots[1] = second;
+  const sparseReply = gameResponse(state, "/world/SetDeck", {
+    ...actor, deck_info: [{ type: 1, list: [second, first] }, { type: 5, list: sparseSlots }],
+  }) as any;
+  assert.equal(sparseReply.result_code, 2001, "a missing slot cannot silently become an empty position");
+  unchanged(after);
+  game.recruited_cards.push({ ...game.starter_cards[0] });
+  try {
+    const ambiguousSnapshot = snapshot();
+    assert.equal(set([{ type: 1, list: [second] }, { type: 5, list: [first] }]).result_code, 2001);
+    unchanged(ambiguousSnapshot);
+  } finally {
+    game.recruited_cards.pop();
+  }
+  unchanged(after);
   // The existing identical parties are a normalized no-op even if the request
   // orders types differently or omits trailing zero slots. A real .tmp blocker
   // proves this path does not try to save or lazily regenerate AP/BP clocks.

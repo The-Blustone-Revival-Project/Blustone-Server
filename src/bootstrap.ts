@@ -385,7 +385,12 @@ export const starterBookReference = [0, 1, 2, 3, 4].flatMap((card_role) =>
  * provisional progression thresholds. Empty VIP benefits mean no paid bonus. */
 export const starterLevels = {
   user: teamLevelReference(),
-  vip: [{ min_exp: 0, title: "Local", benefit: [] }, { min_exp: 1000, title: "Local", benefit: [] }],
+  vip: [0, 1000].map((min_exp) => ({
+    min_exp, title: "Local",
+    benefit: process.env.BLUSTONE_LAB_DISPATCH_SLIDER === "1"
+      ? [{ benefit_id: "UNLOCK_ENTRUST_RELAY", title: "Local Dispatch", desc: "", type: 0, param: "2" }]
+      : [],
+  })),
   vip_group: [],
   card: ordinaryHunterLevels,
   skill: skillLevelRows, card_awk: [],
@@ -548,6 +553,9 @@ export const FIXTURE_CHEST_COUNT = 3;
  * "★2 / ★3 / ★4 Transcendence Ticket". They are the project's only *recovered*
  * item-shaped ids: all 113 other rows are hunters, and catalogue §2.1/§7.4
  * records that these three are "item string, not a hunter".
+ * This describes the localization rows only. Native SetCard recognizes
+ * 912..914 as source-mask candidates. No original GetItem definition or
+ * chest payout assigning these IDs has been recovered.
  *
  * [RECOVERED] art availability: `C914.jet` and `C913.jet` exist in the
  * recovered PAD pack; `C912.jet` does **not**. So the LAST chest's thumbnail has
@@ -1096,7 +1104,7 @@ function stageRecord(stageId: string, serial: number) {
     enemy_atk_per: 100,
     enemy_hp_per: 100,
     power: 1,
-    title: "First Expedition",
+    title: process.env.BLUSTONE_LABEL_FIXTURE_STAGES === "1" ? `Local stage ${stageId}` : "First Expedition",
     desc: "Local compatibility test encounter",
     // [RECOVERED] this field is the ENVIRONMENT SELECTOR on the battle-scene
     // path, not an art name: `CSRGameBase::InitBackground` (0x9cbe8c) reads

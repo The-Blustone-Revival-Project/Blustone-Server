@@ -77,4 +77,14 @@ reject([...before,{inst_id:Number.MAX_SAFE_INTEGER+1,ref_id:"other",qty:1,lock:0
 reject(before.map(item=>item.inst_id===12?{...item,qty:0x1_0000_0000}:item));
 reject(before.map(item=>item.inst_id===90?{...item,lock:2}:item));
 reject([{inst_id:1,ref_id:"capsule",qty:0xffff_ffff,lock:0},{inst_id:2,ref_id:"capsule",qty:1,lock:0}],[one]);
+const wide = [
+  { inst_id: "9007199254741001", ref_id: "capsule", qty: 4, lock: 0 },
+  { inst_id: "9007199254740999", ref_id: "capsule", qty: 3, lock: 0 },
+] as unknown as LocalItemInstance[];
+const widePrice = { ...one, source_1_qty: 5 };
+const widePlan = planSkillMaterials(wide, [widePrice], allowed);
+assert.equal(JSON.stringify(widePlan.single), '[{"inst_id":9007199254740999,"qty":3},{"inst_id":9007199254741001,"qty":2}]');
+assert.equal(JSON.stringify(widePlan.multi), '[{"inst_id":9007199254740999,"remain":0},{"inst_id":9007199254741001,"remain":2}]');
+assert.deepEqual(widePlan.items.map(row => row.inst_id), wide.map(row => row.inst_id));
+reject([...before, { inst_id: "12", ref_id: "other", qty: 1, lock: 0 } as unknown as LocalItemInstance]);
 console.log("Skill material planning: strict sparse recipes, allowed registry, uint32 bounds, deterministic locked-stack preservation, native delta/absolute projections and immutable all-or-nothing failures passed.");

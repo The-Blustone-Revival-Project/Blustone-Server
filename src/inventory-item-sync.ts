@@ -22,11 +22,20 @@ export function itemSyncRefs(raw:unknown):string[] {
   }
   return [...new Set(dense(raw,LOCAL_ITEM_SYNC_MAX).map(text))];
 }
-function identity(raw:unknown):string {
+export function exactItemIdentity(raw:unknown):string {
   const id=typeof raw==="number"&&Number.isSafeInteger(raw)&&raw>0?String(raw):typeof raw==="string"?raw:"";
-  if(!/^[1-9]\d*$/.test(id)||BigInt(id)>0xffff_ffff_ffff_ffffn)
+  if(id.length>20||!/^[1-9]\d*$/.test(id)||BigInt(id)>0xffff_ffff_ffff_ffffn)
     throw new TypeError("Item sync owned identity requires exact positive uint64");
   return id;
+}
+/** Ordinary native item readers consume numeric uint64 tokens. Keep the
+ * stored ID representation and all other instance fields intact. */
+export function wireItemInstance(source:ItemSyncOwned):Record<string,unknown> {
+  const id=exactItemIdentity(source.inst_id);
+  if(BigInt(id)<=BigInt(Number.MAX_SAFE_INTEGER))return {...source,inst_id:Number(id)};
+  const codec=JSON as typeof JSON&{rawJSON?:(text:string)=>unknown};
+  if(!codec.rawJSON)throw new TypeError("Exact item sync numeric uint64 emission requires JSON.rawJSON support");
+  return {...source,inst_id:codec.rawJSON(id)};
 }
 function uint(raw:unknown):number {
   if(typeof raw!=="number"||!Number.isInteger(raw)||raw<0||raw>0xffff_ffff)
@@ -45,7 +54,7 @@ export function syncOwnedItems(raw:unknown,owned:readonly ItemSyncOwned[],knownR
       Reflect.ownKeys(row).some(key=>typeof key!=="string"||!Object.getOwnPropertyDescriptor(row,key)?.enumerable||
         !Object.hasOwn(Object.getOwnPropertyDescriptor(row,key)!,"value")))
       throw new TypeError("Item sync owned rows require plain own data fields");
-    const id=identity(row.inst_id),ref=text(row.ref_id);
+    const id=exactItemIdentity(row.inst_id),ref=text(row.ref_id);
     if(seen.has(id))throw new TypeError("Item sync owned identity is duplicated");seen.add(id);
     uint(row.qty);
     for(const field of ["buy_cnt_gold","buy_cnt_manda"] as const)if(Object.hasOwn(row,field))uint(row[field]);
@@ -54,14 +63,7 @@ export function syncOwnedItems(raw:unknown,owned:readonly ItemSyncOwned[],knownR
   const item:Record<string,unknown>[]=[];
   for(const ref of requested)for(const source of rows.get(ref)??[]) {
     if(!knownRefs.has(ref))throw new TypeError("Item sync returned reference is not published");
-    const row=structuredClone(source) as unknown as Record<string,unknown>,id=identity(source.inst_id);
-    if(BigInt(id)<=BigInt(Number.MAX_SAFE_INTEGER))row.inst_id=Number(id);
-    else {
-      const codec=JSON as typeof JSON&{rawJSON?:(text:string)=>unknown};
-      if(!codec.rawJSON)throw new TypeError("Exact item sync numeric uint64 emission requires JSON.rawJSON support");
-      row.inst_id=codec.rawJSON(id);
-    }
-    item.push(row);
+    item.push(wireItemInstance(structuredClone(source)));
   }
   return {item};
 }

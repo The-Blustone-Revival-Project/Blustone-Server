@@ -12,8 +12,9 @@ try {
   const auth=seed.registerGuest({device_id:"fishing-sale-owner"},{}).ret_data as any,peer=seed.registerGuest({device_id:"fishing-sale-peer"},{}).ret_data as any;
   const saved=JSON.parse(readFileSync(file,"utf8")),source=saved.gameStates[0][1];
   source.owned_fish=[{fish_id:"AUTHORED_FISH",b_cnt:5,s_cnt:2,g_cnt:1}];
+  const importedGoldFish = "9007199254740993";
   source.items=[{inst_id:4294967301,ref_id:"AUTHORED_FISH",qty:2,lock:0},{inst_id:4294967302,ref_id:"AUTHORED_FISH",qty:3,lock:0},
-    {inst_id:4294967303,ref_id:"AUTHORED_FISH",qty:2,lock:0},{inst_id:4294967304,ref_id:"AUTHORED_FISH",qty:1,lock:0},
+    {inst_id:4294967303,ref_id:"AUTHORED_FISH",qty:2,lock:0},{inst_id:importedGoldFish,ref_id:"AUTHORED_FISH",qty:1,lock:0},
     {inst_id:8,ref_id:"unrelated",qty:89,lock:1}];source.next_item_inst_id=4294967305;
   writeFileSync(file,JSON.stringify(saved));
   const item={id:"AUTHORED_FISH",name:"",desc:"",thumbnail_id:"",effect:"",rank:1,use_type:17,sell_price:0,collect_qty:0};
@@ -51,6 +52,19 @@ try {
   const missingPrice=gameResponse(noPrices,"/fishing/SellFish",{...auth,fish_id:item.id,grade:1,qty:1}) as any;
   assert.equal(missingPrice.result_code,2001);assert.match(JSON.stringify(missingPrice),/price is unavailable/);
   assert.deepEqual(readFileSync(file),beforeMissingPrice,"Owned and bound inventory with absent price cannot settle");
+  const goldSale=gameResponse(restart,"/fishing/SellFish",{...auth,fish_id:item.id,grade:"3",qty:"1"}) as any;
+  assert.equal(goldSale.result_code,1);
+  assert.deepEqual(goldSale.ret_data.user.gold,{prev:10080,cur:10110});
+  assert.equal(JSON.stringify(goldSale.ret_data.item), `[{"inst_id":${importedGoldFish},"qty":1}]`);
+  assert.deepEqual(goldSale.ret_data.sell_result,{fish_id:item.id,b_cnt:1,s_cnt:0,g_cnt:0});
+  const goldSaleBytes=readFileSync(file);
+  const staleTile=gameResponse(restart,"/fishing/SellFish",{...auth,fish_id:item.id,grade:"3",qty:"1"}) as any;
+  assert.equal(staleTile.result_code,2001,"A duplicate tile cannot sell the remaining bronze as gold");
+  assert.deepEqual(readFileSync(file),goldSaleBytes);
+  const afterGoldSale=JSON.parse(goldSaleBytes.toString());
+  assert.equal(afterGoldSale.gameStates[0][1].items.find((row: any) => row.inst_id === importedGoldFish).qty, 0);
+  assert.equal(afterGoldSale.gameStates[0][1].items.find((row:any)=>row.inst_id===4294967302).qty,1);
+  assert.deepEqual(afterGoldSale.gameStates[1],saved.gameStates[1]);
   assert.throws(()=>new ServerState("http://localhost",file,{fishingSaleMode:"local-bound"}),/explicit/);
   for(const raw of [{[auth.pvid]:[{fish_id:item.id,grade:0,inst_id:1}]},{[auth.pvid]:[{fish_id:item.id,grade:1,inst_id:1},{fish_id:item.id,grade:2,inst_id:1}]},
     {[auth.pvid]:[{fish_id:"unknown",grade:1,inst_id:1}]},{[auth.pvid]:Array(1)}])assert.throws(()=>fishingSaleBindings(raw,new Set([item.id])));

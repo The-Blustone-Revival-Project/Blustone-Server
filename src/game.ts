@@ -122,6 +122,7 @@ export interface LocalGameState {
   /** Veteran EXP; original login-claim builder awards 20. No historical backfill. */
   vip_exp: number;
   honor: number;
+  fight_chip_market_serial?: number;
   gem: number;
   /** Explicit imported/seeded wire rows, never the legacy scalar gem counter. */
   owned_gems?: Record<string, unknown>[];
@@ -267,17 +268,19 @@ export function completeTutorialList(): LocalTutorialState[] {
   return list;
 }
 
+export const DEFAULT_RESOURCE_CAPS = { ap: 50, bp: 10 } as const;
+
 export function createLocalGameState(): LocalGameState {
   const frontliner = starterInventory.find((card) =>
     [1, 2].includes(starterReference.find((ref) => ref.base.id === card.ref_id)?.base.role ?? 0));
   const initialMembers = frontliner && frontliner.inst_id !== 1 ? [frontliner.inst_id, 1] : [1];
   return {
-    ap: 50,
-    bp: 10,
+    ap: DEFAULT_RESOURCE_CAPS.ap,
+    bp: DEFAULT_RESOURCE_CAPS.bp,
     ap_updated_at: Date.now(),
     bp_updated_at: Date.now(),
-    max_ap: 50,
-    max_bp: 10,
+    max_ap: DEFAULT_RESOURCE_CAPS.ap,
+    max_bp: DEFAULT_RESOURCE_CAPS.bp,
     gold: 10_000,
     exp: 0,
     vip_exp: 0,
@@ -370,6 +373,12 @@ export function normalizeLocalGameState(raw: unknown): LocalGameState {
       return value as number;
     })(),
     honor: Math.max(0, integer("honor", fallback.honor)),
+    ...(value.fight_chip_market_serial === undefined ? {} : {fight_chip_market_serial: (() => {
+      const serial = value.fight_chip_market_serial;
+      if (typeof serial !== "number" || !Number.isSafeInteger(serial) || serial < 0 || serial > 0xffffffff)
+        throw new Error("Malformed Fight Chip Market serial");
+      return serial;
+    })()}),
     gem: Math.max(0, integer("gem", fallback.gem)),
     ...(value.owned_gems===undefined?{}:{owned_gems:(()=>{
       if(!Array.isArray(value.owned_gems)) throw new Error("Malformed owned Gem inventory; refusing to erase it");
@@ -471,7 +480,8 @@ export function resourceChargeTime(game: LocalGameState, resource: "ap" | "bp"):
   // One-variable runtime control for the pre-recovery wire format.
   if (process.env.BLUSTONE_RESOURCE_CLOCK_MODE === "legacy-zero") return 0;
   const anchor = resource === "ap" ? game.ap_updated_at : game.bp_updated_at;
-  return Math.floor(anchor / 1000) + RESOURCE_REFRESH_SECONDS[resource];
+  // Round the wire deadline up so the client cannot recover before the server.
+  return Math.ceil(anchor / 1000) + RESOURCE_REFRESH_SECONDS[resource];
 }
 
 /** Settle elapsed resource recovery lazily on account access. Whole intervals
@@ -479,7 +489,9 @@ export function resourceChargeTime(game: LocalGameState, resource: "ap" | "bp"):
  * banked recovery and overflow balances are preserved. A backwards host clock
  * reanchors without granting or removing points. Returns whether persistence
  * is needed. No client timestamp semantics are inferred from these anchors. */
-export function regenerateResources(game: LocalGameState, now = Date.now()): boolean {
+export function regenerateResources(
+    game: Pick<LocalGameState, "ap" | "bp" | "max_ap" | "max_bp" | "ap_updated_at" | "bp_updated_at">,
+    now = Date.now(), refreshCappedAnchors = true): boolean {
   let changed = false;
   for (const resource of ["ap", "bp"] as const) {
     const anchor = resource === "ap" ? "ap_updated_at" : "bp_updated_at";
@@ -489,9 +501,7 @@ export function regenerateResources(game: LocalGameState, now = Date.now()): boo
       game[anchor] = now;
       changed = true;
     } else if (game[resource] >= maximum) {
-      // A fresh spend resets this anchor in startMission. Advancing it here
-      // also handles other future resource spenders without banking at cap.
-      game[anchor] = now;
+      if (refreshCappedAnchors) game[anchor] = now;
     } else {
       const interval = RESOURCE_REFRESH_SECONDS[resource] * 1000;
       const points = Math.floor((now - previous) / interval);

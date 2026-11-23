@@ -9,7 +9,10 @@ const DAY_MS = 86_400_000;
 export function fuelCycle(now: number) {
   if (!Number.isSafeInteger(now) || now < 0) throw new Error("Invalid Supply clock");
   const day = Math.floor(now / DAY_MS);
-  return { day, refreshUtc: (day + 1) * DAY_MS / 1000 };
+  const refreshUtc = (day + 1) * DAY_MS / 1000;
+  // CSRSyncSupply::Refresh compares the deadline with server time as signed words.
+  if (refreshUtc > 0x7fffffff) throw new Error("Supply clock exceeds native deadline capacity");
+  return { day, refreshUtc };
 }
 
 /** 0=unavailable,1=claimable,2=received in native fuel UI. Future persisted

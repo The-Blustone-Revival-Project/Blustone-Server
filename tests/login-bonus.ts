@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { ServerState } from "./legacy-state-fixture.js";
@@ -30,7 +30,24 @@ try {
   for (const vip_exp of [-1, 0x100000000, 0.5, "20"]) {
     assert.throws(() => normalizeLocalGameState({ vip_exp }), /Malformed Veteran EXP/);
   }
+  const calendar = game.login_bonus;
+  const claims = calendar.claimed;
+  const beforeVisit = readFileSync(file);
+  mkdirSync(file + ".tmp");
+  try {
+    assert.throws(read, /EISDIR/);
+    assert.equal(game.login_bonus, calendar);
+    assert.equal(calendar.claimed, claims);
+    assert.deepEqual(calendar, { last_visit_day: -1, eligible: 0, claimed: [] });
+    assert.notEqual(claim(1).result_code, 1, "failed visit cannot open a claim");
+    assert.deepEqual(readFileSync(file), beforeVisit);
+  } finally {
+    rmdirSync(file + ".tmp");
+  }
   assert.deepEqual(read(), { cur_value: 1, cycle: 1, cycle_log: [] });
+  const reopened = new ServerState("http://localhost", file);
+  const reopenedGame = reopened.gameFor(reopened.accountFor(auth, {}));
+  assert.deepEqual(reopenedGame.login_bonus, calendar, "same-day retry committed the offer");
   read(); assert.equal(game.login_bonus.eligible, 1); assert.equal(game.gold, gold, "visits offer, never auto-grant");
   for (const bad of [0, -1, 2, 29, 1.5, "", undefined]) {
     const before = JSON.stringify(game); assert.notEqual(claim(bad).result_code, 1); assert.equal(JSON.stringify(game), before);
@@ -49,8 +66,15 @@ try {
   now -= 86_400_000; assert.equal(read().cur_value, 1, "clock rollback cannot reopen or rewind a claim");
   now += 4 * 86_400_000; assert.equal(read().cur_value, 2, "missed days do not fabricate visits or rewards");
   assert.notEqual(claim(1).result_code, 1);
-  const actualGold = game.gold; game.gold = Number.MAX_SAFE_INTEGER;
-  const capacity = JSON.stringify(game); assert.notEqual(claim(2).result_code, 1); assert.equal(JSON.stringify(game), capacity);
+  const actualGold = game.gold;
+  const beforeCapacity = readFileSync(file);
+  for (const balance of [-1, 0.5, 0xffffffff - LOGIN_BONUS_GOLD + 1, Number.MAX_SAFE_INTEGER]) {
+    game.gold = balance;
+    const before = JSON.stringify(game);
+    assert.notEqual(claim(2).result_code, 1);
+    assert.equal(JSON.stringify(game), before);
+    assert.deepEqual(readFileSync(file), beforeCapacity);
+  }
   game.gold = actualGold;
   game.vip_exp = 0xffffffff;
   const vipCapacity = JSON.stringify(game);
@@ -58,10 +82,13 @@ try {
   assert.equal(JSON.stringify(game), vipCapacity, "VIP overflow cannot pay gold or consume the offered day");
   game.vip_exp = LOGIN_BONUS_VIP_EXP;
   const beforeWriteFailure = JSON.stringify(game);
+  const claimed = game.login_bonus.claimed;
   const originalPersist = (state as any).persist;
   (state as any).persist = () => { throw new Error("simulated persistence failure"); };
   assert.throws(() => claim(2), /simulated persistence failure/);
   assert.equal(JSON.stringify(game), beforeWriteFailure, "both rewards and the claim roll back on write failure");
+  assert.equal(game.login_bonus.claimed, claimed);
+  assert.deepEqual(readFileSync(file), beforeCapacity);
   (state as any).persist = originalPersist;
   assert.equal(claim(2).result_code, 1);
   assert.equal(game.vip_exp, 2 * LOGIN_BONUS_VIP_EXP);
@@ -70,6 +97,10 @@ try {
   assert.equal(game.gold, gold + 2 * LOGIN_BONUS_GOLD, "unclaimed visits do not pay");
   assert.equal(game.vip_exp, 2 * LOGIN_BONUS_VIP_EXP, "visits and rejected claims cannot award Veteran EXP");
   assert.equal(JSON.stringify([game.starter_cards, game.recruited_cards, game.items, game.decks, game.tutorial, game.stage_achievements]), stable);
+  game.gold = 0xffffffff - LOGIN_BONUS_GOLD;
+  const maxReceipt = claim(LOGIN_BONUS_DAYS);
+  assert.equal(maxReceipt.result_code, 1);
+  assert.equal(maxReceipt.ret_data.reward.user.gold.cur, 0xffffffff);
   const other = state.registerGuest({ device_id: "other-calendar" }, {}).ret_data as { otp: string };
   assert.notEqual(gameResponse(state, "/supply/LoginBonusReward", { ...other, target_cnt: 28 }).result_code, 1);
   assert.throws(() => normalizeLoginBonus({ last_visit_day: 1, eligible: 0, claimed: [] }), /Malformed/);

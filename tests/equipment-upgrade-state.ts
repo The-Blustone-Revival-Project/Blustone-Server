@@ -24,7 +24,8 @@ try {
   const game=state.gameFor(state.accountFor(auth,{})),other=state.gameFor(state.accountFor(peer,{}));
   const target=game.starter_cards.find(card=>card.ref_id==="001")!;
   target.weapon_rank=1;target.weapon_level=1;target.lock=1;game.gold=100;
-  game.items=[{inst_id:1,ref_id:SEARCH_CAPSULE_ID,qty:1,lock:0},{inst_id:2,ref_id:SEARCH_CAPSULE_ID,qty:8,lock:0}];
+  const wide = "9007199254740993";
+  game.items=[{inst_id:1,ref_id:SEARCH_CAPSULE_ID,qty:1,lock:0},{inst_id:wide as unknown as number,ref_id:SEARCH_CAPSULE_ID,qty:8,lock:0}];
   game.next_item_inst_id=3;(state as any).persist();
   const peerBefore=JSON.stringify(other),bookBefore=JSON.stringify(game.card_book),decksBefore=JSON.stringify(game.decks);
   const body={...auth,inst_id:String(target.inst_id),part:"1",price_type:"2",source_inst_ids:"null"};
@@ -50,7 +51,9 @@ try {
   assert.equal(first.ret_data.user.card[0].weapon_rank,1);assert.equal(first.ret_data.user.card[0].weapon_level,2);
   // Native level body has no expected level/intent. Identical successful calls
   // are separate upgrades when another exact quote exists, not deduplicated.
-  assert.equal(run("level").result_code,1);assert.equal(game.gold,64);
+  const second = run("level");
+  assert.equal(second.result_code,1);assert.equal(game.gold,64);
+  assert.equal(JSON.stringify(second.ret_data.user.item), `[{"inst_id":${wide},"qty":7}]`);
   assert.equal(game.starter_cards.find(card=>card.inst_id===target.inst_id)!.weapon_level,3);
   unchanged("level"); // next4 quote is absent, no fabricated fee.
   game.starter_cards.find(card=>card.inst_id===target.inst_id)!.weapon_level=10;
@@ -71,6 +74,7 @@ try {
   const restored=restarted.gameFor(restarted.accountFor(auth,{}));
   assert.equal(restored.gold,12);assert.equal(restored.starter_cards.find(card=>card.ref_id==="001")!.weapon_rank,2);
   assert.equal(restored.starter_cards.find(card=>card.ref_id==="001")!.weapon_level,11);
+  assert.deepEqual(restored.items, game.items);
   assert.deepEqual(readFileSync(filename),final);
   restored.starter_cards.find(card=>card.ref_id==="001")!.weapon_level=10;restored.gold=100;
   (restarted as any).persist();

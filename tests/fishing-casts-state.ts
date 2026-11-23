@@ -15,9 +15,24 @@ try {
   const peer=seed.registerGuest({device_id:"cast-peer"},{}).ret_data as any;
   const saved=JSON.parse(readFileSync(file,"utf8")),initial=saved.gameStates[0][1],baitId=4_294_967_301;
   initial.items=[{inst_id:baitId,ref_id:"LU003",qty:30,lock:0},{inst_id:8,ref_id:"unrelated",qty:7,lock:1}];
+  const unrelatedTrace = {inst_id:"9007199254741017",ref_id:"local_sylvester_trace",qty:10,lock:0};
+  initial.items.push(unrelatedTrace);
   initial.next_item_inst_id=baitId+1;
+  saved.gameStates[1][1].items=[{inst_id:10,ref_id:"LU003",qty:30,lock:0}];
+  saved.gameStates[1][1].next_item_inst_id=11;
   writeFileSync(file,JSON.stringify(saved));
-  const options=castOptions(),state=new ServerState("http://localhost",file,options),game=(state as any).gameByPvid.get(auth.pvid);
+  const options=castOptions();
+  const oldOwner=process.env.BLUSTONE_LAB_FISHING_CAST_PVID;
+  let state:ServerState;
+  try {
+    process.env.BLUSTONE_LAB_FISHING_CAST_PVID=String(auth.pvid);
+    assert.throws(()=>new ServerState("http://localhost",file),/enabled cast mode/);
+    state=new ServerState("http://localhost",file,options);
+  } finally {
+    if(oldOwner===undefined)delete process.env.BLUSTONE_LAB_FISHING_CAST_PVID;
+    else process.env.BLUSTONE_LAB_FISHING_CAST_PVID=oldOwner;
+  }
+  const game=(state as any).gameByPvid.get(auth.pvid);
   const route=(suffix:string,extra:Record<string,unknown>={})=>gameResponse(state,"/fishing/"+suffix,{...auth,...extra}) as any;
   const begin=(extra={})=>route("Begin",{...castContext,...extra});
   const end=(log_id=1,is_win:unknown=1)=>route("EndWithSell",{log_id,is_win});
@@ -25,6 +40,7 @@ try {
   assert.throws(()=>gameResponse(state,"/fishing/Begin",castContext),/authenticated/);
   for(const context of [{place_id:"unknown"},{lure_id:"LU001"},{cast_dist:"02"},{cast_dist:true},{cast_dist:-1},{cast_dist:2.5}])assert.equal(begin(context).result_code,2001);
   assert.equal(end().result_code,2001);
+  assert.equal(route("Begin",{...peer,...castContext}).result_code,2001,"Lab owner restriction applies even to a funded peer");
   assert.deepEqual(readFileSync(file),bytes);
   // Begin owns a durable server outcome/log, but does not debit stock early.
   mkdirSync(file+".tmp");assert.throws(()=>begin());rmdirSync(file+".tmp");assert.deepEqual(readFileSync(file),bytes);
@@ -56,6 +72,19 @@ try {
   try{assert.throws(()=>end());}finally{(state as any).stateFile=file;}
   assert.equal(game.items,endItems);assert.equal(Object.hasOwn(game,"owned_fish"),false);
   assert.equal((state as any).fishingCasts.get(auth.pvid),endJournal);assert.deepEqual(game,original);assert.deepEqual(readFileSync(file),pendingBytes);
+  const pendingBaitFile = path.join(dir, "pending-bait.json");
+  for (const change of [
+    (item: {qty: number}) => { item.qty = 1; },
+    (item: {lock: number}) => { item.lock = 1; },
+    (item: {ref_id: string}) => { item.ref_id = "LU001"; },
+  ]) {
+    const invalid = JSON.parse(pendingBytes.toString());
+    change(invalid.gameStates[0][1].items.find((item: {inst_id: number}) => item.inst_id === baitId));
+    const text = JSON.stringify(invalid);
+    writeFileSync(pendingBaitFile, text);
+    assert.throws(() => new ServerState("http://localhost", pendingBaitFile, options), /Captured fishing bait/);
+    assert.equal(readFileSync(pendingBaitFile, "utf8"), text);
+  }
   // Restart the genuinely pending log and finish it; no fake Begin success.
   const restarted=new ServerState("http://localhost",file,options);
   const won=gameResponse(restarted,"/fishing/EndWithSell",{...auth,log_id:"1",is_win:"1"}) as any;
@@ -87,6 +116,7 @@ try {
   assert.deepEqual(call("GetRecord").ret_data,[{fish_id:castFish.id,grade:2,length:120}]);
   const after=JSON.parse(readFileSync(file,"utf8")),finalGame=after.gameStates[0][1];
   assert.equal(finalGame.items.find((i:any)=>i.inst_id===baitId).qty,22);
+  assert.deepEqual(finalGame.items.find((i:any)=>i.inst_id===unrelatedTrace.inst_id),unrelatedTrace);
   assert.deepEqual(finalGame.owned_fish,[{fish_id:castFish.id,b_cnt:0,s_cnt:1,g_cnt:1}]);
   assert.deepEqual(after.gameStates[1],saved.gameStates[1],"Peer game unchanged");
   assert.deepEqual(finalGame,{...original,items:finalGame.items,owned_fish:finalGame.owned_fish,gold:10011,next_item_inst_id:baitId+4},"Only actual caught/sold inventory, bait, allocator and gold change");
@@ -119,10 +149,64 @@ try {
   }
   const journal=after.fishingCasts[0][1];assert.deepEqual(normalizeFishingCasts(journal,options.fishingItems,options.fishingCatalogue),journal);
   const noBait={...options,baitShopMode:"disabled" as const};assert.throws(()=>new ServerState("http://localhost",undefined,noBait),/bait.*metadata/);
+  const importedFile = path.join(dir, "wide-bait.json");
+  const imported = structuredClone(saved);
+  const wideBait = "9007199254740993";
+  imported.gameStates[0][1].items[0].inst_id = wideBait;
+  imported.gameStates[0][1].items[0].qty = 0;
+  imported.gameStates[0][1].gacha_free_qty = 8;
+  imported.gameStates[0][1].gacha_iap_qty = 7;
+  writeFileSync(importedFile, JSON.stringify(imported));
+  const wideStart = new ServerState("http://localhost", importedFile, options);
+  const buyWide = gameResponse(wideStart, "/shop/BuyGlobalItem", {
+    ...auth, target_ref_id: "LU003", price_type: "1", item_inst_id: "0", qty: "1",
+  }) as any;
+  assert.equal(buyWide.result_code, 1);
+  assert.match(JSON.stringify(buyWide.ret_data.item), new RegExp(`"inst_id":${wideBait},"qty":10,"added":10`));
+  const beginWide = gameResponse(wideStart, "/fishing/Begin", { ...auth, ...castContext }) as any;
+  assert.equal(beginWide.result_code, 1);
+  const wideRestart = new ServerState("http://localhost", importedFile, options);
+  const finishWide = gameResponse(wideRestart, "/fishing/EndWithSell", { ...auth, log_id: 1, is_win: 0 }) as any;
+  assert.equal(finishWide.result_code, 1);
+  assert.equal(JSON.stringify(finishWide.ret_data.consumed_inst_list), `[{"inst_id":${wideBait},"qty":2}]`);
+  const wideSave = JSON.parse(readFileSync(importedFile, "utf8"));
+  assert.equal(wideSave.gameStates[0][1].items[0].inst_id, wideBait);
+  assert.equal(wideSave.gameStates[0][1].items[0].qty, 8);
+  assert.equal(wideSave.gameStates[0][1].gacha_free_qty, 2);
+  assert.equal(wideSave.gameStates[0][1].gacha_iap_qty, 7);
+  const wideBytes = readFileSync(importedFile);
+  const wideReplay = gameResponse(wideRestart, "/fishing/EndWithSell", { ...auth, log_id: 1, is_win: 0 }) as any;
+  assert.equal(wideReplay.result_code, 10203);
+  assert.deepEqual(readFileSync(importedFile), wideBytes);
+  assert.deepEqual(wideSave.gameStates[1], imported.gameStates[1]);
+  const recovered = new ServerState("http://localhost", importedFile, options);
+  const inventoryReply = gameResponse(recovered, "/world/RefreshInven", { ...auth, item_ref_list: '["LU003"]' }) as any;
+  const inventoryJson = JSON.stringify(inventoryReply.ret_data.item);
+  assert.match(inventoryJson, new RegExp(`"inst_id":${wideBait},"ref_id":"LU003","qty":8`));
+  assert.deepEqual(readFileSync(importedFile), wideBytes);
+  const nextCast = gameResponse(recovered, "/fishing/Begin", { ...auth, ...castContext }) as any;
+  assert.equal(nextCast.ret_data.log_id, 2);
+  const nextCastBytes = readFileSync(importedFile);
+  const staleWide = gameResponse(recovered, "/fishing/EndWithSell", { ...auth, log_id: 1, is_win: 0 }) as any;
+  assert.equal(staleWide.result_code, 2001, "old settlement cannot clear the new consume marker");
+  assert.deepEqual(readFileSync(importedFile), nextCastBytes);
   // Complete automatic sale, including original callback ordering and tombstones.
   const saleFile=path.join(dir,"auto-sale.json");writeFileSync(saleFile,JSON.stringify(saved));
-  const auto=new ServerState("http://localhost",saleFile,castOptions("sell"));
+  let auto=new ServerState("http://localhost",saleFile,castOptions("sell"));
   assert.equal((gameResponse(auto,"/fishing/Begin",{...auth,...castContext}) as any).result_code,1);
+  const autoPending = readFileSync(saleFile);
+  for (const change of [
+    (changed: ReturnType<typeof castOptions>) => { changed.fishingCatalogue.prices[0].b_price++; },
+    (changed: ReturnType<typeof castOptions>) => { changed.fishingItems[0].name += " changed"; },
+  ]) {
+    const changed = castOptions("sell");
+    change(changed);
+    assert.throws(() => new ServerState("http://localhost", saleFile, changed), /Captured fishing references differ/);
+    assert.deepEqual(readFileSync(saleFile), autoPending);
+  }
+  auto = new ServerState("http://localhost", saleFile, castOptions("sell"));
+  assert.equal((gameResponse(auto, "/fishing/Begin", {...auth, ...castContext}) as any).ret_data.log_id, 1);
+  assert.deepEqual(readFileSync(saleFile), autoPending);
   const autoGame=(auto as any).gameByPvid.get(auth.pvid),autoItems=autoGame.items,autoJournal=(auto as any).fishingCasts.get(auth.pvid),autoBefore=structuredClone(autoGame),autoBytes=readFileSync(saleFile);
   (auto as any).stateFile=blocked;
   try{assert.throws(()=>gameResponse(auto,"/fishing/EndWithSell",{...auth,log_id:1,is_win:1}));}finally{(auto as any).stateFile=saleFile;}
@@ -138,6 +222,67 @@ try {
   assert.deepEqual(autoWon.ret_data.sell.sell_result,{fish_id:castFish.id,b_cnt:0,s_cnt:0,g_cnt:0});
   assert.equal(JSON.parse(readFileSync(saleFile,"utf8")).gameStates[0][1].items.at(-1).qty,0);
   new ServerState("http://localhost",saleFile,castOptions("sell"));
+  const stockedFile = path.join(dir, "auto-sale-existing-stock.json");
+  const stocked = structuredClone(saved);
+  const olderId = baitId - 1;
+  stocked.gameStates[0][1].items.push({inst_id: olderId, ref_id: castFish.id, qty: 1, lock: 0});
+  stocked.gameStates[0][1].owned_fish = [{fish_id: castFish.id, b_cnt: 1, s_cnt: 0, g_cnt: 0}];
+  writeFileSync(stockedFile, JSON.stringify(stocked));
+  const stockedOptions = {...castOptions("sell"), fishingSaleBindings: {
+    [String(auth.pvid)]: [{fish_id: castFish.id, grade: 1, inst_id: olderId}],
+  }};
+  const stockedState = new ServerState("http://localhost", stockedFile, stockedOptions);
+  assert.equal(gameResponse(stockedState, "/fishing/Begin", {...auth, ...castContext}).result_code, 1);
+  const stockedResult = gameResponse(stockedState, "/fishing/EndWithSell", {...auth, log_id: 1, is_win: 1}) as any;
+  assert.equal(stockedResult.result_code, 1);
+  assert.deepEqual(stockedResult.ret_data.sell.item, [{inst_id: baitId + 1, qty: 1}]);
+  assert.equal(stockedResult.ret_data.sell.sell_result.b_cnt, 1);
+  const stockedReload = new ServerState("http://localhost", stockedFile, stockedOptions);
+  const manual = gameResponse(stockedReload, "/fishing/SellFish", {...auth, fish_id: castFish.id, grade: 1, qty: 1}) as any;
+  assert.equal(manual.result_code, 1);
+  assert.deepEqual(manual.ret_data.item, [{inst_id: olderId, qty: 1}]);
+
+  // Zero proceeds can describe a committed sale. The sell child distinguishes
+  // that case from a retained catch whose wallet also did not change.
+  const zeroSaleFile=path.join(dir,"zero-auto-sale.json");
+  writeFileSync(zeroSaleFile,JSON.stringify(saved));
+  const zeroSaleOptions=castOptions("sell");
+  zeroSaleOptions.fishingCatalogue.prices[0].b_price=0;
+  const zeroSale=new ServerState("http://localhost",zeroSaleFile,zeroSaleOptions);
+  assert.equal((gameResponse(zeroSale,"/fishing/Begin",{...auth,...castContext}) as any).result_code,1);
+  const zeroWon=gameResponse(zeroSale,"/fishing/EndWithSell",{...auth,log_id:1,is_win:1}) as any;
+  assert.equal(zeroWon.result_code,1);
+  assert.deepEqual(zeroWon.ret_data.sell.user.gold,{prev:10000,cur:10000});
+  assert.deepEqual(zeroWon.ret_data.sell.item,[{inst_id:baitId+1,qty:1}]);
+  assert.deepEqual(zeroWon.ret_data.sell.sell_result,{fish_id:castFish.id,b_cnt:0,s_cnt:0,g_cnt:0});
+  assert.equal(JSON.parse(readFileSync(zeroSaleFile,"utf8")).gameStates[0][1].items.at(-1).qty,0);
+  // A lab may switch to an unused guest without retuning the inactive journal.
+  assert.throws(()=>new ServerState("http://localhost",saleFile,options),/differs from captured casts/);
+  const preservedAuto=JSON.parse(readFileSync(saleFile,"utf8"));
+  try {
+    process.env.BLUSTONE_LAB_FISHING_CAST_PVID=String(peer.pvid);
+    const keep=new ServerState("http://localhost",saleFile,options);
+    assert.equal((gameResponse(keep,"/fishing/Begin",{...auth,...castContext}) as any).result_code,2001);
+    assert.equal((gameResponse(keep,"/fishing/Begin",{...peer,...castContext}) as any).result_code,1);
+    const kept=(gameResponse(keep,"/fishing/EndWithSell",{...peer,log_id:1,is_win:1}) as any);
+    assert.equal(kept.result_code,1);
+    assert.equal(kept.ret_data.sell,undefined);
+    const sale={fish_id:castFish.id,grade:1,qty:1};
+    process.env.BLUSTONE_LAB_FISHING_CAST_PVID=String(auth.pvid);
+    const switched=new ServerState("http://localhost",saleFile,castOptions("sell"));
+    const beforeSale=readFileSync(saleFile);
+    assert.equal((gameResponse(switched,"/fishing/SellFish",{...peer,...sale}) as any).result_code,2001);
+    assert.deepEqual(readFileSync(saleFile),beforeSale);
+    process.env.BLUSTONE_LAB_FISHING_CAST_PVID=String(peer.pvid);
+    const returned=new ServerState("http://localhost",saleFile,options);
+    assert.equal((gameResponse(returned,"/fishing/SellFish",{...peer,...sale}) as any).result_code,1);
+    const afterSale=JSON.parse(readFileSync(saleFile,"utf8"));
+    assert.deepEqual(afterSale.gameStates.find(([id]:[number])=>id===auth.pvid),preservedAuto.gameStates[0]);
+    assert.deepEqual(afterSale.fishingCasts.find(([id]:[number])=>id===auth.pvid),preservedAuto.fishingCasts[0]);
+  } finally {
+    if(oldOwner===undefined)delete process.env.BLUSTONE_LAB_FISHING_CAST_PVID;
+    else process.env.BLUSTONE_LAB_FISHING_CAST_PVID=oldOwner;
+  }
   const lossFile=path.join(dir,"first-loss.json");writeFileSync(lossFile,JSON.stringify(saved));
   const firstLoss=new ServerState("http://localhost",lossFile,options);
   assert.equal((gameResponse(firstLoss,"/fishing/Begin",{...auth,...castContext}) as any).result_code,1);

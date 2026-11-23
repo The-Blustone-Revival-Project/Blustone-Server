@@ -27,3 +27,10 @@ All80 configured checks and build pass. The state test covers all three parts, g
 Compiled encrypted disposable verification (`--fixture --profile current-e6-materials --exercise-equipment-upgrade`) executes level9→10, rank1→2 with level10 preserved, then level10→11. Gold100→83→60→31 and one known item's quantity3→2→1→0 match the nested absolute receipts. After restart, all game fields except those exact selected changes and legitimate energy clocks match the seeded snapshot; the other fixture account remains exact. Original C001 equipment artwork bytes/hashes/ranges also pass. The experiment refuses private/preserved-state transaction targets and incompatible roster-transaction combinations.
 
 No live reload, profile/save/roster mutation, emulator input, library/APK build/install or release occurred. The live replica remains on its prior source; native equipment popup and combat-impact validation are pending while inputs are held.
+
+Configured material debits accept imported inventory stacks with
+canonical decimal-string uint64 IDs. The server selects stacks in
+numeric ID order and emits the exact numeric instance ID with the
+absolute remaining quantity under user.item. The restart
+regression preserves the stored string ID. These checks cover the
+replica's configured path and do not establish original recipes.

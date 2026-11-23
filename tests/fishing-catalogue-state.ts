@@ -31,6 +31,7 @@ try {
   assert.deepEqual(read("/fishing/GetFishingPool",other).ret_data,catalogue.pools);
   assert.deepEqual(read("/fishing/GetPriceRef",{...auth,fish_id:item.id}).ret_data,catalogue.prices);
   assert.deepEqual(read("/fishing/GetPriceRef",{...auth,fish_id:"UNKNOWN"}).ret_data,[]);
+  assert.deepEqual(read("/fishing/GetPriceRef",{...auth,fish_id:""}).ret_data,catalogue.prices);
   for(const fish_id of [undefined,[],0,{id:item.id}])
     assert.equal(read("/fishing/GetPriceRef",{...auth,fish_id}).result_code,2001);
   for(const route of ["/fishing/GetFishingPool","/fishing/GetPriceRef"])

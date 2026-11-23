@@ -152,3 +152,26 @@ was sent to the game. The running139-package listener46444 and client7068
 were retained; the complete private save remains exact to the pre-trial copy.
 E6S04 and all earned gates remain authoritative. No E9 boot/combat/reward or
 new ordinary ownership is claimed from the prepared205 union.
+
+
+## Native entry and Locke and Cash loss path
+
+Cold-started the 280-pack Android lab from the disposable guest's E08
+completion. The Site of Creation opened with the prior CERUM02 reward
+unclaimed. Reminder and Locke and Cash cleared via Skip and opened
+The Battle of Locke and Cash. CB0901 preparation showed four owned
+allies at 38,943 against four original level-20 opponents at 52,000.
+The native arena rendered and manual attacks produced damage. The
+party lost, and the loss-dialogue retry returned to the chapter
+with Story 03 available.
+
+The saved reads added E09 and S01–S03. Only S01 and S02 cleared.
+An incidental daily login bonus added 100 gold and 20 veteran EXP
+to the disposable guest. Apart from that bonus, only the guest's
+Episode progress and resource-clock timestamps changed among game
+objects. Episode reward markers and peer games matched. The normal
+replica resumed, both baseline hashes matched and the resource
+manifest returned HTTP 200. E9 resource preparation and Episode
+Progress passed. Instrumented local/e06-s04-native retains the
+preparation, combat, loss and retry screenshots. CB0901 victory,
+later stories, CB0902 and CERUM03 settlement remain open.

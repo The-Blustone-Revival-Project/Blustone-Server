@@ -1,3 +1,4 @@
+import {exactItemIdentity} from "./inventory-item-sync.js";
 import {replayDispatchRowSkips,normalizeSequentialFinish,type DispatchRowSkip} from "./dispatch-row-skips.js";
 import {normalizePaidDispatchFinish,type PaidDispatchFinish} from "./dispatch-paid-finish.js";
 import type {LocalGameState} from "./game.js";
@@ -45,21 +46,24 @@ function itemPreview(items:DispatchItemAward[]):string {return JSON.stringify(it
  * stacks, join the lowest-ID unlocked stack, and refuse stale/colliding IDs. */
 export function applyDispatchItems(game:LocalGameState,job:DispatchJob):{inst_id:string;ref_id:string;added:number}[] {
   const awards=itemAwards(job.items_per_run??[]);if(!awards.length)return [];
-  const ids=new Set<number>();
+  const ids=new Set<bigint>();
   for(const row of game.items) {
-    if(!Number.isSafeInteger(row.inst_id)||row.inst_id<1||ids.has(row.inst_id)||typeof row.ref_id!=="string"||!row.ref_id||
+    const id = BigInt(exactItemIdentity(row.inst_id));
+    if(ids.has(id)||typeof row.ref_id!=="string"||!row.ref_id||
       (row.lock!==0&&row.lock!==1))throw new TypeError("Dispatch inventory identity/lock is malformed");
-    uint(row.qty);ids.add(row.inst_id);
+    uint(row.qty);ids.add(id);
   }
   const result=[];
   for(const award of awards) {
     const added=total(award.qty,job.snapshot.cnt);
-    const existing=game.items.filter(row=>row.ref_id===award.ref_id&&row.lock===0).sort((a,b)=>a.inst_id-b.inst_id)[0];
+    const existing=game.items.filter(row=>row.ref_id===award.ref_id&&row.lock===0).sort((a,b)=>BigInt(a.inst_id)<BigInt(b.inst_id)?-1:1)[0];
     if(existing){existing.qty=uint(existing.qty+added);result.push({inst_id:String(existing.inst_id),ref_id:award.ref_id,added});}
     else {
       const id=game.next_item_inst_id;
-      if(!Number.isSafeInteger(id)||id<1||id>=Number.MAX_SAFE_INTEGER||[...ids].some(prior=>prior>=id))throw new TypeError("Dispatch item allocator is unavailable/stale/colliding");
-      game.items.push({inst_id:id,ref_id:award.ref_id,qty:added,lock:0});game.next_item_inst_id=id+1;ids.add(id);
+      if (!Number.isSafeInteger(id) || id < 1 || id >= Number.MAX_SAFE_INTEGER ||
+          [...ids].some(prior => prior <= BigInt(Number.MAX_SAFE_INTEGER) && prior >= BigInt(id)))
+        throw new TypeError("Dispatch item allocator is unavailable/stale/colliding");
+      game.items.push({inst_id:id,ref_id:award.ref_id,qty:added,lock:0});game.next_item_inst_id=id+1;ids.add(BigInt(id));
       result.push({inst_id:String(id),ref_id:award.ref_id,added});
     }
   }

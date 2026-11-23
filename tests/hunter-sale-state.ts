@@ -101,11 +101,16 @@ try {
   itemGame.recruited_cards.push(...[1000400, 1000401].map((id) => ({ ...cardInstance(id, "002", 1), lock: 0 })));
   itemGame.next_card_inst_id = 1000500;
   const itemSale = (id: number) => itemState.sellCards({ ...itemAuth, inst_id_list: [id] }, {}) as any;
+  const imported = { inst_id: "9007199254740993" as unknown as number, ref_id: "unrelated", qty: 5, lock: 1 };
+  itemGame.items.push(imported);
   const first = itemSale(1000400);
   assert.equal(first.result_code, 1);
   assert.deepEqual(first.ret_data.item, [{ inst_id: 1, ref_id: SEARCH_CAPSULE_ID, added: 3 }]);
   assert.equal(itemGame.next_item_inst_id, 2);
-  itemGame.items[0].lock = 1;
+  const capsuleStack = itemGame.items.find(item => item.ref_id === SEARCH_CAPSULE_ID)!;
+  capsuleStack.lock = 1;
+  const importedCapsuleId = "9007199254740997";
+  capsuleStack.inst_id = importedCapsuleId as unknown as number;
   const itemBefore = JSON.stringify(itemGame);
   (itemState as any).persist();
   const itemSaved = readFileSync(itemFile, "utf8");
@@ -115,8 +120,8 @@ try {
   assert.equal(readFileSync(itemFile, "utf8"), itemSaved);
   rmSync(itemFile + ".tmp", { recursive: true });
   const second = itemSale(1000401);
-  assert.deepEqual(second.ret_data.item, [{ inst_id: 1, ref_id: SEARCH_CAPSULE_ID, added: 3 }]);
-  assert.deepEqual(itemGame.items, [{ inst_id: 1, ref_id: SEARCH_CAPSULE_ID, qty: 6, lock: 1 }]);
+  assert.equal(JSON.stringify(second.ret_data.item), `[{"inst_id":${importedCapsuleId},"ref_id":"${SEARCH_CAPSULE_ID}","added":3}]`);
+  assert.deepEqual(itemGame.items, [imported, { inst_id: importedCapsuleId, ref_id: SEARCH_CAPSULE_ID, qty: 6, lock: 1 }]);
   assert.equal(itemGame.next_item_inst_id, 2);
   const itemRestart = new ServerState("http://localhost", itemFile, { hunterSaleProfits: itemRows });
   assert.deepEqual(itemRestart.gameFor(itemRestart.accountFor(itemAuth, {})).items, itemGame.items);
@@ -130,6 +135,32 @@ try {
     assert.notEqual(gated.sellCards({ ...gatedAuth, inst_id_list: [1000600] }, {}).result_code, 1);
     assert.equal(JSON.stringify(gatedGame), gatedBefore, "Missing rank/item/opt-in refuses atomically");
   }
+
+  const configuredItem = "local_ap_coupon";
+  const configuredProfits = [{ ...itemRows[0], profit_target: configuredItem }];
+  const configuredShop = {
+    resourceShopMode: "archive-2018-base-only",
+    resourceApDailyLimit: 3,
+    resourceBpDailyLimit: 3,
+  } as const;
+  const configuredFile = path.join(directory, "configured-item.json");
+  const configuredState = new ServerState("http://localhost", configuredFile, {
+    ...configuredShop, hunterSaleProfits: configuredProfits,
+  });
+  const configuredAuth = configuredState.registerGuest({ device_id: "configured-item-sale" }, {}).ret_data as any;
+  const configuredGame = configuredState.gameFor(configuredState.accountFor(configuredAuth, {}));
+  configuredGame.recruited_cards.push({ ...cardInstance(1000700, "002", 1), lock: 0 });
+  configuredGame.next_card_inst_id = 1000701;
+  assert.ok(configuredState.itemReferenceRows().item.some((row) => row.id === configuredItem));
+  const configuredSale = configuredState.sellCards({ ...configuredAuth, inst_id_list: [1000700] }, {}) as any;
+  assert.equal(configuredSale.result_code, 1);
+  assert.deepEqual(configuredSale.ret_data.item, [{ inst_id: 1, ref_id: configuredItem, added: 3 }]);
+  const configuredRestart = new ServerState("http://localhost", configuredFile, {
+    ...configuredShop, hunterSaleProfits: configuredProfits,
+  });
+  const configuredRestored = configuredRestart.gameFor(configuredRestart.accountFor(configuredAuth, {}));
+  assert.deepEqual(configuredRestored.items, [{ inst_id: 1, ref_id: configuredItem, qty: 3, lock: 0 }]);
+  assert.equal(configuredRestored.recruited_cards.length, 0);
 
   process.env.BLUSTONE_CARD_SELL_PROFIT_JSON = JSON.stringify(itemRows);
   assert.deepEqual(new ServerState().cardSaleProfitReference(), itemRows);

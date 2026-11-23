@@ -1,3 +1,4 @@
+import { wireItemInstance } from "./inventory-item-sync.js";
 import type { LocalGameState } from "./game.js";
 
 /** Recovered literal used directly by Search's GetInstItemCnt. Original
@@ -23,14 +24,20 @@ export function explicitSearchCapsuleVictory(raw: unknown): boolean {
 /** Caller establishes a live matching battle and native clear before calling.
  * Returned added is the delta consumed by native CSRInventory::AddItem. */
 export function earnSearchCapsule(game: LocalGameState) {
-  let item = game.items.find((row) => row.ref_id === SEARCH_CAPSULE_ID && row.lock === 0);
+  const item = game.items.find((row) => row.ref_id === SEARCH_CAPSULE_ID && row.lock === 0);
   if (item) {
-    if (!Number.isSafeInteger(item.qty) || item.qty < 0 || item.qty >= 0xffffffff) return [];
+    if (!Number.isSafeInteger(item.qty) || item.qty < 0 || item.qty >= 0xffffffff ||
+        game.items.some(row => row !== item && String(row.inst_id) === String(item.inst_id))) return [];
+    let inst_id: unknown;
+    try { inst_id = wireItemInstance(item).inst_id; }
+    catch { return []; }
     item.qty += 1;
-  } else {
-    if (!Number.isSafeInteger(game.next_item_inst_id) || game.next_item_inst_id >= Number.MAX_SAFE_INTEGER) return [];
-    item = { inst_id: game.next_item_inst_id++, ref_id: SEARCH_CAPSULE_ID, qty: 1, lock: 0 };
-    game.items.push(item);
+    return [{ inst_id, ref_id: item.ref_id, added: 1 }];
   }
-  return [{ inst_id: item.inst_id, ref_id: item.ref_id, added: 1 }];
+  const inst_id = game.next_item_inst_id;
+  if (!Number.isSafeInteger(inst_id) || inst_id < 1 || inst_id >= Number.MAX_SAFE_INTEGER ||
+      game.items.some(row => String(row.inst_id) === String(inst_id))) return [];
+  game.next_item_inst_id += 1;
+  game.items.push({ inst_id, ref_id: SEARCH_CAPSULE_ID, qty: 1, lock: 0 });
+  return [{ inst_id, ref_id: SEARCH_CAPSULE_ID, added: 1 }];
 }

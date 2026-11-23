@@ -27,10 +27,11 @@ assert manifest["refIds"] == IDS
 names = [f"C{ref}{suffix}.jet" for ref in IDS for suffix in ("", "_Q", "_EFT", "_SND")]
 assert [row["name"] for row in manifest["packs"]] == names and len(set(names)) == 36
 ledger = json.loads((ROOT / "resources/manifests/imported-files.json").read_text(encoding="utf-8"))
-profile = json.loads((ROOT / "config/profiles/current-later-episodes.json").read_text(encoding="utf-8"))
+profile = json.loads((ROOT / "config/profiles/current-later-episodes-skills.json").read_text(encoding="utf-8"))
 selected = profile["env"]["BLUSTONE_PACKAGE_NAMES"].split(",")
 assert len(selected) == len(set(selected)) == profile["expectedPackages"] == 280
 assert all(name in selected for name in names)
+assert all(f"C052{suffix}.jet" in selected for suffix in ("", "_Q", "_EFT", "_SND"))
 joins = 0
 for pin in manifest["packs"]:
     destination = "resources/runtime/assets/" + pin["name"]
@@ -75,6 +76,22 @@ for pin in manifest["packs"]:
         assert icon["image"] == {key: image[key] for key in ("name", "sha256")}
         assert image["payload_prefix_hex"] == b"I2".hex() and image["sha256"] == s2["image_sha256"]
         joins += 1
+    if ref == "023":
+        # The native selection picker appends _TH to the base resource prefix.
+        thumbnail = unique_resource(f"C{ref}_TH")
+        at = thumbnail["atprojection"]
+        assert thumbnail["payload_prefix_hex"] == b"AT".hex()
+        assert at["supported"] and len(at["frames"]) == 1
+        sprite_name = at["frames"][0]["sprite_name"]
+        assert sprite_name == f"C{ref}_THN"
+        sprite = unique_resource(sprite_name)
+        s2 = sprite["s2projection"]
+        assert sprite["payload_prefix_hex"] == b"S2".hex()
+        assert s2["supported"] and s2["image_count"] == 1
+        assert s2["image_name"] == "1B4CP8F"
+        image = unique_resource(s2["image_name"])
+        assert image["payload_prefix_hex"] == b"I2".hex()
+        assert image["sha256"] == s2["image_sha256"] == "49959f16e667cc3655543b7830e6eb6134dcde7128e0b5007da238d46808df54"
     # Strict parser must reject a valid package followed by a partial extra header.
     try:
         jet.index_jet(data + b"\x00")
@@ -84,4 +101,4 @@ for pin in manifest["packs"]:
         raise AssertionError("Trailing partial record accepted")
 assert joins == 45
 originals = " and exact supplied DataDump originals" if args.datadump_assets is not None else " (external original comparison not requested)"
-print("Nine later Hunters:36 original package/ledger/280-profile pins, exact EOF and45 AT/S2/I2 icon joins PASS" + originals + "; ordinary bindings remain LOCAL.")
+print("Nine later Hunters:36 original package/ledger/280-profile pins, exact EOF and45 AT/S2/I2 skill icon joins plus Hermes picker thumbnail PASS" + originals + "; ordinary bindings remain LOCAL.")

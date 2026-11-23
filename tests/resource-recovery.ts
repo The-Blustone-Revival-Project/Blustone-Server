@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createLocalGameState, normalizeLocalGameState, regenerateResources, resourceChargeTime } from "../src/game.js";
@@ -7,6 +7,19 @@ import { ServerState } from "./legacy-state-fixture.js";
 import { gameResponse } from "../src/game-routes.js";
 
 const epoch = 1_800_000_000_000;
+for (const [resource, interval] of [["ap", 300], ["bp", 1800]] as const) {
+  const fractional = createLocalGameState();
+  const anchor = epoch + 999;
+  const due = anchor + interval * 1000;
+  Object.assign(fractional, { [resource]: 1, ap_updated_at: anchor, bp_updated_at: anchor });
+  const wireDeadline = resourceChargeTime(fractional, resource);
+  assert.equal(wireDeadline, epoch / 1000 + interval + 1);
+  assert.equal(Math.trunc((Math.floor(due / 1000) + interval - wireDeadline) / interval), 0);
+  assert.equal(regenerateResources(fractional, due - 1), false);
+  assert.equal(regenerateResources(fractional, due), true);
+  assert.equal(fractional[resource], 2);
+  assert.equal(Math.trunc((Math.floor((due + 1) / 1000) + interval - wireDeadline) / interval), 1);
+}
 const game = createLocalGameState();
 Object.assign(game, { ap: 40, bp: 2, ap_updated_at: epoch, bp_updated_at: epoch });
 const deadline = resourceChargeTime(game, "ap");
@@ -43,8 +56,15 @@ try {
   let now = epoch;
   Date.now = () => now;
   const initial = new ServerState("http://localhost", filename);
-  const extra = gameResponse(initial, "/reference/GetExtra", {}).ret_data as { server_utc: number };
+  let boundary = epoch + 999;
+  Date.now = () => boundary++;
+  const extra = gameResponse(initial, "/reference/GetExtra", {}).ret_data as {
+    server_utc: number;
+    local_time: number;
+  };
   assert.equal(extra.server_utc, epoch / 1000, "GetExtra synchronizes the native server clock");
+  assert.equal(extra.local_time, extra.server_utc, "Both UTC fields describe the same instant");
+  Date.now = () => now;
   const guest = initial.registerGuest({ device_id: "resource-recovery" }, {}).ret_data as { otp: string };
   const payload = { otp: guest.otp, stage_id: "n_01_01" };
   initial.lobbyEnter(payload, {});
@@ -53,10 +73,22 @@ try {
   initial.startMission(payload, {});
   now += 299_999;
   let restored = new ServerState("http://localhost", filename);
-  assert.equal(restored.gameFor(restored.accountFor(payload, {})).ap, 49);
+  const account = restored.accountFor(payload, {});
+  const recovering = restored.gameFor(account);
+  assert.equal(recovering.ap, 49);
   now += 1;
-  restored = new ServerState("http://localhost", filename);
-  assert.equal(restored.gameFor(restored.accountFor(payload, {})).ap, 50);
+  const beforeRecovery = structuredClone(recovering);
+  const savedBeforeRecovery = readFileSync(filename);
+  mkdirSync(filename + ".tmp");
+  try {
+    assert.throws(() => restored.gameFor(account), /EISDIR/);
+    assert.deepEqual(recovering, beforeRecovery);
+    assert.deepEqual(readFileSync(filename), savedBeforeRecovery);
+  } finally {
+    rmdirSync(filename + ".tmp");
+  }
+  assert.equal(restored.gameFor(account), recovering);
+  assert.equal(recovering.ap, 50);
   restored = new ServerState("http://localhost", filename);
   assert.equal(restored.gameFor(restored.accountFor(payload, {})).ap, 50, "recovery persists");
 
@@ -66,7 +98,19 @@ try {
   delete snapshot.gameStates[0][1].bp_updated_at;
   writeFileSync(filename, JSON.stringify(snapshot));
   restored = new ServerState("http://localhost", filename);
-  assert.equal(restored.gameFor(restored.accountFor(payload, {})).ap, 36);
+  const legacyAccount = restored.accountFor(payload, {});
+  const legacyBytes = readFileSync(filename);
+  mkdirSync(filename + ".tmp");
+  try {
+    assert.throws(() => restored.gameFor(legacyAccount), /EISDIR/);
+    assert.deepEqual(readFileSync(filename), legacyBytes);
+  } finally {
+    rmdirSync(filename + ".tmp");
+  }
+  assert.equal(restored.gameFor(legacyAccount).ap, 36);
+  const migratedSave = JSON.parse(readFileSync(filename, "utf8"));
+  assert.equal(migratedSave.gameStates[0][1].ap_updated_at, now);
+  assert.equal(migratedSave.gameStates[0][1].bp_updated_at, now);
   now += 300_000;
   restored = new ServerState("http://localhost", filename);
   assert.equal(restored.gameFor(restored.accountFor(payload, {})).ap, 37, "legacy migration anchor survives restart");

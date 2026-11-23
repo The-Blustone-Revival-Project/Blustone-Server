@@ -99,6 +99,9 @@ Important dependency closures:
   SND01..11. No cross-C-prefix token appeared in these targeted body graphs.
 - Both Q packs contain exact TH/STH and SI1..5 wrappers/atlas sprite records.
   This is resource coverage, not a new ordinary skill or cinematic binding.
+- The recovered environment CSV maps CB0801 selector 7 to STI001 in
+  ST001.jet, already in the baseline. Selector 200 maps to STI007 in
+  ST007.jet. CB0802 selector 900 maps to STI900 in ST900.jet.
 - ST007 contains STI007_A1..E1/STI007B; ST900 contains
   STI900_A1..E1/STI900B. No invented root STI007/STI900 alias was added.
 - Existing selected DIAL_BG contains BG001_3; DIAL_BG2 contains BG005_1,
@@ -142,3 +145,68 @@ This lane did not build or write dist while the root's compiled server was live.
 Native183-group boot/RAM/cache persistence, earned E08 entry, portrait/cut-in/
 combat rendering, wins, story clears and reward settlement remain UNVERIFIED.
 Do not treat package transport/readiness as a substitute for those checks.
+
+
+## Native entry and Windblade loss path
+
+The 280-pack Linux Android lab cold-started from the disposable guest's
+recorded E07 completion. Finding Hermes opened with the E07 CERUM01 reward
+still unclaimed. Stories 01–03 rendered and cleared via Skip, exposing
+Windblade's Token of Appreciation. CB0801 prepared four owned allies at
+38,943 versus the single original level-10 Windblade at 38,000. Native
+combat rendered the snowy STI001 stage, damage and party knockouts.
+
+Both attempts lost with the same roster. The shared loss dialogue offered
+retry, which returned to Finding Hermes with Story 04 still available.
+The save added reads for E08 and S01–S04, and clears for S01–S03 only.
+Reward markers, balances, inventory and peer game objects matched. The
+guest's AP/BP timestamps advanced. Both baseline save checksums matched
+after the normal replica resumed and served the manifest with HTTP 200.
+The E8 resource preparation and Episode Progress regressions passed.
+
+Instrumented's local/e06-s04-native directory holds the E08 opening,
+S03 clear, CB0801 preparation, combat and loss screenshots. The CB0801
+victory, later stories, CB0802 and CERUM02 settlement remain open.
+
+
+## Native Windblade victory and White Rock Cave loss
+
+Replayed the disposable Story 04 loss save. A fixture-only edit to
+server deck type 1 left the native Episode preparation unchanged at
+38,943. Tapping an allied portrait opened Episode Build Team. Replacing
+Gullveig with the already-owned Captain there raised the displayed
+strength to 39,994. Captain was the last ally standing when Windblade
+was knocked out. The victory dialogue cleared S04 and opened A New
+Clue. Clearing S05 exposed In the Thick Darkness at White Rock Cave.
+
+CB0802 loaded the original single level-10 Genovia opponent at 44,000
+and rendered the STI900 ice cave. After the party lost, the shared
+retry option returned to the chapter with S06 available and uncleared.
+The saved delta added S05 and S06 reads and S04 and S05 clears.
+Only the guest's Episode progress and resource clock timestamps changed
+during the run. The normal replica resumed, both baseline saves matched
+and the manifest returned HTTP 200. Episode Progress and E8 resource
+preparation passed. Instrumented local/e06-s04-native retains the
+Windblade knockout and clear, and CB0802 preparation, combat and loss.
+CB0802 victory, S07 and CERUM02 settlement remain open.
+
+
+## Native Genovia victory and Episode 9 unlock
+
+Cold-started from the disposable S06 loss checkpoint. The native Episode
+deck retained the Captain from the prior run. Replaced him with the
+already-owned Gullveig through Build Team. The first battle with that
+lineup lost. On the next attempt, alternating attack bursts with taps
+on the active skill button produced the Bleeding attack cut-in.
+Gullveig survived at 82 HP when Genovia was knocked out. The victory
+dialogue cleared S06, and clearing The Lucky Charm marked Finding Hermes
+CLEAR and The Site of Creation NEW.
+
+The saved clear delta was S06, S07 and E08, with a new read for S07.
+The Episode reward request returned HTTP 200. Reward markers,
+inventory, balances and peer game objects matched the prior fixture.
+Both baseline hashes matched after the normal replica resumed, and its
+manifest returned HTTP 200. The Episode Reward and later Episode graph
+regressions passed. Instrumented's local/e06-s04-native directory
+retains the skill cut-in, knockout, S07 clear and E09 unlock. CERUM02
+settlement and Episode 9 gameplay remain open.

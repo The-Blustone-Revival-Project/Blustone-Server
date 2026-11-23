@@ -123,3 +123,70 @@ Source: expedition-entrust-hunter-admission-native-2026-10-13.md,
 expedition-mission-hydration-envelope-native-2026-10-13.md and the earlier
 Entrust unit/Start/Refresh/End/clock evidence. No original reward tables,
 paid skip/IAP rules or native dispatch pixels are claimed recovered here.
+
+The isolated Linux launcher accepts `LAB_TIMED_DISPATCH_PVID` when creating
+a replica container. It enables the existing timed mode with an owner map
+containing just that lab guest and an expired test pass record. The authored
+policy caps work at two runs and awards 7 Rupees, 11 team EXP and 13 Hunter
+EXP per run. Paid skip and instant mode retain their defaults. The focused
+Dispatch state and launcher tests passed. The running lab was recreated for
+Supply QA, which already earned stage 5. Native job submission and
+collection remain pending.
+
+Native ordinary timed Dispatch verified on Supply QA: one run on
+`n_01_04` created a durable 150-second job, debited 1 Fuel (50 → 49), and
+left Rupees at 10380 while the countdown ran. At expiry the open client
+collected automatically through EndEntrust and displayed one completed
+dispatch and +7 Rupees. No paid skip was used. Captures in Instrumented:
+`local/android-lab/timed-dispatch-result.png` and
+`local/android-lab/timed-dispatch-mature.png`. This covers ordinary
+one-run collection under the authored lab economy.
+
+After an app-only cold relaunch, reopening stage 4 Dispatch showed the
+new-run slider directly. No additional Start or End request was logged.
+The lab record retained the collected job ID, 10387 Rupees and 161 team
+EXP, with no pending job. Fuel had naturally regenerated to 50.
+Capture: Instrumented `local/android-lab/dispatch-cold-fresh-slider.png`.
+
+A native two-run Dispatch on Supply QA's Snowfield stage 4 was accepted.
+The save charged two Fuel (50 → 48), retained 10387 Rupees while pending,
+and stored two contiguous 150-second rows. Immediately after Start and
+Refresh, Dispatch Progress showed Battle #1 and about 2:29 for that run
+against about 4:59 total. The queued second run was not visible in that
+capture. Evidence: Instrumented `local/android-lab/dispatch-two-queued.png`.
+The job was left running for natural expiry and collection verification.
+
+After the first 150-second window elapsed, the native Dispatch Progress
+screen refreshed: Battle #1 showed a 7-Rupee preview and Battle #2 appeared
+with a running countdown. The save still held 10387 Rupees and 161 team
+EXP, so that preview did not settle a partial reward. Capture:
+Instrumented `local/android-lab/dispatch-two-second-active.png`.
+The future-row projection and encrypted local Dispatch HTTP regressions
+both passed on the current compiled checkout.
+
+At natural expiry of the second run, the native completion receipt showed
+two dispatches and +14 Rupees. The saved wallet moved 10387 → 10401 and
+team EXP 161 → 183, with no pending job remaining. The replica logged a
+single successful EndEntrust in the settlement window. Capture:
+Instrumented `local/android-lab/dispatch-two-complete.png`. This verifies
+the two-run lifecycle under the local policy. The recovered source save
+matched its migration digest.
+
+The Linux launcher now rejects a Dispatch test owner found in either the
+recovered source account list or its game records before starting containers.
+The replica launcher also requires the configured PVID to have both a guest
+account and a game record in the lab volume. The launcher regression and
+a check using the actual recovered inventory confirmed early refusal.
+The active Supply QA replica was left running.
+
+The hardened replica launcher accepted Supply QA on a cold server restart.
+The existing lab volume retained the collected Dispatch record, 10401
+Rupees and 183 team EXP, with no pending job. The recovered source save
+matched its migration digest.
+
+The collection regression also restores a pending job with an imported
+capsule stack whose ID exceeds JavaScript's safe integer range. Collection
+adds the configured capsules to that same stack and emits the exact
+numeric uint64 ID. Repeating collection returns an empty item delta.
+GetItemInven reports the same ID and the resulting absolute quantity,
+which allows recovery if the original additive receipt was lost.

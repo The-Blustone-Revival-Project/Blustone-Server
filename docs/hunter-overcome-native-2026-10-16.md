@@ -278,3 +278,586 @@ and leftover-credit behavior remain **UNKNOWN**. Keep zero ordinary/awake
 source-counter restrictions in the local restoration until a separate
 authoritative rule is established. Do not infer a source-credit algorithm
 from the target-only one-step preview.
+
+## Awakening material recipe boundary
+
+The original ELF separates initial Awakening from the two
+Transcendence flows above. `CSRAwake::RequestCardAwake` writes
+`target_inst_id` and `target_step` at ELF 0x84f748 and 0x84f770.
+It sends them through the literal `gym/Awaken` at 0x84f8f4.
+
+The Awakening reference parser `CSRAwake::REF::parse` loads
+`card_ref_id`, `awk_step`, `role`, `attr` and `res_prefix`
+at ELF 0x850608–0x85074a. It also reads `src_list`,
+`gold` and `item_list` at 0x850798–0x85083c, and passes
+each item row to `CSRItemBundle::parse` at 0x850900. That
+parser reads `qty` and `ref_id` at 0x851b16 and 0x851b66.
+The client expects recipe item identities from the reference
+response. The inspected recipe parser supplies no literal
+element-to-item mapping.
+
+DataDump's archived community FAQ, question 26 under Awakening
+(`_swipe/gdoc/faq.txt`, SHA-256
+`c1ed6e95fdec5a56a88645f9a52910e825d269d65353fa8cdb97c93c61ee9506`),
+reports elemental hearts at 799 Lottery Mouse Coins each in
+Secret Shop. It also describes daily sign-in and paid sources.
+This is an independent historical quote. The bottom of image 986
+still clips the heart prices, and the quote has no verified build
+join to that screenshot. The original heart IDs, per-Hunter
+recipe quantities and settlement remain unrecovered. Do not use
+these observations as ordinary Transcendence material rows.
+
+The replica now returns result 2001 with null `ret_data`
+for GetCardAwaken, Awaken and AwakenOvercome. Previously those
+routes returned generic mock success. Signed HTTP coverage
+checks the three refusals and byte-identical save state while
+a configured ordinary Overcome operation still succeeds. The
+Awakening recipe and transaction remain pending.
+
+### Initial Awakening success receipt
+
+`RequestCardAwake` installs the completion task through the
+vtable at ELF 0x2140f68. Its invoke entry at 0x854ae0 checks
+`GetPVCode() == 1` at 0x854afa–0x854afe before reading
+`ret_data`. The success branch uses these fields:
+
+| Field | Native application |
+| --- | --- |
+| `user.gold.cur` | Writes the absolute gold balance at 0x854bd8. |
+| `card.awaken.inst_id`, `step`, `exp` | Updates the same 64-bit Hunter instance through `SetCardAwake` at 0x854d00 and `SetCardExp` at 0x854d56. |
+| `achievement` | Passes achievement data to the native parser at 0x854e30. |
+| `removed_item[].inst_id`, `qty` | Passes the full-width inventory instance ID and quantity to `RemoveItem` at 0x854f98. |
+
+The gold write precedes the Hunter and item updates. The
+callback's numeric conversion reaches zero on an unsupported
+value, so a mock success without a populated gold field can
+overwrite the client's displayed gold. The existing refusal
+avoids this branch. An eventual success must commit the recipe
+cost and resulting Hunter state before returning the complete
+receipt. The disassembly supplies the receipt contract.
+It does not supply original costs, the EXP rule or the
+separate AwakenOvercome success contract.
+
+### AwakenOvercome uses the captured request to update Hunters
+
+`RequestAwakeOvercome` installs the task vtable at ELF
+0x2140ee8 and copies the source ID vector at 0x84eae6.
+Its invoke entry 0x853c44 gates on PV result 1, resolves
+the captured target by 64-bit instance ID and checks
+`HasAwake` at 0x853d10. It passes the target's current
+ordinary count and the captured requested count into
+`SetCardOvercome` at 0x853d56. The loop at 0x853d8c–0x853dfe
+removes the captured source IDs locally. A success reply
+therefore requires the server to have settled the exact
+requested target count and source Hunter set.
+
+The reply supplies `ret_data.user.gold.cur` as an absolute
+balance, `ret_data.user.deck` for `ParseDeckSetting`,
+`achievement`, and `removed_item[]` entries containing
+`inst_id` and `qty`. The item loop calls `RemoveItem` at
+0x8540a8. A reply cannot use a different source Hunter list
+to correct the client's request-derived removals.
+
+The separate GetCardAwaken callback reads `ret_data.base`,
+`ret_data.overcome` and `ret_data.overcome_src_list` before
+the three corresponding parsers at 0x8536a6, 0x8536b8 and
+0x8536ca. This identifies the envelope structure. Original
+rows and native end-to-end settlement remain open.
+
+### Awakening reference data and quest updates
+
+The reconstructed libnative_core `AwakeningReferenceParser.cpp`
+shows why a recipe-only GetCardAwaken base row is insufficient.
+Each base row also feeds the ordinary CardStat parser in mode 1
+and includes `skill_list`. The original ELF confirms the
+CardStat call at 0x850604. The reference includes three tables,
+with AwakenOvercome costs keyed by `card_ref_id` and `cnt`
+and containing `src_card_cnt`, `gold` and `item_list`, as
+shown in `AwakeningOvercomeCost.cpp`.
+
+Both successful mutation callbacks also pass all of `ret_data`
+to `CSRAchieve::ParseLobbyEnter`. This call occurs at 0x854e3a
+for Awaken and 0x853f1e for AwakenOvercome, after checking for
+the optional `achievement` member and before item removal.
+The lobby achievement parser looks for
+`dailyquest_min_stage`, `daily_quest` and `linear_quest`.
+These are quest update fields, separate from the gold and
+inventory receipt.
+
+The preserved community guide's Awakening section gives 30, 50
+and 100 crystals and 30,000, 100,000 and 150,000 Rupees for
+A1–A3, with nine hearts total. The guide supplies no exact
+per-step heart split or wire `ref_id`, and it does not label
+the route. The observed step costs cannot establish the
+separate AwakenOvercome cost rows. The bounded search of the
+cloned source repositories found the parser and route notes
+but no original reference response. Neither mutation was enabled.
+
+### Installed Android lab binary parity
+
+Read the installed package through the Linux lab's ADB connection.
+The embedded ARM library hashes to
+`759481add6592a6e46a692d37e263cef791151a4897a8f98d9eff5ba3f0b6a34`,
+matching the retained +15 research copy. Comparing it with the
+original DataDump library found no byte differences in the scoped
+requester and callback ranges for GetCardAwaken, Awaken and
+AwakenOvercome, or in the Awake base-row parser and item-bundle
+parser. This ties the static contracts above to the installed
+client. The signed HTTP refusal regression passed and the
+recovered save hash matched. The app was not driven through the
+Awakening UI during this check.
+
+### Android startup requires the Awakening reference reply
+
+On the isolated Fishing Sale QA guest, a temporary lab overlay
+returned 2001 for GetCardAwaken. The installed +15 client called
+the route during startup and retried it repeatedly while the
+loading screen displayed 48%. Replacing that read refusal with
+an encrypted success containing exactly three empty arrays
+(`base`, `overcome`, `overcome_src_list`) let the client proceed
+through GetShopInst and reach Village with Daily Sign In Supply
+visible. Both mutation routes retain their 2001 responses.
+The signed HTTP regression verifies the exact read shape and
+both refusals with byte-identical disposable saves.
+
+The original lab router was restored and its resource manifest
+served successfully. The lab app was stopped after the replay.
+The lab save checksum changed across the boot runs, which included
+normal login traffic. The recovered source save checksum matched
+its baseline. No Awakening mutation or supply claim was submitted.
+
+### Hunter Details entry gate for initial Awakening
+
+`CSRPopUpCardDetail::SetTrainingButton` calls `HasAwake`
+with the selected Hunter's exact reference ID and current
+Awakening step plus one at ELF 0xdc275a–0xdc2760. It derives
+the current level through `GetCardLevel(rank, exp, step)`.
+The initial Awakening action requires rank at least 5,
+level at least 30, an available next-step row and current
+step zero (0xdc2782–0xdc2794). The step-zero branch looks
+up the localized label `각성하기` and stores action 4.
+`OnSelectedTrainingButton` maps that action to scene 0xa6.
+The requester, gate and button handler match the retained +15
+code in the inspected ranges.
+
+The current empty reference response cannot satisfy this
+lookup. To exercise the action on a disposable guest, the
+reference fixture must include a step-1 row keyed by that
+guest's exact owned Hunter reference ID, and the guest needs
+a legitimately levelled or development-seeded rank-5 level-30
+Hunter. The button gate does not establish the recipe or
+server-side admission rules. No guest or lab state was changed
+during this static check. The focused signed HTTP test passed.
+
+### Awakening preview candidate in the current lab profile
+
+A read-only check of the six managed guest games found no rank-5
+Hunter. Fishing Sale QA has two level-30 starters at rank 1.
+This explains why that guest cannot reach the rank-5 Awakening
+entry even if the reference response contains a valid row.
+
+Vincent `010` is a candidate for an isolated preview. Loading
+the actual 280-pack profile in a fresh process confirmed it
+publishes the ordinary `010` rank-5 stat row and `C010` art
+prefix. The profile does not publish `010_1` as an ordinary
+Hunter reference. The four served C010 body, Q, effects and
+sound packages all index to exact EOF. They contain the
+`C010` family. The pinned story donor named `CB0302_010_1`
+also uses `C010`; its actor suffix does not identify a separate
+Awakening resource prefix or recover an Awakening stat or skill
+row. A preview can use those existing bytes as explicitly local
+test data. Original Awakened Vincent art and reference data
+remain unverified. No guest was seeded or modified.
+
+### Vincent's Awakening preview uses a zero-EXP copy
+
+The reconstructed `AwakeningCombatPreview.cpp` matches the
+original path in `CSRAwake::CalculateAwakeCombatPoint`.
+At ELF 0x84d5ec it copies the existing Hunter, calls
+`SetAwake(current step + 1)` at 0x84d5fa and zeroes EXP on
+the copy at 0x84d604 before running the combat analyzer.
+That range is byte-identical in the +15 build. The preview
+is therefore a calculation on the next-step reference
+at zero EXP. The success callback still applies whatever
+EXP the transaction reply supplies.
+
+Two preserved records for Awakened Vincent at level 30,
+five stars and five maxed skills disagree on the displayed
+stats. DataDump `datasets/hunters/observed-stats/010_1.md`
+reports HP 4980, ATK 2634, DEF 1992 and Strength 61815.
+Batch 69 image 3436 (2022-08-03 filename) reports HP 4833,
+ATK 2626, DEF 2077 and Strength 60000. Unknown loadouts,
+Awakened Transcendence counts and data revisions prevent
+either panel from supplying the base row. The asset search
+located the ordinary C010 family and the original awakened
+title and skill localization. The exact awakened prefix
+remains unresolved.
+
+### January 2021 initial Awakening recipe observation
+
+A January 2021 player reply on VisualShower's forum describes
+initial Awakening at five stars and max level, matching the
+Hunter Details gate above. The reply reports three hearts of the
+destination element and gives Rebecca as a concrete example:
+three Fire Hearts, 300 Metron Fragments and 30,000 Rupees.
+It names Captain (fire) and Vincent (ice) as exceptions to
+using the Hunter's pre-Awakening element. The thread also
+reports that regular and Santa Rebecca could both awaken.
+This is a dated player report. An original developer notice
+and exact server table remain unrecovered.
+[Archived VisualShower forum thread](https://web.archive.org/web/20210228014149/https://bs.visualshower.com/forum_en/1480939)
+
+The screenshot-era FAQ above reports 30 Metron Crystals for A1.
+Fragments and Crystals are distinct resources, so the two
+accounts cannot be collapsed into one recipe by matching the
+Rupee charge. The forum quote supplies a concrete historical
+Rebecca preview recipe and a candidate ice-heart selection for
+Vincent. It does not give Vincent's Metron or Rupee cost or any
+of the underlying wire item IDs. The signed HTTP test passed,
+and the recovered save hash matched.
+
+### Metron Fragment visual identity and remaining wire gap
+
+DataDump batch 68 image 3367, dated June 18, 2021 in its filename,
+shows a named Rupee Shop offer of 60 Metron Fragments for 2,000
+Rupees. Its icon is a pile of blue shards. Batch 71 image 3539
+shows that pile next to a separate round blue crystal in Yuri's
+Transcendence materials. This corroborates the distinction between
+Fragments and Crystals for the historical recipe reports. The
+Transcendence image does not establish an Awakening recipe.
+
+A read-only header walk reached exact EOF in all 774 `.jet` files
+at the root of the imported asset directory. It found no resource
+names containing METRON or FRAG, or matching UI_ITM_30–39 or
+UI_ITM_40/42–49. This is a resource-name check. The fragment art
+could be stored under an unrelated or encoded name. UI_ITM_41 is
+the separately matched Crystal art. No authoritative Metron
+Fragment wire ID surfaced in this check, and the EM01 display
+ordering literal and OV1 reward literal remain unbound to it.
+
+Source image SHA-256 values are
+`6efa73e1c468bcadf8e6d299fb8cb61b60639edf2e700ed0206f9633221cda2c`
+(3367) and
+`17e6c6aef5ee62ae47df0ee7e9122c97bbe204585fca5ee274f83d6cd1ac96de`
+(3539). The signed HTTP regression passed. No lab or production
+references were added.
+
+### Awakened EXP needs its own progression table
+
+An Awakening recipe and stat row alone cannot reproduce post-Awakening
+levels. The recovered CSRUserLV implementation reads `/reference/GetLevel`
+`card_awk` rows with `awk_step`, `level`, `min_exp`, `upgrade_exp`
+and `sell_price`. It groups the rows by Awakening step, preserving input
+order. The original GetCardLevel at ELF 0x1090b46 selects the separate
+step-keyed table when step is nonzero. A missing key returns level one.
+An ordinary rank-five curve is therefore insufficient for an awakened
+Hunter, even if its owned EXP and rank are unchanged. The replica
+currently publishes empty `card_awk` and refuses training for positive
+steps. No original awakened EXP thresholds were found in this check.
+
+### Rebecca preview art and encounter identity
+
+The original CB0901 graph selects `CB0901_021_1` for a rank-5,
+level-20 Rebecca encounter. Actor index 137 explicitly binds
+that encounter to `ref_id: "021"` and `res_id: "C021"`. Its
+three skill types are 1, 2 and 4. A second source actor,
+`CB0003_C021` at index 48, uses the same art at rank 4.
+The recovered `021_1` localization has entries for all five
+skill slots, including types 3 and 5 absent from the encounters.
+The encounter suffix alone cannot identify the player Awakening
+art or supply that skill set.
+
+The current lab profile includes the four C021 body, Q, effects
+and sound JETs. All four index to exact EOF, with their resource
+names in the C021 namespace. The DataDump catalogue's C021_1
+prefix is labelled as an inference. The checked imports do not
+establish that prefix. C021 is available as an explicitly local
+preview choice, paired with the historically reported Rebecca
+recipe once material fixtures are provided. The actual player
+Awakening reference, art binding and native preview remain open.
+The signed HTTP regression passed and the recovered save hash
+matched.
+
+### Original initial Awakening screen and literal art dependencies
+
+In the original ELF, the scene manager creates
+`CSRPopUpAwakeLevelUp` at 0xe9c6cc and assigns the
+`SR_TRAINING_AWAKE` frame name at 0xe9c71e. The popup's
+`OnInit` passes `SR_AWAKE/SCENE_AWAKE` to `LoadView`
+at 0xb737e6–0xb737f0. The original and retained +15
+APK UI_XML logs both contain the exact
+`KO/SR_AWAKE/SCENE_AWAKE` record. Its 5,277-byte
+value matches SHA-256
+`35f61624c002c22f0b072e39c0c2d1aa1e8c6552690d4b97c290dd221eab13fb`.
+
+The literal layout dependencies resolve to N002_BG in
+N002.jet, IT_CO and IT_CO_S in UI_ITEM.jet, and MS_BG,
+BT_CH_P_O, BT_FI_BA, TR_ARROW1 and TR_ARW_B in UI_TUTO.jet.
+All three packages are embedded in the retained +15 APK.
+The 280-pack lab profile also serves N002.jet and UI_ITEM.jet.
+This establishes original XML and literal asset availability.
+It does not establish base-card art, dynamic recipe icons or
+rendering on a rank-5 guest. No APK or asset was modified.
+
+### Material display and confirmation gates
+
+The initial Awakening popup builds its material cards in
+`CSRPopUpAwakeLevelUp::SetAwakeMaterial`. It looks up the
+Awakening row at ELF 0xb755e6, opens the `ARR_MATERIAL`
+template at 0xb755f2 and builds an item thumbnail for each
+recipe entry. It reads owned quantity by the recipe item
+reference through `GetInstItemCnt` at 0xb75730.
+A preview fixture therefore needs an item catalogue row
+for each material it wants to draw. The recipe metadata
+and stock counts are independent, so a zero-stock guest
+can show the requirement without an inventory grant.
+
+On confirmation, the same popup runs `HasException` at
+0xb739b4 before it can dispatch `RequestCardAwake` at
+0xb73e44. That gate checks for a reference, compares the
+wallet to the row's gold price at 0xb74140–0xb74148 and
+compares owned item counts at 0xb74198–0xb741ca. This
+supports a shortage-path preview independently from a
+funded transaction test. Original material IDs and native
+preview execution remain open. Signed HTTP regression passed
+and the recovered save hash matched.
+
+### Android Rebecca preview with zero material stock
+
+A temporary router overlay scoped to the Fishing Sale QA guest
+published one response-only rank-5, level-30 Rebecca and one
+step-1 reference. It used ordinary C021 art and stats, local
+material IDs and the historical 3 Fire Hearts / 300 Metron
+Fragments / 30,000 Rupees quote. The imported heart art was
+IT_OVF_M. UI_ITM_41, the Crystal sprite, was used explicitly
+as a placeholder for the unresolved Fragment art.
+
+The client booted through signed GetCardAwaken and GetCardInven,
+then Village → Gym → Hunter List → Rebecca → Awaken rendered
+the two characters, the level-1 next-step badge, zero owned stock
+against both requirements and the 30,000 Rupee button. The
+preview displayed Strength 9209 → 8158 using the authored
+ordinary stat projection. That comparison is a fixture result.
+One press on the bottom Awaken button sent zero Awaken or
+AwakenOvercome requests with both materials missing.
+
+An initial router attempt called a method absent from the older
+lab server image and was corrected to its existing item reference
+method. A subsequent boot with a blank Fragment thumbnail
+crashed before GetCardAwaken. The retry with a valid placeholder
+reached the preview. This sequence does not establish the crash
+cause. The emulator and bridge were restarted after ADB initially
+had no device, and the original router was restored and verified
+after replay. The app was stopped. No preview Hunter or materials
+persisted in the guest, and the recovered source save hash matched.
+No settlement was exercised.
+
+### Ordinary material count is a first-match lookup
+
+For ordinary item references, the original
+`CSRInventory::GetInstItemCnt` walks the inventory tree from
+ELF 0xadceae. It compares the requested reference with the
+node string at offset 0x30. On the first match it returns
+the single quantity at node offset 0x18 (0xadcf42). On a
+miss it returns zero. This branch neither sums additional
+matching nodes nor checks a lock flag. The lookup alone
+cannot establish whether inventory ingestion coalesces
+same-reference stacks or filters locked entries before
+they reach this tree.
+
+The Awakening preview and its confirmation gate use this
+client count. It does not establish original server debit
+rules. The current local Overcome server still plans
+consumption from unlocked eligible stacks.
+
+The original `CSRInventory::SetItem` resolves the remaining
+duplicate-stack question for absolute inventory upserts. It
+searches the same tree at inventory offset 0x68 using the
+incoming record's 64-bit instance ID at offset 0x10
+(ELF 0xadc35a–0xadc3a8). It replaces that ID and inserts the
+supplied record. Two distinct instance IDs sharing a
+reference can coexist. The first-match walk visits nodes in
+ascending unsigned instance ID order, so a zero-quantity
+lower-ID row can mask positive stock in a higher-ID row.
+
+The reconstructed `GlobalSyncItemInstanceRequest.cpp` reads
+`inst_id`, `ref_id`, `qty`, and the two purchase counters
+from `/world/RefreshInven` and calls this upsert for each row.
+The server sends every requested owned stack, including
+zero-quantity rows used to repair stale cached quantities.
+The inspected native parser has no lock field or lock filter.
+The smallest-ID result therefore also applies when the server
+marks that row locked. Keep the server's eligible-stock check
+independent of this UI count. A funded duplicate-stack
+Awakening preview remains unverified on Android.
+
+### Reserved inventory count references
+
+Before scanning the ordinary tree, the original quantity getter
+matches eight exact strings. In original ELF coordinates, AP calls
+CalcTotalAP at 0xadcb2a and BP calls CalcTotalBP at 0xadcca6. FC,
+RP and VIP load PlayData offsets 0x148, 0x154 and 0x150 at
+0xadcbaa, 0xadcc28 and 0xadcd26 respectively. The VIP, MIXMD and
+FMD comparison literals resolve to 0x1d6a04b, 0x1d6a04f and
+0x1d6a055. MD reads CPVDataMgr +0x9c, FMD reads +0xa0, and
+MIXMD adds both 32-bit values at 0xadcda6. A stored ordinary
+stack with a reserved reference does not override that result.
+
+The recovered InventoryItemLookup dispatches these references using
+values supplied by the caller, including already calculated AP and BP
+totals. A compiled host check covered all eight branches, wrapping
+MIXMD addition, reserved-reference precedence, case sensitivity and
+the ordinary duplicate-stack path. Android runtime wiring remains
+unverified.
+
+### AP and BP totals in the reserved-reference branch
+
+CalcTotalAP at ELF 0xb5c848 starts from PlayData +0x130 and uses
+the active PlayData maximum at +0x13c. CalcTotalBP at 0xb5c676
+starts from PlayData +0x134 and uses the reference maximum at +0x268.
+For normal nonnegative recovery arithmetic, each limits the sum to
+the larger of current stock and the configured maximum. Existing
+above-cap stock survives. The two additional-point routines use
+next-charge deadlines at PlayData +0x160 and +0x164 and interval
+values at ReferenceData +0x270 and +0x274. A zero deadline substitutes
+a fresh GetCurServerTime sample before subtraction. At a stable
+clock second that yields one interval, so zero is unsuitable as an
+ordinary no-recovery deadline.
+
+The default server emits a nonzero next-charge deadline through
+resourceChargeTime and settles recovery against millisecond anchors.
+The wire deadline previously floored that anchor, allowing the native
+model to display recovery up to 999 ms early with aligned clocks.
+The server now rounds the wire deadline up. A client following that
+deadline can see recovery up to 999 ms after server settlement.
+Whole-second anchors and persisted recovery arithmetic retain their
+existing behavior. An AP/BP regression covers a fractional anchor
+at the settlement boundary. Android timing and zero-mode behavior
+remain unmeasured.
+
+CSRRefData::SetExtra maps GetExtra's `max_ap` and `max_bp` to
+ReferenceData +0x264 and +0x268 (ELF 0xdc8224 and 0xdc8272).
+It stores `ap_refresh_interval` and `bp_refresh_interval` as
+float32 at +0x270 and +0x274 (0xdc8348 and 0xdc83b4). Both
+additional-point routines explicitly truncate the float interval
+to signed integer seconds before the recovery calculation
+(0xb5cb48 and 0xb5ca70). The server's integer fixture intervals,
+300 and 1800, survive that conversion exactly.
+
+Native CalcTotalBP reads the global reference cap regardless of
+the user snapshot's `max_bp`. The server regenerates BP against
+the persisted game's `max_bp` while GetExtra publishes 10.
+All three recovered game records use 10, so this does not produce
+a cap mismatch for those records. An imported game with a custom
+BP cap can diverge after elapsed recovery. No cap normalization
+was applied. Android testing of custom caps remains open.
+
+The signed HTTP regression boots a disposable guest with the server clock
+set 999 ms into a second. Its decrypted Lobby Enter snapshot carries the
+rounded-up deadline for both resources, and the later Activity Supply
+receipt carries the corresponding AP deadline. This verifies the two
+wire shapes. Native timing still requires a lab replica with the new
+build and a sampled recovery boundary.
+
+A disposable Podman replica loaded the updated compiled clock helper
+and the 280-package lab profile on port 18090. It used a private
+temporary state path and read-only source and resource mounts. An
+HTTP request from the Android emulator shell to 10.0.2.2:18090
+received GetExtra status 200 with AP/BP caps 50/10 and intervals
+300/1800. The disposable replica was removed after the probe. This
+establishes emulator network reachability. The game still targets
+the existing lab port, so this probe does not exercise its countdown.
+
+An isolated Android trial booted the existing Fishing Sale QA guest
+against a disposable copy of the lab save on the normal emulator port.
+The copied guest started at 49/50 AP with a deadline ending in .999
+seconds. The first boot attempt exposed a required fishing-policy
+dependency when restoring the lab copy. With the original lab policy
+environment carried over, GetExtra and Lobby Enter returned 200.
+Android showed 49/50 in the last sample started 61 ms before the
+server deadline and 50/50 in the next sample about 9.4 seconds
+afterward. The screenshot sampling confirms visible native recovery
+across the deadline without measuring the precise transition time.
+The trial did not spend AP or exercise BP recovery. The trial instance
+was removed, the original replica was restarted, the app was stopped,
+and both the lab and recovered save hashes matched their baselines.
+
+The matching Android BP trial used the same policy environment
+and a disposable copy of the lab save. The guest started at 9/10
+BP with a deadline ending in .999 seconds. GetExtra and Lobby Enter
+returned 200. The native HUD showed 9/10 in the sample started
+6.506 seconds before the server deadline and 10/10 in the first
+sample started 0.906 seconds after it. This verifies displayed BP
+recovery across the deadline. The sampling window leaves the exact
+transition and BP spending unmeasured. The app was stopped, the
+trial container removed, and both baseline save hashes matched
+after the original replica restarted.
+
+The Arena regression now spends BP at cap with a clock ending in
+.999 seconds and asserts the rounded deadline in the flat
+BattleStart receipt. After settling that battle and advancing
+123 seconds, a second BP spend below cap keeps the same deadline.
+This verifies the server's partial-interval behavior through Arena.
+Native BP spending remains unverified in this clock trial.
+
+Arena's fault-injection test now also starts with zero BP and
+one point due. Both temporary-write and rename failures during
+lazy recovery preserve the saved bytes, BP, anchor, and battle
+state. A successful retry recovers and spends one point, keeps
+the residual interval, and returns the same receipt on replay.
+Lazy recovery and Arena admission are separate persistence
+boundaries. The existing failure tests cover Arena's own debit
+rollback independently.
+
+Arena admission now skips the idle refresh of capped resource
+anchors before processing a request. This allows its existing
+rollback to restore the original clock on a failed Start. A
+successful spend from the BP cap sets the new anchor, and due
+recovery still settles before admission. The fault-injection
+test checks old capped AP/BP anchors through an invalid Start
+and both write and rename failures. Other paths keep their
+existing idle refresh behavior, including ShopFuel receipts.
+
+A follow-up Android Fight Club trial booted the updated replica
+with 10/10 BP on a disposable copy of the Fishing Sale QA save.
+The first launch exited during reference loading with SIGSEGV and
+fault address 0x0. A retry registered successful lobby service
+traffic while the retained raw frame still showed Loading 0%.
+The server log contains no Arena BattleStart request. The fault
+is unassigned and the trial gives no evidence of a native BP
+debit. The disposable replica was removed, the original lab
+replica restarted, and both baseline save hashes matched.
+
+Android event-log correlation narrows that result. The first
+process died with a native crash, and Android resumed its launcher.
+The retry process became the top resumed activity, completed Lobby
+Enter, and had no recorded crash or exit before the trial cleanup
+force-stopped it. Opening the raw retry frame at a unique path
+confirmed Loading 0%. The Home image came from the first launch.
+The retry and successful BP recovery trial returned the same set
+of HTTP route paths, including GetHotDealSummaryList. With no
+missing route to isolate from these traces, the remaining startup
+gap is between receiving those callbacks and rendering the Village.
+The captured frames do not establish which callback or native
+loading transition stalled.
+
+The successful BP boot and the stalled Fight Club retry each logged
+85 successful HTTP responses from launcher base info onward. Two
+responses changed position. GetBattle dispatched before GetStage,
+GetCard and GetItem in the successful boot, and after all three in
+the stalled retry. GetUserDetail and GetIapMainIcon also switched
+order near the end of lobby loading. The initial crash trace had
+the same late GetBattle dispatch as the retry. The lab sends spaced
+responses in request arrival order and does not enforce a fixed
+reference order. These traces identify a timing variable for an
+isolated replay. They establish neither the client's callback
+execution order nor the cause of the crash or stall.
+
+A follow-up disposable run used 120 ms diagnostic response spacing
+in place of 40 ms. The client held one PID, rendered the Village
+with 10/10 BP, and accepted navigation to the upper Village and
+side menu. GetBattle still dispatched after GetStage, GetCard and
+GetItem, so late GetBattle alone cannot explain the earlier stall.
+One successful run cannot establish that spacing fixed startup.
+No Arena route was reached during the bounded trial. Cleanup
+restored the original lab replica and both save hashes matched.
