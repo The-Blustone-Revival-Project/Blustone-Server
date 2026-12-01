@@ -19,7 +19,7 @@ import { skillLevelRows } from "./skill-training.js";
 import { ordinaryHunterLevels } from "./hunter-levels.js";
 import { fixtureSkillSlots } from "./skills.js";
 import { MATERIAL_SKILL_PROFILE } from "./material-skill-projection.js";
-import { balanceOrdinaryHunters } from "./revival-balance.js";
+import { balanceOrdinaryHunters, revivalBalanceEnabled } from "./revival-balance.js";
 import { projectOrdinaryStats } from "./ordinary-stat-projection.js";
 import { additionalMaterialReferences } from "./character-materials.js";
 import { RECOVERED_MONSTER_NAMESPACES, requireSelectedMonsterArt } from "./monster-art.js";
@@ -771,6 +771,11 @@ const CAMPAIGN_AREA_SEEDS: AreaSeed[] = [
 const AREA_SEEDS: AreaSeed[] =
   CAMPAIGN_MODE === "minimal" ? LEGACY_AREA_SEEDS : CAMPAIGN_AREA_SEEDS;
 
+// ST003 owns the red-rock map, preparation art and scrolling battlefield visible in
+// the 2019 Midgard footage. Smaller custom manifests can use the existing fallback.
+const snowfieldsScenery = revivalBalanceEnabled && CAMPAIGN_MODE === "full" &&
+  (process.env.BLUSTONE_PACKAGE_NAMES ?? "").split(",").includes("ST003.jet");
+
 /**
  * Link serials are published **1-based, in position order** (`1..10`), which is
  * what the CSV cannot be trusted to say and what the device is proven to
@@ -802,7 +807,9 @@ function buildArea(seed: AreaSeed): AreaRecord {
     dialog_id: seed.dialog_id,
     // [RECOVERED] the mission-map BACKDROP ART name, not an environment id -
     // see FIXTURE_AREA_BACKDROP_ART for the full chain and the measurement.
-    resource_id: FIXTURE_AREA_BACKDROP_ART,
+    resource_id: snowfieldsScenery && seed.id === "n_01" &&
+      (!process.env.BLUSTONE_AREA_BACKDROP_ART || FIXTURE_AREA_BACKDROP_ART === "LOCAL_MAP")
+      ? "ST003BG" : FIXTURE_AREA_BACKDROP_ART,
     explore_id: seed.explore_id,
     stage,
     achieve_reward: areaAchieveRewards(seed.id, stage.length),
@@ -1085,6 +1092,10 @@ export const FIXTURE_STAGE_ENVIRONMENT_IDS: readonly string[] = (() => {
   return ids;
 })();
 
+export const defaultStageScenery = Object.freeze({
+  res_prefix: FIXTURE_STAGE_ENVIRONMENT_IDS[0], thumb: FIXTURE_STAGE_THUMB_ART,
+});
+
 /**
  * One stage record.
  *
@@ -1097,6 +1108,7 @@ function stageRecord(stageId: string, serial: number) {
   // native table is keyed on. `gold`, `order`, `type`, `value` and `item` were
   // all being read and were missing.
   const terms = snowfieldBattleTerms(stageId);
+  const scenicStage = snowfieldsScenery && terms !== undefined;
   return {
     id: stageId,
     ap_cost: terms?.fuel ?? 1,
@@ -1114,12 +1126,12 @@ function stageRecord(stageId: string, serial: number) {
     // `std::map<string,ENV_INFO>` key. See
     // {@link FIXTURE_STAGE_ENVIRONMENT_IDS} for the full chain and for why a
     // value that is not a real row is fatal rather than degraded.
-    res_prefix: FIXTURE_STAGE_ENVIRONMENT_IDS[0],
+    res_prefix: scenicStage && !process.env.BLUSTONE_STAGE_ENVIRONMENT_ID?.trim() ? "3" : defaultStageScenery.res_prefix,
     // [RECOVERED] an ART name (the mission-map node thumbnail), not a selector.
     // It shares no namespace with `res_prefix` above or with the area's
     // `resource_id`; all three are separately named constants so one string can
     // never be published into two namespaces again.
-    thumb: FIXTURE_STAGE_THUMB_ART,
+    thumb: scenicStage && !process.env.BLUSTONE_STAGE_THUMB_ART?.trim() ? "STI003B" : defaultStageScenery.thumb,
     story_id: "",
     begin_dialog_id: "",
     end_dialog_id: "",

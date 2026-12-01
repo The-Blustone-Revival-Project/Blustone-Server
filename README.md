@@ -2,6 +2,8 @@
 
 A local TypeScript/Express compatibility server for the preserved BLUSTONE client. The default E6 resource profile remains pinned to 139 packages and stamp 1634683. Many original systems remain compatibility fixtures or explicitly unsupported; this is not a claim of complete game functionality.
 
+[Gameplay coverage and remaining milestones](docs/gameplay-coverage.md)
+
 ## Run on Windows
 
 Requires Node.js22 or later and Python3.10 or later. A Git clone and the Docker

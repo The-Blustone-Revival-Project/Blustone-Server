@@ -1,4 +1,4 @@
-import { starterStages, starterStageMonstersByStageId, type StageMonsterRecord } from "./bootstrap.js";
+import { defaultStageScenery, starterStages, starterStageMonstersByStageId, type StageMonsterRecord } from "./bootstrap.js";
 
 const fourWaveLab = process.env.BLUSTONE_LAB_SEARCH_FOUR_WAVES === "1";
 export const SEARCH_BOX_REWARD_PREVIEW = fourWaveLab && process.env.BLUSTONE_LAB_SEARCH_BOX_REWARDS === "1";
@@ -17,7 +17,7 @@ export const SEARCH_WAVE_COUNT = fourWaveLab ? 4 : 2;
 export function searchStageReference() {
   const base = starterStages.stage.find((row) => row.id === "n_01_07") ?? starterStages.stage[0];
   if (!base) throw new Error("Search stage requires a published base reference");
-  return { ...base, id: SEARCH_STAGE_ID, title: "Hunter Search", gold: 0, character_exp: 0, group_exp: 0 };
+  return { ...base, ...defaultStageScenery, id: SEARCH_STAGE_ID, title: "Hunter Search", gold: 0, character_exp: 0, group_exp: 0 };
 }
 export function searchStageMonsters(): StageMonsterRecord {
   const base = starterStageMonstersByStageId.n_01_01;

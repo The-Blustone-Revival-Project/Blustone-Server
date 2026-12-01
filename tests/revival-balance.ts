@@ -7,7 +7,7 @@ import { repositoryPath } from "../src/paths.js";
 
 const profile = JSON.parse(readFileSync(repositoryPath("config/profiles/current-later-episodes-skills.json"), "utf8"));
 Object.assign(process.env, profile.env, { BLUSTONE_REVIVAL_BALANCE: "blustone-2" });
-const { starterReference, starterStages } = await import("../src/bootstrap.js");
+const { starterReference, starterStages, starterAreas } = await import("../src/bootstrap.js");
 const { balanceOrdinaryHunters } = await import("../src/revival-balance.js");
 const { ServerState } = await import("../src/state.js");
 const { gameResponse } = await import("../src/game-routes.js");
@@ -53,6 +53,13 @@ try {
   const owner = game.starter_cards[0];
   const startGold = game.gold;
   const earlyStages = starterStages.stage.slice(0, 7).map(row => row.id);
+  assert.equal(starterAreas.area.find(area => area.id === "n_01")?.resource_id, "ST003BG");
+  assert.ok(starterAreas.area.filter(area => area.id !== "n_01").every(area => area.resource_id === "LOCAL_MAP"));
+  assert.ok(starterStages.stage.slice(0, 7).every(stage => stage.res_prefix === "3" && stage.thumb === "STI003B"));
+  assert.ok(starterStages.stage.slice(7).every(stage => stage.res_prefix === "99" && stage.thumb === "ST001"));
+  const { searchStageReference } = await import("../src/search-stage.js");
+  assert.equal(searchStageReference().res_prefix, "99");
+  assert.equal(searchStageReference().thumb, "ST001");
   const payouts = [56, 54, 54, 54, 56, 52, 52];
   assert.deepEqual(starterStages.stage.slice(0, 8).map(stage => stage.gold), [...payouts,10]);
   assert.deepEqual(starterStages.stage.slice(0, 8).map(stage => stage.ap_cost), [6,6,6,6,6,6,6,1]);
