@@ -1269,7 +1269,15 @@ try {
     assert.deepEqual(after.guilds,before.guilds,'Established joined Guild records must survive compiled restart and unrelated writes');
     assert.deepEqual((await secure('/guild/GetDetailInfo',{...auth,guild_id:'[7001]'})).ret_data,{guilds:before.guilds},'Full details remain available across compiled restart');
   }
-  for(const entry of before.gameStates) {
+  for(const saved of before.gameStates) {
+    const entry=structuredClone(saved);
+    // The Search migration remembers a prior Sylvester victory only when its saved receipt proves a full clear.
+    const search=entry[1].search;
+    const wave=search?.last?.receipt?.wave;
+    if(search?.cleared_explore===undefined && search?.last?.attempt?.ref_id==='017' &&
+        Number.isInteger(wave?.max_wave) && wave.max_wave>0 && wave.cleared_wave===wave.max_wave) {
+      search.cleared_explore=['017'];
+    }
     const found=after.gameStates.find(row=>JSON.stringify(row[0])===JSON.stringify(entry[0]));
     if(exerciseEpisodeWallet&&entry[0]===episodePvid) {
       const actual=structuredClone(found[1]),expected=structuredClone(entry[1]);expected.gold=100100;expected.gacha_free_qty=50;
