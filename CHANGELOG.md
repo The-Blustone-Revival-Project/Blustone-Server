@@ -2,6 +2,13 @@
 
 Release descriptions focus on game features and recovered content. The first public release introduces the available game; later versions describe changes from that public baseline.
 
+## 1.3.0 — 2026-12-01
+
+- Added an optional Blustone 2 balance for Hunters, the first seven Midgard Snowfields stages and Akasha’s Fight Chip offer.
+- Pending Snowfields battles retain their quoted rewards across restarts and balance changes.
+
+See the [1.3.0 release notes](releases/1.3.0.md).
+
 ## 1.2.0 — 2026-10-26
 
 - Added verified resource installation and explicit local Guild/chat, dispatch, Mirage, fishing and progression workflows.

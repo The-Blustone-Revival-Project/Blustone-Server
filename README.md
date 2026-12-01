@@ -17,7 +17,7 @@ npm start
 ```
 
 `npm run setup` verifies existing resources or downloads and imports the pinned
-[v1.2.0 resource ZIP](https://github.com/The-Blustone-Revival-Project/Blustone-Server/releases/tag/v1.2.0)
+[v1.3.0 resource ZIP](https://github.com/The-Blustone-Revival-Project/Blustone-Server/releases/tag/v1.3.0)
 (about1.1GB). It checks SHA-256 and all968 manifest files, skips downloading when
 they are already correct, and never overwrites differing files or account saves.
 For an offline copy, use `npm run setup -- --bundle PATH_TO_RESOURCE_ZIP`.
