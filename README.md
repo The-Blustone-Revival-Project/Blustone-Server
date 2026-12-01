@@ -68,10 +68,11 @@ separate save. This example selects the 40-Hunter content profile.
 npm start -- --profile current-later-episodes-skills --revival-balance --state-file local/balance-playtest.json
 ```
 
-The switch selects new ordinary Hunter stats, first-clear Rupees for the first
-three Snowfield stages, and a dated Akasha price when her Fight Chip offer is
-enabled. It changes the effective stats of existing owned Hunters in that
-process. See the [measured values and tuning assumptions](docs/revival-balance-2026-11-23.md).
+The switch recalibrates ordinary Hunter stats and the first seven Snowfields
+stages. Those stages cost six Fuel, pay 378 Rupees across their first victories,
+and pay 55 Rupees on each subsequent completed victory. The mode also uses
+the 2019 Akasha price when her Fight Chip offer is enabled. It affects existing
+owned Hunters in that process. See the [balance settings and evidence](docs/revival-balance-2026-12-01.md).
 
 Historical Hunter trace requirements are available with
 `BLUSTONE_TRACE_THRESHOLD_PROFILE=archive-images-2017-2018`: Sylvester20 and

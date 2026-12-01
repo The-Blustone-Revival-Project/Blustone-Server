@@ -975,7 +975,19 @@ try {
   if (process.env.BLUSTONE_REVIVAL_BALANCE === 'blustone-2') {
     const row = ordinaryReferences.find(card => card.base.id === '004').stat.find(stat => stat.rank === 1);
     assert.deepEqual(['hp','atk','def'].map(field => Number(row[field]) + Number(row[field + '_up'])),
-      [156,161,166], 'Authenticated Tyltyl Lv1 core before bonuses');
+      [156,108,111], 'Authenticated Tyltyl Lv1 core before bonuses');
+    if (profileName === 'current-later-episodes-skills') {
+      for (const [id, expected] of [['008',[543,362,372]],['023',[637,507,358]]]) {
+        const panel = ordinaryReferences.find(card => card.base.id === id).stat.find(stat => stat.rank === 3 && stat.awk_step === 0);
+        assert.deepEqual(['hp','atk','def'].map(field => Number(panel[field]) + Number(panel[field + '_up'])),expected);
+      }
+    }
+    const stages = (await secure('/reference/GetStage',auth)).ret_data;
+    const opening = stages.filter(stage => /^n_01_0[1-7]$/.test(stage.id));
+    assert.equal(opening.length,7);
+    assert.deepEqual(opening.map(stage => stage.gold),[56,54,54,54,56,52,52]);
+    assert.deepEqual(opening.map(stage => stage.character_exp),[100,100,100,100,67,67,67]);
+    assert.ok(opening.every(stage => stage.ap_cost === 6));
   }
   if(exerciseEquipment) {
     assert.deepEqual(ordinaryReferences.find(card=>card.base.id==='001').equipment,exerciseEquipmentUpgrade?
@@ -1021,9 +1033,14 @@ try {
     assert.equal(monsterReference[exerciseMonster].atk,'10');
     assert.equal(monsterReference[exerciseMonster].def,'5');
   }
-  const materialsIds=profileName==='current-e6-materials18'
-    ? ['009','010','012','013','014','017','030','036','040','048','049','054']
-    : ['009','010','012','013','017','036','040','049'];
+  const materialReferenceSets = {
+    'current-e6-materials18': ['009','010','012','013','014','017','030','036','040','048','049','054'],
+    'current-later-episodes-skills': [
+      '007','008','009','010','011','012','013','014','016','017','018','019','020','021','023','024','028',
+      '030','035','036','039','040','041','043','046','048','049','052','054','056','057','064','068','071',
+    ],
+  };
+  const materialsIds=materialReferenceSets[profileName] ?? ['009','010','012','013','017','036','040','049'];
   const expectedReferenceCount=profile.env.BLUSTONE_CARD_REFERENCE_PROFILE==='materials'?6+materialsIds.length:6;
   assert.equal(ordinaryReferences.length,expectedReferenceCount,'Compiled ordinary reference profile');
   if(profile.env.BLUSTONE_CARD_REFERENCE_PROFILE==='materials') {

@@ -22,10 +22,14 @@ assert.equal(starterReference.length, 40);
 const akasha = rowFor("008", 3);
 assert.deepEqual(core(akasha, 1), [543, 362, 372]);
 assert.deepEqual([akasha.spd, akasha.crt_chance, akasha.crt_dmg, akasha.hp_regen], ["7", "12", "193", "15"]);
-for (const [id, hpReadings] of [["001", [173, 175, 177]], ["004", [156, 157, 158]]] as const) {
-  assert.deepEqual([1, 2, 3].map(level => core(rowFor(id, 1), level)[0]), hpReadings);
+for (const [id, hpReadings] of [["001", [173, 175, 177, 179]], ["004", [156, 157, 158, 159]]] as const) {
+  assert.deepEqual([1, 2, 3, 4].map(level => core(rowFor(id, 1), level)[0]), hpReadings);
 }
-assert.deepEqual(core(rowFor("004", 1), 1), [156, 161, 166]);
+assert.deepEqual(core(rowFor("004", 1), 1), [156, 108, 111]);
+assert.deepEqual(core(rowFor("023", 3), 1), [637, 507, 358]);
+assert.deepEqual(core(rowFor("001", 1), 1), [173, 154, 113]);
+assert.equal(core(rowFor("001", 1), 25)[0], 221); // Recorded full party HP is 222.
+assert.equal(core(rowFor("004", 1), 26)[0], 181);
 for (const card of starterReference) {
   for (const row of card.stat) {
     if (row.awk_step !== 0) continue;
@@ -48,19 +52,34 @@ try {
   const game = state.gameFor(state.accountFor(auth, {}));
   const owner = game.starter_cards[0];
   const startGold = game.gold;
-  const earlyStages = ["n_01_01", "n_01_02", "n_01_03"];
-  assert.deepEqual(starterStages.stage.slice(0, 4).map(stage => stage.gold), [56, 54, 54, 10]);
+  const earlyStages = starterStages.stage.slice(0, 7).map(row => row.id);
+  const payouts = [56, 54, 54, 54, 56, 52, 52];
+  assert.deepEqual(starterStages.stage.slice(0, 8).map(stage => stage.gold), [...payouts,10]);
+  assert.deepEqual(starterStages.stage.slice(0, 8).map(stage => stage.ap_cost), [6,6,6,6,6,6,6,1]);
   const play_info = JSON.stringify({clear: 1});
-  for (let battle = 0; battle < 10; battle++) {
-    const stage_id = earlyStages[battle] ?? earlyStages[0];
-    const start = state.startMission({...auth, stage_id, deck_inst_id_1: owner.inst_id}, {});
-    assert.equal(start.result_code, 1);
+  const fuel = game.ap;
+  const first = { ...auth, stage_id: earlyStages[0], deck_inst_id_1: owner.inst_id };
+  state.startMission(first, {});
+  state.startMission(first, {});
+  assert.equal(game.ap, fuel - 6);
+  state.completeMission({...first, play_info: JSON.stringify({clear: 0})}, {});
+  assert.equal(game.ap, fuel);
+  for (const [i, stage_id] of earlyStages.entries()) {
+    assert.equal(state.startMission({...first, stage_id}, {}).result_code, 1);
     const result = state.completeMission({...auth, stage_id, play_info}, {});
-    assert.equal((result.ret_data as {accepted: boolean}).accepted, true);
+    assert.equal((result.ret_data as {reward:{gold:number}}).reward.gold, payouts[i]);
   }
+  assert.equal(game.gold, startGold + 378);
+  const replay = {...first, stage_id: earlyStages[3]};
+  assert.equal(state.startMission(replay, {}).result_code, 1);
+  assert.equal(game.ap, fuel - 48);
+  assert.equal((state.completeMission({...replay, play_info}, {}).ret_data as {reward:{gold:number}}).reward.gold, 55);
+  assert.equal((state.completeMission({...replay, play_info}, {}).ret_data as {reward:{gold:number}}).reward.gold, 0);
+  assert.equal(state.startMission(replay, {}).result_code, 2001);
+  assert.equal(game.gold, startGold + 433);
   const trained = game.starter_cards.find(card => card.inst_id === owner.inst_id)!;
-  assert.equal(trainingCurve(trained)?.level, 2);
-  assert.equal(game.gold, startGold + 164);
+  assert.equal(trained.exp, 701);
+  assert.equal(trainingCurve(trained)?.level, 8);
   const row = rowFor(trained.ref_id, Number(trained.rank));
   assert.ok(core(row, 2).every((value, i) => value > core(row, 1)[i]));
   const bytes = readFileSync(file);
@@ -81,6 +100,7 @@ try {
     const state = new ServerState("http://localhost", file);
     const result = state.completeMission({...second, stage_id, play_info}, {});
     assert.equal(result.ret_data.reward.gold, 56);
+    assert.equal(Object.values(result.ret_data.card)[0].cur, 100);
     assert.equal(state.completeMission({...second, stage_id, play_info}, {}).ret_data.reward.gold, 0);
     assert.equal(state.startMission({...second, stage_id: "n_01_02"}, {}).result_code, 1);
   `, stateUrl.href], {input, env: {...process.env, BLUSTONE_REVIVAL_BALANCE: "off"}});

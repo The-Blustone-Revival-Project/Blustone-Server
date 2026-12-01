@@ -1,5 +1,5 @@
 /** Optional revival rules. Observations and modeling choices are documented in
- * docs/revival-balance-2026-11-23.md. Only ordinary Hunter reference rows use
+ * docs/revival-balance-2026-12-01.md. Only ordinary Hunter reference rows use
  * these stats. The native base term includes one growth increment at level 1. */
 import { balanceArchiveObservations } from "./material-stat-projection.js";
 
@@ -17,8 +17,12 @@ const fields = ["hp", "atk", "def"] as const;
 const akashaPanel: Core = [543, 362, 372];
 // Rank-one HP is calibrated from a 2019 fresh party. 182 times Tyltyl's
 // archive HP ratio rounds to the observed 156. Rank two interpolates HP.
+// Preserve Akasha's measured ATK:HP and DEF:HP proportions below three stars.
+const scaledAkasha = (hp: number): Core =>
+  [hp, Math.round(hp * akashaPanel[1] / akashaPanel[0]), Math.round(hp * akashaPanel[2] / akashaPanel[0])];
+const hermesPanel: Core = [637, 507, 358];
 const rankTargets: readonly Core[] = [
-  [182, 181, 186], [314, 272, 279], akashaPanel, [869, 579, 595], [1412, 941, 967],
+  scaledAkasha(182), scaledAkasha(314), akashaPanel, [869, 579, 595], [1412, 941, 967],
 ];
 // Local shapes used when a Hunter has no admitted archive observation.
 const roleShape: Record<number, Core> = {
@@ -36,10 +40,12 @@ export function balanceOrdinaryHunters<T extends Hunter>(hunters: T[]): T[] {
     // A custom ID can reuse starter art. Art alone cannot identify the Hunter.
     if (res_prefix !== "C" + id || !(role in roleShape)) return hunter;
     const akasha = id === "008" && !is_main;
+    const hermes = id === "023" && !is_main;
     const roleStats = archive[roleDonor[role]].values;
     const observed = is_main ? undefined : archive[id]?.values;
     const shape = fields.map((field, i) => {
       if (akasha) return 1;
+      if (hermes) return hermesPanel[i] / akashaPanel[i];
       if (is_main && field === "hp") return 173 / rankTargets[0][0];
       // Historical display ratios supply limited Hunter-specific variation.
       // Do not assign the catalogue Lantern observation to the main avatar.
@@ -66,7 +72,7 @@ export function balanceOrdinaryHunters<T extends Hunter>(hunters: T[]): T[] {
         core[field + "_up"] = String(growth);
       }
       return {...row, ...core,
-        spd: akasha ? "7" : secondary.spd,
+        spd: akasha ? "7" : hermes ? "8" : secondary.spd,
         crt_chance: akasha ? "12" : secondary.crt_chance,
         crt_dmg: akasha ? "193" : secondary.crt_dmg,
         penetration: akasha ? "0" : secondary.penetration,

@@ -47,7 +47,7 @@ import {guildLevelBenefits,guildBenefitStrings,guildContributionPoints,guildCont
 import {BADWORD_SOURCE,originalBadwordMatcher} from "./badword-source.js";
 import { GUILD_SPRITE_EMBLEMS,GUILD_EMBLEM_SOURCE,verifyGuildEmblemSource } from "./guild-emblems.js";
 import {repositoryPath} from "./paths.js";
-import { campaignFirstClearGold, LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP } from "./campaign-reward-policy.js";
+import { campaignFirstClearGold, LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP, snowfieldBattleTerms } from "./campaign-reward-policy.js";
 import type { CampaignTraceContext } from "./campaign-receipt-trace.js";
 import { mirageLobby, mirageFriendFloors,mirageEndRefusal } from "./mirage.js";
 import {configuredFishingItems,type FishingItemReference} from "./fishing-item-references.js";
@@ -4231,10 +4231,13 @@ export class ServerState {
     // Native StageConfirm callback e8e670 gates admission ONLY on result_code.
     // accepted:false with code1 still writes MissionAutoPlayResult and enters scene4.
     // Failure2001 is local policy; Complete retains its distinct success-code refusals.
-    if (game.ap < 1) return this.envelope({ accepted: false, stage_id: stageId, error_code: "AP_EMPTY" }, { result_code: 2001, code: 2001 });
+    const stage = starterStages.stage.find(row => row.id === stageId);
+    const terms = stage && snowfieldBattleTerms(stageId);
+    const fuel = stage?.ap_cost ?? 1;
+    if (game.ap < fuel) return this.envelope({ accepted: false, stage_id: stageId, error_code: "AP_EMPTY" }, { result_code: 2001, code: 2001 });
     const apRefundCap = Math.max(game.max_ap, game.ap);
     if (game.ap >= game.max_ap) game.ap_updated_at = now;
-    game.ap -= 1;
+    game.ap -= fuel;
     game.active_stage_id = stageId;
     // Random suffix as well as the timestamp: two fresh starts for one account
     // can land in the same millisecond (a fast test, or a client that retries
@@ -4255,7 +4258,8 @@ export class ServerState {
       enemy_count: 1,
       result: 0,
       stars: 0,
-      ap_spent: 1,
+      ap_spent: fuel,
+      ...(terms ? {win_rewards: {card_exp: terms.cardExp, replay_gold: terms.replayGold}} : {}),
       ap_refund_cap: apRefundCap,
     };
     const missionId = `local-${stageId}`;
@@ -4401,7 +4405,8 @@ export class ServerState {
     // policy grants advertised character_exp on each new matching battle win.
     // Bind to snapshotted participants, never an edited lobby formation.
     const cardExp: Record<string, { prev: number; cur: number }> = {};
-    const hunterReward = starterStages.stage.find((stage) => stage.id === stageId)?.character_exp ?? 0;
+    // Older attempts started with the previous fixture quote of 10 XP for known stages.
+    const hunterReward = active.win_rewards?.card_exp ?? (starterStages.stage.some(stage => stage.id === stageId) ? 10 : 0);
     if (cleared && active && Number.isSafeInteger(hunterReward) && hunterReward > 0) {
       const owned = [...game.starter_cards, ...game.recruited_cards];
       for (const id of [...new Set(active.deck_inst_ids.filter((id) => id > 0))].slice(0, 4)) {
@@ -4425,7 +4430,7 @@ export class ServerState {
     //
     // Extended 2026-10-03 with `cleared`: a defeat pays nothing and does NOT
     // consume the stage's first clear, so losing and then winning the same stage
-    // still pays exactly once. Before this, a defeat was indistinguishable from a
+    // still pays the first-clear bonus exactly once. Before this, a defeat was indistinguishable from a
     // win and paid out.
     const firstClear = cleared && !alreadyCleared;
     // Native guide confirms capsules come from general stages. Amount/rate is
@@ -4442,7 +4447,7 @@ export class ServerState {
     // during a pending battle. Older reservations used the 10-Rupee fixture.
     const balanceQuote = campaignFirstClearGold(stageId, true);
     const acceptedQuote = mission?.reward_gold === balanceQuote ? balanceQuote : 10;
-    const rewardGold = firstClear ? acceptedQuote : 0;
+    const rewardGold = firstClear ? acceptedQuote : cleared ? active.win_rewards?.replay_gold ?? 0 : 0;
     const rewardExp = firstClear ? FIXTURE_STAGE_CLEAR_EXP : 0;
     const previousOrders = earnedStageOrders(game, stageId);
     if (firstClear && itemDrops.length) recordVictoryNotice(game.mail, stageId, now);

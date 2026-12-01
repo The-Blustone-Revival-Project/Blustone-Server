@@ -95,6 +95,8 @@ export interface LocalBattleState {
   stars: number;
   /** Actual fuel charged at Start; absent legacy attempts are not inferred. */
   ap_spent?: number;
+  /** Optional saved Start quote for the balanced Snowfields. */
+  win_rewards?: { card_exp: number; replay_gold: number };
   /** Refund ceiling preserves fuel that already exceeded the normal cap. */
   ap_refund_cap?: number;
 }
@@ -519,6 +521,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+function validWinRewards(value: unknown): value is NonNullable<LocalBattleState["win_rewards"]> {
+  if (typeof value !== "object" || value === null) return false;
+  const row = value as Record<string, unknown>;
+  return [row.card_exp, row.replay_gold].every(n => typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= 0x7fffffff);
+}
+
 function normalizeBattleState(raw: object): LocalBattleState {
   const value = raw as Record<string, unknown>;
   const state = value.state === "completed" ? "completed" : "active";
@@ -534,6 +542,7 @@ function normalizeBattleState(raw: object): LocalBattleState {
     enemy_count: Number.isSafeInteger(value.enemy_count) ? Math.max(0, Number(value.enemy_count)) : 0,
     result: Number.isSafeInteger(value.result) ? Number(value.result) : 0,
     stars: Number.isSafeInteger(value.stars) ? Number(value.stars) : 0,
+    ...(validWinRewards(value.win_rewards) ? {win_rewards: value.win_rewards} : {}),
     ap_spent: Number.isSafeInteger(value.ap_spent) && Number(value.ap_spent) >= 0
       ? Number(value.ap_spent) : 0,
     ap_refund_cap: Number.isSafeInteger(value.ap_refund_cap) && Number(value.ap_refund_cap) >= 0
