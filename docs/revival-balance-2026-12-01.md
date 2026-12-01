@@ -1,6 +1,6 @@
 # Blustone 2 balance settings
 
-Run `npm start -- --profile current-later-episodes-skills --revival-balance --state-file local/balance-playtest.json` to select the mode. The profile publishes 40 ordinary Hunters. Estimates below are revival choices. The reference measurements and timestamps are in [DataDump’s November release](https://github.com/The-Blustone-Revival-Project/Blustone-DataDump/releases/tag/2026-11-23.2).
+Run `npm start -- --profile current-snowfields --state-file local/balance-playtest.json` to select the mode. The profile publishes 40 ordinary Hunters. Estimates below are revival choices. The reference measurements and timestamps are in [DataDump’s November release](https://github.com/The-Blustone-Revival-Project/Blustone-DataDump/releases/tag/2026-11-23.2).
 
 ## Hunters
 
@@ -16,6 +16,10 @@ For ranks one and two, we scale Akasha’s measured ATK and DEF in proportion to
 The integer growth term gives the level-25/26 Captain 221/223 HP before bonuses, one below the recorded 222/224 at both levels. Tyltyl matches the sampled 180/181. The available Strength readings do not uniquely determine starter ATK or DEF. The Blustone 1 Tyltyl panel has all three stats at 147. It belongs to an earlier balance era. [Hunter footage and archive limits](https://github.com/The-Blustone-Revival-Project/Blustone-DataDump/blob/2026-11-23.2/findings/balance-research-2026-11-23.md)
 
 ## Midgard Snowfields
+
+The `current-snowfields` profile adds the original `M002`, `M004` and `M007` packs to the 280-package later Episode profile (283 packages, resource stamp 1634802). Five ordinary fights now use separate preparation portraits and a five-actor combat sequence. The first and fifth stages still use the compatibility encounter. Area 5 needs a scripted fight against Lapis, a guided Dispatch and a retry.
+
+Areas 2, 3, 4, 6 and 7 use opponent Strength 650, 800, 950, 1,300 and 1,450 respectively. The last two are readings from the footage. The first three are estimates. Early boss HP starts at the visible 450. Remaining combat values, level assignments and stage multipliers are provisional. The Area 7 preview in the footage shows a level-20 owl. The Server currently sends level 10 for the shared owl. In the Area 2 lab preview the client displayed level 1 on all three opponents despite receiving level 10. [Footage and artwork](https://github.com/The-Blustone-Revival-Project/Blustone-DataDump/blob/main/datasets/campaign/README.md#snowfields-opponents)
 
 | Stages | Fuel per start | First victory, Rupees | Subsequent victory, Rupees | Participating Hunter XP per win |
 | --- | ---: | --- | ---: | ---: |

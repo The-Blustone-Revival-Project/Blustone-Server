@@ -972,11 +972,12 @@ try {
     assert.equal((await secure(route,{...auth,daily_quest_id:'TEST_ONLY_QUEST',id:'TEST_ONLY_QUEST',serial:'1',target_val:'5'},
       {allowPlainRefusal:true})).result_code,2001,'Missing quest data must not grant mock success');
   const ordinaryReferences=(await secure('/reference/GetCard',auth)).ret_data;
-  if (process.env.BLUSTONE_REVIVAL_BALANCE === 'blustone-2') {
+  const laterRoster = ['current-later-episodes-skills', 'current-snowfields'].includes(profileName);
+  if ((profile.env.BLUSTONE_REVIVAL_BALANCE ?? process.env.BLUSTONE_REVIVAL_BALANCE) === 'blustone-2') {
     const row = ordinaryReferences.find(card => card.base.id === '004').stat.find(stat => stat.rank === 1);
     assert.deepEqual(['hp','atk','def'].map(field => Number(row[field]) + Number(row[field + '_up'])),
       [156,108,111], 'Authenticated Tyltyl Lv1 core before bonuses');
-    if (profileName === 'current-later-episodes-skills') {
+    if (laterRoster) {
       for (const [id, expected] of [['008',[543,362,372]],['023',[637,507,358]]]) {
         const panel = ordinaryReferences.find(card => card.base.id === id).stat.find(stat => stat.rank === 3 && stat.awk_step === 0);
         assert.deepEqual(['hp','atk','def'].map(field => Number(panel[field]) + Number(panel[field + '_up'])),expected);
@@ -988,6 +989,18 @@ try {
     assert.deepEqual(opening.map(stage => stage.gold),[56,54,54,54,56,52,52]);
     assert.deepEqual(opening.map(stage => stage.character_exp),[100,100,100,100,67,67,67]);
     assert.ok(opening.every(stage => stage.ap_cost === 6));
+    if (profileName === 'current-snowfields' && !exerciseMonster) {
+      assert.deepEqual(opening.map(row => row.power), [1,650,800,950,1,1300,1450]);
+      for (const [stage_id,boss] of [['n_01_02','M019'],['n_01_03','M012'],['n_01_04','M019'],['n_01_06','M020'],['n_01_07','M012']]) {
+        const encounter = (await secure('/reference/GetTargetStageMonster',{...auth,stage_id})).ret_data[stage_id];
+        assert.deepEqual(encounter.wave_list.map(wave => wave.length), [4,1]);
+        assert.equal(encounter.wave_list[1][0].ref_id, boss);
+        assert.equal(encounter.show_thumbnail[2], boss);
+        const ids = encounter.wave_list.flat().map(actor => actor.ref_id);
+        const refs = (await secure('/reference/GetMonster',{...auth,list:JSON.stringify(ids)})).ret_data;
+        for (const id of ids) assert.equal(refs[id].res_prefix, id);
+      }
+    }
   }
   if(exerciseEquipment) {
     assert.deepEqual(ordinaryReferences.find(card=>card.base.id==='001').equipment,exerciseEquipmentUpgrade?
@@ -1040,7 +1053,7 @@ try {
       '030','035','036','039','040','041','043','046','048','049','052','054','056','057','064','068','071',
     ],
   };
-  const materialsIds=materialReferenceSets[profileName] ?? ['009','010','012','013','017','036','040','049'];
+  const materialsIds=materialReferenceSets[laterRoster ? 'current-later-episodes-skills' : profileName] ?? ['009','010','012','013','017','036','040','049'];
   const expectedReferenceCount=profile.env.BLUSTONE_CARD_REFERENCE_PROFILE==='materials'?6+materialsIds.length:6;
   assert.equal(ordinaryReferences.length,expectedReferenceCount,'Compiled ordinary reference profile');
   if(profile.env.BLUSTONE_CARD_REFERENCE_PROFILE==='materials') {

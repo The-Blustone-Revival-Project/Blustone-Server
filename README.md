@@ -64,13 +64,13 @@ changing those files or settings requires a fresh process. They remain optional;
 see [resource snapshot behavior](docs/resource-snapshot-2026-10-23.md).
 
 For the experimental Blustone 2 balance pass, run the compiled server with a
-separate save. This example selects the 40-Hunter content profile.
+separate save. This profile has 40 Hunters and reconstructed Snowfields encounters.
 
 ```sh
-npm start -- --profile current-later-episodes-skills --revival-balance --state-file local/balance-playtest.json
+npm start -- --profile current-snowfields --state-file local/balance-playtest.json
 ```
 
-The switch recalibrates ordinary Hunter stats and the first seven Snowfields
+The profile recalibrates ordinary Hunter stats and the first seven Snowfields
 stages. Those stages cost six Fuel, pay 378 Rupees across their first victories,
 and pay 55 Rupees on each subsequent completed victory. The mode also uses
 the 2019 Akasha price when her Fight Chip offer is enabled. It affects existing

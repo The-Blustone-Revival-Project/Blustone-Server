@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { repositoryPath } from "../src/paths.js";
 
-const profile = JSON.parse(readFileSync(repositoryPath("config/profiles/current-later-episodes-skills.json"), "utf8"));
+const profile = JSON.parse(readFileSync(repositoryPath("config/profiles/current-snowfields.json"), "utf8"));
 Object.assign(process.env, profile.env, { BLUSTONE_REVIVAL_BALANCE: "blustone-2" });
 const { starterReference, starterStages, starterAreas } = await import("../src/bootstrap.js");
 const { balanceOrdinaryHunters } = await import("../src/revival-balance.js");
@@ -60,6 +60,26 @@ try {
   const { searchStageReference } = await import("../src/search-stage.js");
   assert.equal(searchStageReference().res_prefix, "99");
   assert.equal(searchStageReference().thumb, "ST001");
+  assert.equal(searchStageReference().power, 1);
+  assert.equal(searchStageReference().enemy_hp_per, 100);
+  const {starterStageMonstersByStageId, starterMonsterTable} = await import("../src/bootstrap.js");
+  const power = starterStages.stage.slice(0, 8).map(stage => stage.power);
+  assert.deepEqual(power, [1, 650, 800, 950, 1, 1300, 1450, 1]);
+  for (const [index, stageId] of earlyStages.entries()) {
+    const encounter = starterStageMonstersByStageId[stageId];
+    const actors = encounter.wave_list.flat().map(monster => monster.ref_id);
+    if (index === 0 || index === 4) {
+      assert.deepEqual(actors, ["M001"]);
+    } else {
+      assert.deepEqual(encounter.wave_list.map(wave => wave.length), [4, 1]);
+      assert.deepEqual(encounter.wave_list.flat().map(row => row.group), [0, 0, 0, 0, 1]);
+      assert.equal(actors.length, 5);
+      assert.equal(encounter.show_thumbnail.length, 3);
+      assert.equal(actors.at(-1), encounter.show_thumbnail.at(-1));
+      for (const id of [...actors, ...encounter.show_thumbnail]) assert.equal(starterMonsterTable[id]._server, id);
+    }
+  }
+  assert.equal(starterMonsterTable.M001.hp, "100");
   const payouts = [56, 54, 54, 54, 56, 52, 52];
   assert.deepEqual(starterStages.stage.slice(0, 8).map(stage => stage.gold), [...payouts,10]);
   assert.deepEqual(starterStages.stage.slice(0, 8).map(stage => stage.ap_cost), [6,6,6,6,6,6,6,1]);
@@ -73,6 +93,7 @@ try {
   assert.equal(game.ap, fuel);
   for (const [i, stage_id] of earlyStages.entries()) {
     assert.equal(state.startMission({...first, stage_id}, {}).result_code, 1);
+    assert.equal(game.active_battle?.enemy_count, [1, 5, 5, 5, 1, 5, 5][i]);
     const result = state.completeMission({...auth, stage_id, play_info}, {});
     assert.equal((result.ret_data as {reward:{gold:number}}).reward.gold, payouts[i]);
   }

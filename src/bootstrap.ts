@@ -19,6 +19,7 @@ import { skillLevelRows } from "./skill-training.js";
 import { ordinaryHunterLevels } from "./hunter-levels.js";
 import { fixtureSkillSlots } from "./skills.js";
 import { MATERIAL_SKILL_PROFILE } from "./material-skill-projection.js";
+import { snowfieldEncounters, snowfieldOpponents } from "./snowfield-encounters.js";
 import { balanceOrdinaryHunters, revivalBalanceEnabled } from "./revival-balance.js";
 import { projectOrdinaryStats } from "./ordinary-stat-projection.js";
 import { additionalMaterialReferences } from "./character-materials.js";
@@ -776,6 +777,15 @@ const AREA_SEEDS: AreaSeed[] =
 const snowfieldsScenery = revivalBalanceEnabled && CAMPAIGN_MODE === "full" &&
   (process.env.BLUSTONE_PACKAGE_NAMES ?? "").split(",").includes("ST003.jet");
 
+// The named profile adds the three original actor packs needed for these
+// encounters. Explicit fixture actors always retain the operator's selection.
+const useSnowfieldEncounters = revivalBalanceEnabled && CAMPAIGN_MODE === "full" &&
+  process.env.BLUSTONE_SNOWFIELD_ENCOUNTERS === "1" && !process.env.BLUSTONE_MONSTER_IDS?.trim();
+
+function snowfieldEncounter(stageId: string) {
+  return useSnowfieldEncounters ? snowfieldEncounters[stageId] : undefined;
+}
+
 /**
  * Link serials are published **1-based, in position order** (`1..10`), which is
  * what the CSV cannot be trusted to say and what the device is proven to
@@ -1108,6 +1118,7 @@ function stageRecord(stageId: string, serial: number) {
   // native table is keyed on. `gold`, `order`, `type`, `value` and `item` were
   // all being read and were missing.
   const terms = snowfieldBattleTerms(stageId);
+  const encounter = snowfieldEncounter(stageId);
   const scenicStage = snowfieldsScenery && terms !== undefined;
   return {
     id: stageId,
@@ -1116,8 +1127,8 @@ function stageRecord(stageId: string, serial: number) {
     character_exp: terms?.cardExp ?? 10,
     group_exp: LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP,
     enemy_atk_per: 100,
-    enemy_hp_per: 100,
-    power: 1,
+    enemy_hp_per: encounter?.hpPercent ?? 100,
+    power: encounter?.power ?? 1,
     title: process.env.BLUSTONE_LABEL_FIXTURE_STAGES === "1" ? `Local stage ${stageId}` : "First Expedition",
     desc: "Local compatibility test encounter",
     // [RECOVERED] this field is the ENVIRONMENT SELECTOR on the battle-scene
@@ -1426,7 +1437,13 @@ export const starterMonster = starterMonsterFor("M001");
  * The pre-fix table is kept below as `starterMonsterTableLegacy`.
  */
 export const starterMonsterTable: Record<string, MonsterRecord> = Object.fromEntries(
-  FIXTURE_MONSTER_IDS.map((id) => [id, starterMonsterFor(id)]),
+  [
+    ...FIXTURE_MONSTER_IDS.map((id) => [id, starterMonsterFor(id)]),
+    ...(useSnowfieldEncounters ? Object.entries(snowfieldOpponents).map(([id, stats]) => {
+      requireSelectedMonsterArt(id);
+      return [id, { ...starterMonsterFor(id), ...stats }];
+    }) : []),
+  ],
 );
 
 /**
@@ -1692,7 +1709,7 @@ export type StageMonsterRecord = {
  * stride `0x14`) appends to `GET /reference/GetMonster`'s `list`, so a value
  * that is not a published monster id asserts at `SRGameMob.cpp(38)`.
  */
-function wave(stageId: string, monsterId: string): StageWave {
+function wave(stageId: string, monsterId: string, thumbnails = FIXTURE_MONSTER_IDS): StageWave {
   // [FIXTURE] the monster record's own `_id`. [RECOVERED] shape is a string (it
   // is copied through `basic_string`); the value is a fixture composition of
   // stage and monster ids, not recovered content. NOTE: this per-monster `_id`
@@ -1723,17 +1740,21 @@ function wave(stageId: string, monsterId: string): StageWave {
     // loaded from slot 0x00a0d4f8 at `0xa0d3ec`).
     next_spawn_ms: 0,
     // [RECOVERED] array (see above); [FIXTURE] contents.
-    show_thumbnail: [...FIXTURE_MONSTER_IDS],
+    show_thumbnail: [...thumbnails],
   };
 }
 
-/** One stage's record: a single wave holding a single monster. */
+/** Compose the stage-specific encounter, with the neutral single-opponent fallback. */
 function stageMonsterRecord(stageId: string): StageMonsterRecord {
-  // [FIXTURE] one wave of one monster. The NESTING is [RECOVERED] (see
-  // `StageMonsterRecord.wave_list`); the counts are fixture content. The wave's
-  // `ref_id` is `FIXTURE_WAVE_REF_ID` - the MONSTER id - because the native
-  // wave loop in `FUN_00b4a7a8` requests it verbatim and
-  // `CSRGameMob::GetMonsterData` can only resolve a monster id.
+  const encounter = snowfieldEncounter(stageId);
+  if (encounter) {
+    const regulars = encounter.sequence.slice(0, -1).map(id => ({
+      ...wave(stageId, id, encounter.preview), group: 0, next_spawn_ms: 1800,
+    }));
+    const bossId = encounter.sequence[encounter.sequence.length - 1];
+    const waves = [regulars, [wave(stageId, bossId, encounter.preview)]];
+    return { _id: waves, wave_list: waves, show_thumbnail: [...encounter.preview] };
+  }
   const waves: StageWave[][] = [[wave(stageId, FIXTURE_WAVE_REF_ID)]];
   return { _id: waves, wave_list: waves, show_thumbnail: [...FIXTURE_MONSTER_IDS] };
 }

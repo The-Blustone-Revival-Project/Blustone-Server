@@ -17,7 +17,7 @@ export const SEARCH_WAVE_COUNT = fourWaveLab ? 4 : 2;
 export function searchStageReference() {
   const base = starterStages.stage.find((row) => row.id === "n_01_07") ?? starterStages.stage[0];
   if (!base) throw new Error("Search stage requires a published base reference");
-  return { ...base, ...defaultStageScenery, id: SEARCH_STAGE_ID, title: "Hunter Search", gold: 0, character_exp: 0, group_exp: 0 };
+  return { ...base, ...defaultStageScenery, power: 1, enemy_hp_per: 100, id: SEARCH_STAGE_ID, title: "Hunter Search", gold: 0, character_exp: 0, group_exp: 0 };
 }
 export function searchStageMonsters(): StageMonsterRecord {
   const base = starterStageMonstersByStageId.n_01_01;

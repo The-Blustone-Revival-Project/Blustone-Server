@@ -129,6 +129,7 @@ import {
   starterAreas,
   starterInventory,
   starterReference,
+  starterStageMonstersByStageId,
   starterStages,
 } from "./bootstrap.js";
 
@@ -4255,7 +4256,7 @@ export class ServerState {
       completed_at: 0,
       deck_inst_ids: deckInstIds.length > 0 ? deckInstIds :
         (game.decks.find((deck) => deck.type === 1)?.list.slice(0, 4).filter((id) => id > 0) ?? [game.leader_inst_id]),
-      enemy_count: 1,
+      enemy_count: starterStageMonstersByStageId[stageId]?.wave_list.reduce((sum, wave) => sum + wave.length, 0) ?? 1,
       result: 0,
       stars: 0,
       ap_spent: fuel,
