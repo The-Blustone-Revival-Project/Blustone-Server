@@ -32,7 +32,7 @@ import {planLocalGuildDonate} from "./guild-local-donate.js";
 import {nativeGuildSaleValue} from "./equipment-fee.js";
 import {parseExpeditionEntrustRequest} from "./expedition-entrust.js";
 import {planPaidDispatchFinish,projectPaidDispatchFinish} from "./dispatch-paid-finish.js";
-import {dispatchPolicy,normalizeDispatch,dispatchFutureProjection,planDispatchStart,dispatchId,dispatchStartWire,dispatchEndResult,dispatchEndWire,applyDispatchItems,
+import {dispatchPolicy,normalizeDispatch,openingDispatchJob,dispatchFutureProjection,planDispatchStart,dispatchId,dispatchStartWire,dispatchEndResult,dispatchEndWire,applyDispatchItems,
   type DispatchPolicy,type DispatchJournal,type DispatchJob} from "./local-dispatch.js";
 import {guildWalletReceipt} from "./guild-wallet-receipt.js";
 import {guildMembershipPolicy,type GuildMembershipPolicy} from "./guild-membership-policy.js";
@@ -47,7 +47,7 @@ import {guildLevelBenefits,guildBenefitStrings,guildContributionPoints,guildCont
 import {BADWORD_SOURCE,originalBadwordMatcher} from "./badword-source.js";
 import { GUILD_SPRITE_EMBLEMS,GUILD_EMBLEM_SOURCE,verifyGuildEmblemSource } from "./guild-emblems.js";
 import {repositoryPath} from "./paths.js";
-import { campaignFirstClearGold, LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP, snowfieldBattleTerms } from "./campaign-reward-policy.js";
+import { campaignFirstClearGold, openingProgressionEnabled, LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP, snowfieldBattleTerms } from "./campaign-reward-policy.js";
 import type { CampaignTraceContext } from "./campaign-receipt-trace.js";
 import { mirageLobby, mirageFriendFloors,mirageEndRefusal } from "./mirage.js";
 import {configuredFishingItems,type FishingItemReference} from "./fishing-item-references.js";
@@ -1050,6 +1050,8 @@ export class ServerState {
         if(!Array.isArray(row)||row.length!==2||!Number.isSafeInteger(row[0])||!this.accountsByPvid.has(row[0])||this.dispatches.has(row[0]))throw new TypeError("Invalid dispatch journal owner");
         const journal=normalizeDispatch(row[1]),game=this.gameByPvid.get(row[0]);
         if(!game||journal.active&&journal.active.deck.some(id=>![...game.starter_cards,...game.recruited_cards].some(card=>card.inst_id===id)))throw new TypeError("Dispatch owned Hunter commitment unavailable");
+        if (journal.active?.guided && game.opening_dispatch !== "ready")
+          throw new TypeError("Guided Dispatch requires an earned Lapis defeat");
         this.dispatches.set(row[0],journal);
       }
     }
@@ -1329,6 +1331,7 @@ export class ServerState {
     let game = existing;
     if (!game) {
       const fresh = createLocalGameState();
+      if (openingProgressionEnabled) fresh.max_ap = fresh.ap = 60;
       game = this.options.legacyCardIds ? fresh : migrateCardInstanceNamespace(fresh);
     }
     now ??= Date.now();
@@ -3547,8 +3550,52 @@ export class ServerState {
   dispatchAction(route:string,payload:Record<string,unknown>,headers:Record<string,string>) {
     const account=this.accountFor(payload,headers),game=this.gameByPvid.get(account.pvid);
     const refuse=(message:string)=>route==="/mission/SkipEntrust"?this.envelope(null,{result_code:2001,code:2001,error:message}):this.failure(2001,message);
-    if(this.dispatchMode!=="local-timed"||!game)return refuse("Local timed dispatch is unavailable");
+    if(!game)return refuse("Local dispatch requires an established game");
     const prior=this.dispatches.get(account.pvid),journal=prior??{active:null,last_id:"0",last_deck:[]},now=Math.floor(Date.now()/1000);
+    const tutorialStart = route === "/mission/Entrust" && (payload.is_tuto === 1 || payload.is_tuto === "1");
+    if (tutorialStart) {
+      if (game.opening_dispatch !== "ready" || game.cleared_stage_ids.includes("n_01_05") ||
+          game.active_battle || game.search.active || game.arena.active || journal.active && !journal.active.guided)
+        return refuse("Guided Dispatch requires the opening Lapis defeat and an idle party");
+      try {
+        const req = parseExpeditionEntrustRequest(payload);
+        if (req.stage_id !== "n_01_04" || req.cnt !== 20 || ![1,2].includes(req.deck_type))
+          return refuse("Guided Dispatch trains twenty runs on Snowfields Area 4");
+        const next = structuredClone(game);
+        const recovered = regenerateResources(next);
+        let job = journal.active;
+        if (!job) {
+          let id: string;
+          do { id = String(crypto.randomInt(1, 2 ** 47)); } while (id === journal.last_id);
+          job = openingDispatchJob(next, req.deck_type, id, now);
+        }
+        const data = {...dispatchStartWire(this.dispatchProjection(job, now)),user:{ap:next.ap,ap_charge_time:resourceChargeTime(next,"ap")}};
+        if (!journal.active || recovered)
+          this.commitDispatch(account.pvid,game,next,{...journal,active:job},prior);
+        return this.envelope(data);
+      } catch (error) { if (error instanceof TypeError) return refuse(error.message); throw error; }
+    }
+    const guided = journal.active?.guided === true;
+    const guidedEndReplay = route === "/mission/EndEntrust" && !journal.active && game.opening_dispatch === journal.last_id;
+    if (this.dispatchMode !== "local-timed" && !guided && !guidedEndReplay) return refuse("Local timed dispatch is unavailable");
+    if (guided && route === "/mission/SkipEntrust") {
+      const job = journal.active!;
+      // Android displays zero but submits the ordinary time-based estimate even
+      // during the free tutorial. A cached estimate can outlive a timer tick.
+      const quote = payload.use_iap_qty;
+      const nativeEstimate = typeof quote === "number" ? quote :
+        typeof quote === "string" && /^(0|[1-9][0-9]*)$/.test(quote) ? Number(quote) : NaN;
+      if (String(payload.entrust_id) !== job.snapshot.entrust_id || String(payload.serial) !== "-1" ||
+          String(payload.is_tuto) !== "1" || String(payload.is_iap_pass) !== "0" ||
+          !Number.isInteger(nativeEstimate) || nativeEstimate < 0 || nativeEstimate > job.snapshot.cnt + 1)
+        return refuse("Guided Skip All requires the owned tutorial job and its native estimate");
+      if (now < Number(job.snapshot.list[0].begin_utc)) return refuse("Dispatch clock precedes the job");
+      const finished = {...job,guided_finished_at:job.guided_finished_at ?? now};
+      const data = dispatchStartWire(this.dispatchProjection(finished, now));
+      if (job.guided_finished_at === undefined) this.commitDispatch(account.pvid,game,structuredClone(game),{...journal,active:finished},prior);
+      return this.envelope({skip_price:0,list:data.list,user:{iap_qty:game.gacha_iap_qty,free_iap_qty:game.gacha_free_qty}});
+    }
+    if (guided && !["/mission/RefreshEntrust","/mission/EndEntrust"].includes(route)) return refuse("Collect the guided Dispatch first");
     if(route==="/mission/SkipEntrust") {
       if(this.dispatchSkipMode==="disabled"||!journal.active)return refuse("Paid dispatch acceleration is unavailable");
       if(this.dispatchSkipMode==="local-manda-all"&&payload.serial!==-1&&payload.serial!=="-1")return refuse("Only whole-job dispatch finish is enabled");
@@ -3625,10 +3672,11 @@ export class ServerState {
       return this.envelope(data);
     }
     const job=journal.active;
-    if(job.snapshot.entrust_id!==id||BigInt(job.paid_finish?.completed_at??this.dispatchEffectiveSnapshot(job).list.at(-1)!.end_utc)>BigInt(now))return this.failure(2001,"Dispatch is not complete or not owned");
+    if(job.snapshot.entrust_id!==id||BigInt(job.guided_finished_at??job.paid_finish?.completed_at??this.dispatchEffectiveSnapshot(job).list.at(-1)!.end_utc)>BigInt(now))return this.failure(2001,"Dispatch is not complete or not owned");
     const next=structuredClone(game);regenerateResources(next);
     try {
       const result=this.collectDispatch(next,job);
+      if (job.guided) next.opening_dispatch = id;
       const data={user:null,result};
       this.commitDispatch(account.pvid,game,next,{active:null,last_id:id,last_deck:[...job.deck]},prior);return this.envelope(data);
     }catch(error){if(error instanceof TypeError)return this.failure(2001,error.message);throw error;}
@@ -3639,6 +3687,10 @@ export class ServerState {
   }
 
   private dispatchProjection(job:DispatchJob,now:number) {
+    if (job.guided_finished_at !== undefined) {
+      const stamp = String(job.guided_finished_at);
+      return {...job.snapshot,list:job.snapshot.list.map(row=>({...row,end_utc:stamp}))};
+    }
     const effective=this.dispatchEffectiveSnapshot(job);
     return job.paid_finish?(job.row_skips?projectSequentialFinish(effective,job.paid_finish,job.pass.end_datetime_utc):
       projectPaidDispatchFinish(effective,job.paid_finish)):dispatchFutureProjection(effective,now);
@@ -3653,7 +3705,7 @@ export class ServerState {
         card.exp=cur;return {inst_id:String(id),prev,cur};
       });
       const items=applyDispatchItems(next,job);
-      const result=dispatchEndResult(next,rows,next.gold+job.gold*job.snapshot.cnt,next.exp+job.user_exp*job.snapshot.cnt,items);
+      const result=dispatchEndResult(next,rows,next.gold+job.snapshot.list.reduce((sum,row)=>sum+row.gold,0),next.exp+job.user_exp*job.snapshot.cnt,items);
       next.gold=result.gold.cur;next.exp=result.user_exp.cur;
       return dispatchEndWire(result);
   }
@@ -4260,7 +4312,9 @@ export class ServerState {
       result: 0,
       stars: 0,
       ap_spent: fuel,
-      ...(terms ? {win_rewards: {card_exp: terms.cardExp, replay_gold: terms.replayGold}} : {}),
+      ...(terms ? {win_rewards: {card_exp: terms.cardExp, replay_gold: terms.replayGold, team_exp: terms.teamExp,
+        ...(openingProgressionEnabled ? {level_up_fuel:60 as const} : {}),
+        ...(stageId === "n_01_05" && starterStageMonstersByStageId[stageId]?.show_thumbnail.includes("017") ? {lapis:true as const} : {})}} : {}),
       ap_refund_cap: apRefundCap,
     };
     const missionId = `local-${stageId}`;
@@ -4434,6 +4488,9 @@ export class ServerState {
     // still pays the first-clear bonus exactly once. Before this, a defeat was indistinguishable from a
     // win and paid out.
     const firstClear = cleared && !alreadyCleared;
+    if (!cleared && active.win_rewards?.lapis && stageId === "n_01_05" && !alreadyCleared &&
+        !game.opening_dispatch && ["01","02","03","04"].every(n => game.cleared_stage_ids.includes("n_01_" + n)))
+      game.opening_dispatch = "ready";
     // Native guide confirms capsules come from general stages. Amount/rate is
     // local policy; require a real matching attempt, never a bootstrap or
     // standalone/repeated Complete. Search does not award campaign drops.
@@ -4449,7 +4506,7 @@ export class ServerState {
     const balanceQuote = campaignFirstClearGold(stageId, true);
     const acceptedQuote = mission?.reward_gold === balanceQuote ? balanceQuote : 10;
     const rewardGold = firstClear ? acceptedQuote : cleared ? active.win_rewards?.replay_gold ?? 0 : 0;
-    const rewardExp = firstClear ? FIXTURE_STAGE_CLEAR_EXP : 0;
+    const rewardExp = firstClear ? active.win_rewards?.team_exp ?? FIXTURE_STAGE_CLEAR_EXP : 0;
     const previousOrders = earnedStageOrders(game, stageId);
     if (firstClear && itemDrops.length) recordVictoryNotice(game.mail, stageId, now);
     if (firstClear && acceptedNormalVictory) earnSpecialSupply(game.special_supply, stageId);
@@ -4474,6 +4531,16 @@ export class ServerState {
     const expBefore = game.exp;
     game.gold += rewardGold;
     game.exp += rewardExp;
+    const priorMaxAp = game.max_ap;
+    const levelsGained = teamLevel(game.exp) - teamLevel(expBefore);
+    if (levelsGained > 0 && active.win_rewards?.level_up_fuel === 60) {
+      const award = levelsGained * active.win_rewards.level_up_fuel;
+      if (game.ap + award > 0xffffffff || game.max_ap + levelsGained > 0xffffffff)
+        return this.failure(2001, "Level-up Fuel exceeds native capacity");
+      game.max_ap += levelsGained;
+      game.ap += award;
+      if (game.ap >= game.max_ap) game.ap_updated_at = now;
+    }
     if (mission && cleared) {
       mission.state = 2;
       mission.progress = mission.target;
@@ -4505,8 +4572,8 @@ export class ServerState {
       user: {
         gold: { prev: goldBefore, cur: game.gold },
         exp: { prev: expBefore, cur: game.exp, level: { prev: teamLevel(expBefore), cur: teamLevel(game.exp) },
-          max_ap: { prev: game.max_ap, cur: game.max_ap } },
-        max_ap: { prev: game.max_ap, cur: game.max_ap },
+          max_ap: { prev: priorMaxAp, cur: game.max_ap } },
+        max_ap: { prev: priorMaxAp, cur: game.max_ap },
         ap: { prev: apBeforeCompletion, cur: game.ap },
         ap_charge_time: resourceChargeTime(game, "ap"),
         bp: { prev: game.bp, cur: game.bp },
@@ -4515,7 +4582,7 @@ export class ServerState {
       // Legacy root aliases retained, using actual derived values. Correct
       // native parents are user.exp.level and user.exp.max_ap (r5 retains the
       // EXP JSON at b429c0, reused at b42aae/b42bfe).
-      max_ap: { prev: game.max_ap, cur: game.max_ap },
+      max_ap: { prev: priorMaxAp, cur: game.max_ap },
       level: { prev: teamLevel(expBefore), cur: teamLevel(game.exp) },
       // [RECOVERED] ARRAY of {inst_id, added, ref_id} -> CSRInventory::AddItem.
       // AddItem(inst_id, ref_id, added) increments the native quantity. Its

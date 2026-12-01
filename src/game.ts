@@ -96,7 +96,7 @@ export interface LocalBattleState {
   /** Actual fuel charged at Start; absent legacy attempts are not inferred. */
   ap_spent?: number;
   /** Optional saved Start quote for the balanced Snowfields. */
-  win_rewards?: { card_exp: number; replay_gold: number };
+  win_rewards?: { card_exp: number; replay_gold: number; level_up_fuel?: 60; team_exp?: number; lapis?: true };
   /** Refund ceiling preserves fuel that already exceeded the normal cap. */
   ap_refund_cap?: number;
 }
@@ -144,6 +144,8 @@ export interface LocalGameState {
   decks: LocalDeckSetting[];
   missions: LocalMissionInstance[];
   active_battle: LocalBattleState | null;
+  /** "ready" after the earned Lapis loss, otherwise the collected guided job ID. */
+  opening_dispatch?: string;
   arena: ArenaState;
   search: SearchState;
   active_stage_id: string;
@@ -358,7 +360,12 @@ export function normalizeLocalGameState(raw: unknown): LocalGameState {
   const activeBattle: LocalBattleState | null = battleValue && typeof battleValue === "object" && !Array.isArray(battleValue)
     ? normalizeBattleState(battleValue)
     : null;
+  if (value.opening_dispatch !== undefined && value.opening_dispatch !== "ready" &&
+      !(typeof value.opening_dispatch === "string" && /^[1-9][0-9]{0,19}$/.test(value.opening_dispatch) &&
+        BigInt(value.opening_dispatch) <= 0xffff_ffff_ffff_ffffn))
+    throw new TypeError("Invalid saved Snowfields tutorial Dispatch");
   const normalized: LocalGameState = {
+    ...(typeof value.opening_dispatch === "string" ? {opening_dispatch: value.opening_dispatch} : {}),
     ...(value.card_instance_namespace === 1 ? { card_instance_namespace: 1 as const } : {}),
     ap: integer("ap", fallback.ap),
     bp: integer("bp", fallback.bp),
@@ -524,7 +531,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function validWinRewards(value: unknown): value is NonNullable<LocalBattleState["win_rewards"]> {
   if (typeof value !== "object" || value === null) return false;
   const row = value as Record<string, unknown>;
-  return [row.card_exp, row.replay_gold].every(n => typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= 0x7fffffff);
+  return (row.lapis === undefined || row.lapis === true) && (row.team_exp === undefined || [30, 40, 100].includes(row.team_exp as number)) &&
+    (row.level_up_fuel === undefined || row.level_up_fuel === 60) &&
+    [row.card_exp, row.replay_gold].every(n => typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= 0x7fffffff);
 }
 
 function normalizeBattleState(raw: object): LocalBattleState {

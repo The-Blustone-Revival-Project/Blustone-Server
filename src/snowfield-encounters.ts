@@ -13,6 +13,7 @@ export const snowfieldEncounters: Readonly<Record<string, Encounter | undefined>
   n_01_02: { preview: [white, yellow, blueBoss], sequence: [orange, white, penguin, yellow, blueBoss], power: 650, hpPercent: 100 },
   n_01_03: { preview: [yellow, white, owl], sequence: [penguin, yellow, orange, white, owl], power: 800, hpPercent: 100 },
   n_01_04: { preview: [white, yellow, blueBoss], sequence: [orange, white, penguin, yellow, blueBoss], power: 950, hpPercent: 110 },
+  n_01_05: { preview: ["017"], sequence: ["017"], power: 1140, hpPercent: 100 },
   n_01_06: { preview: [white, yellow, redBoss], sequence: [orange, white, penguin, yellow, redBoss], power: 1300, hpPercent: 125 },
   n_01_07: { preview: [yellow, white, owl], sequence: [penguin, yellow, orange, white, owl], power: 1450, hpPercent: 145 },
 };

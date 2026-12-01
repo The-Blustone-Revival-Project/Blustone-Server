@@ -1,6 +1,6 @@
 /** Reconstructed local fixtures. Field names come from native parsers;
  * balance values are provisional and are NOT recovered production data. */
-import { campaignFirstClearGold, LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP, snowfieldBattleTerms } from "./campaign-reward-policy.js";
+import { campaignFirstClearGold, openingProgressionEnabled, LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP, snowfieldBattleTerms } from "./campaign-reward-policy.js";
 
 import {
   CAMPAIGN_STAGE_ROWS,
@@ -779,11 +779,10 @@ const snowfieldsScenery = revivalBalanceEnabled && CAMPAIGN_MODE === "full" &&
 
 // The named profile adds the three original actor packs needed for these
 // encounters. Explicit fixture actors always retain the operator's selection.
-const useSnowfieldEncounters = revivalBalanceEnabled && CAMPAIGN_MODE === "full" &&
-  process.env.BLUSTONE_SNOWFIELD_ENCOUNTERS === "1" && !process.env.BLUSTONE_MONSTER_IDS?.trim();
+
 
 function snowfieldEncounter(stageId: string) {
-  return useSnowfieldEncounters ? snowfieldEncounters[stageId] : undefined;
+  return openingProgressionEnabled ? snowfieldEncounters[stageId] : undefined;
 }
 
 /**
@@ -1125,7 +1124,7 @@ function stageRecord(stageId: string, serial: number) {
     ap_cost: terms?.fuel ?? 1,
     gold: campaignFirstClearGold(stageId),
     character_exp: terms?.cardExp ?? 10,
-    group_exp: LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP,
+    group_exp: terms?.teamExp ?? LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP,
     enemy_atk_per: 100,
     enemy_hp_per: encounter?.hpPercent ?? 100,
     power: encounter?.power ?? 1,
@@ -1410,6 +1409,15 @@ export function starterMonsterFor(monsterId: string) {
 
 export type MonsterRecord = ReturnType<typeof starterMonsterFor>;
 
+/** Lapis shares her drawn Hunter identity with her ordinary Expedition foe.
+ * The footage supplies strength, HP and pages. Attack and defence are local. */
+function snowfieldLapis(): MonsterRecord {
+  const base = starterReference.find(card => card.base.id === "017")?.base;
+  if (!base || base.res_prefix !== "C017") throw new Error("Snowfields requires original Lapis Hunter art");
+  return { ...starterMonsterFor("017"), title: base.name, attr: base.attr, role: base.role,
+    res_prefix: base.res_prefix, hp: "2700", hp_page: "10", atk: "90", def: "50" };
+}
+
 /** The default monster, kept as a named export for readers of the old fixture. */
 export const starterMonster = starterMonsterFor("M001");
 
@@ -1439,7 +1447,8 @@ export const starterMonster = starterMonsterFor("M001");
 export const starterMonsterTable: Record<string, MonsterRecord> = Object.fromEntries(
   [
     ...FIXTURE_MONSTER_IDS.map((id) => [id, starterMonsterFor(id)]),
-    ...(useSnowfieldEncounters ? Object.entries(snowfieldOpponents).map(([id, stats]) => {
+    ...(openingProgressionEnabled ? [["017", snowfieldLapis()]] : []),
+    ...(openingProgressionEnabled ? Object.entries(snowfieldOpponents).map(([id, stats]) => {
       requireSelectedMonsterArt(id);
       return [id, { ...starterMonsterFor(id), ...stats }];
     }) : []),
@@ -1752,7 +1761,8 @@ function stageMonsterRecord(stageId: string): StageMonsterRecord {
       ...wave(stageId, id, encounter.preview), group: 0, next_spawn_ms: 1800,
     }));
     const bossId = encounter.sequence[encounter.sequence.length - 1];
-    const waves = [regulars, [wave(stageId, bossId, encounter.preview)]];
+    const boss = [wave(stageId, bossId, encounter.preview)];
+    const waves = regulars.length ? [regulars, boss] : [boss];
     return { _id: waves, wave_list: waves, show_thumbnail: [...encounter.preview] };
   }
   const waves: StageWave[][] = [[wave(stageId, FIXTURE_WAVE_REF_ID)]];

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { repositoryPath } from "../src/paths.js";
@@ -64,12 +64,12 @@ try {
   assert.equal(searchStageReference().enemy_hp_per, 100);
   const {starterStageMonstersByStageId, starterMonsterTable} = await import("../src/bootstrap.js");
   const power = starterStages.stage.slice(0, 8).map(stage => stage.power);
-  assert.deepEqual(power, [1, 650, 800, 950, 1, 1300, 1450, 1]);
+  assert.deepEqual(power, [1, 650, 800, 950, 1140, 1300, 1450, 1]);
   for (const [index, stageId] of earlyStages.entries()) {
     const encounter = starterStageMonstersByStageId[stageId];
     const actors = encounter.wave_list.flat().map(monster => monster.ref_id);
     if (index === 0 || index === 4) {
-      assert.deepEqual(actors, ["M001"]);
+      assert.deepEqual(actors, [index === 4 ? "017" : "M001"]);
     } else {
       assert.deepEqual(encounter.wave_list.map(wave => wave.length), [4, 1]);
       assert.deepEqual(encounter.wave_list.flat().map(row => row.group), [0, 0, 0, 0, 1]);
@@ -85,6 +85,10 @@ try {
   assert.deepEqual(starterStages.stage.slice(0, 8).map(stage => stage.ap_cost), [6,6,6,6,6,6,6,1]);
   const play_info = JSON.stringify({clear: 1});
   const fuel = game.ap;
+  assert.equal(fuel, 60);
+  assert.deepEqual(starterStages.stage.slice(0,7).map(stage => stage.group_exp), [100,30,30,40,30,30,40]);
+  assert.equal(starterMonsterTable["017"].res_prefix, "C017");
+  assert.equal(starterMonsterTable["017"].hp, "2700");
   const first = { ...auth, stage_id: earlyStages[0], deck_inst_id_1: owner.inst_id };
   state.startMission(first, {});
   state.startMission(first, {});
@@ -94,16 +98,23 @@ try {
   for (const [i, stage_id] of earlyStages.entries()) {
     assert.equal(state.startMission({...first, stage_id}, {}).result_code, 1);
     assert.equal(game.active_battle?.enemy_count, [1, 5, 5, 5, 1, 5, 5][i]);
+    const before: {ap:number; cap:number} = {ap: game.ap, cap: game.max_ap};
     const result = state.completeMission({...auth, stage_id, play_info}, {});
+    const levelUp = [0,3,6].includes(i);
+    assert.equal(game.ap, before.ap + (levelUp ? 60 : 0));
+    assert.equal(game.max_ap, before.cap + Number(levelUp));
+    const user = (result.ret_data as {user:{ap:unknown,exp:{max_ap:unknown}}}).user;
+    assert.deepEqual(user.ap, {prev:before.ap, cur:game.ap});
+    assert.deepEqual(user.exp.max_ap, {prev:before.cap, cur:game.max_ap});
     assert.equal((result.ret_data as {reward:{gold:number}}).reward.gold, payouts[i]);
   }
   assert.equal(game.gold, startGold + 378);
   const replay = {...first, stage_id: earlyStages[3]};
   assert.equal(state.startMission(replay, {}).result_code, 1);
-  assert.equal(game.ap, fuel - 48);
+  assert.equal(game.ap, fuel - 48 + 180);
   assert.equal((state.completeMission({...replay, play_info}, {}).ret_data as {reward:{gold:number}}).reward.gold, 55);
   assert.equal((state.completeMission({...replay, play_info}, {}).ret_data as {reward:{gold:number}}).reward.gold, 0);
-  assert.equal(state.startMission(replay, {}).result_code, 2001);
+  assert.equal(game.max_ap, 63);
   assert.equal(game.gold, startGold + 433);
   const trained = game.starter_cards.find(card => card.inst_id === owner.inst_id)!;
   assert.equal(trained.exp, 701);
@@ -132,6 +143,72 @@ try {
     assert.equal(state.completeMission({...second, stage_id, play_info}, {}).ret_data.reward.gold, 0);
     assert.equal(state.startMission({...second, stage_id: "n_01_02"}, {}).result_code, 1);
   `, stateUrl.href], {input, env: {...process.env, BLUSTONE_REVIVAL_BALANCE: "off"}});
+  // Earn the tutorial through the same routes as a new Android guest.
+  let guidedState = new ServerState("http://localhost", file);
+  const novice = guidedState.registerGuest({device_id:"lapis-guide"}, {}).ret_data as typeof auth;
+  const guide = {stage_id:"n_01_04", cnt:"20", deck_type:"2", is_tuto:"1"};
+  const act = (route:string, body:Record<string,unknown>) =>
+    gameResponse(guidedState, "/mission/" + route, {...novice,...body}, {});
+  const snapshot = () => guidedState.gameFor(guidedState.accountFor(novice, {}));
+  assert.equal(act("Entrust", guide).result_code, 2001);
+  for (const stage_id of earlyStages.slice(0,4)) {
+    assert.equal(act("Start",{stage_id}).result_code, 1);
+    assert.equal(act("Complete",{stage_id,play_info}).result_code, 1);
+  }
+  const loss = {stage_id:"n_01_05",play_info:'{"clear":0}'};
+  const beforeLoss = snapshot().ap;
+  assert.equal(act("Start",{stage_id:loss.stage_id}).result_code, 1);
+  assert.equal(act("Complete",loss).result_code, 1);
+  assert.equal(act("Complete",loss).result_code, 1);
+  assert.equal(snapshot().ap, beforeLoss);
+  assert.equal(snapshot().opening_dispatch, "ready");
+  const beforeGuide = structuredClone(snapshot());
+  for (const wrong of [{cnt:"1"},{stage_id:"n_01_05"},{is_tuto:0}])
+    assert.equal(act("Entrust",{...guide,...wrong}).result_code,2001);
+  const started = act("Entrust",guide);
+  assert.equal(started.result_code,1);
+  const {entrust_id} = started.ret_data as {entrust_id:number};
+  assert.ok(entrust_id > 0);
+  assert.equal((act("Entrust",guide).ret_data as {entrust_id:number}).entrust_id, entrust_id);
+  guidedState = new ServerState("http://localhost",file);
+  assert.equal(act("EndEntrust",{entrust_id}).result_code,2001);
+  const skip = {entrust_id,serial:"-1",is_tuto:"1",is_iap_pass:"0",use_iap_qty:"19"};
+  for (const wrong of [{entrust_id:"1"},{serial:"2"},{is_iap_pass:"1"},{use_iap_qty:"22"},{use_iap_qty:""}])
+    assert.equal(act("SkipEntrust",{...skip,...wrong}).ret_data,null);
+  assert.equal(act("SkipEntrust",skip).result_code,1);
+  assert.equal(act("SkipEntrust",skip).result_code,1);
+  guidedState = new ServerState("http://localhost",file);
+  const pendingBytes = readFileSync(file);
+  mkdirSync(file + ".tmp");
+  try {
+    assert.throws(() => act("EndEntrust",{entrust_id}));
+  } finally {
+    rmdirSync(file + ".tmp");
+  }
+  assert.deepEqual(readFileSync(file),pendingBytes);
+  assert.equal(snapshot().opening_dispatch,"ready");
+  assert.equal(snapshot().gold,beforeGuide.gold);
+  const firstEnd = act("EndEntrust",{entrust_id});
+  assert.equal(firstEnd.result_code,1);
+  guidedState = new ServerState("http://localhost",file);
+  assert.equal(act("EndEntrust",{entrust_id}).result_code,1);
+  const afterGuide = snapshot();
+  assert.equal(afterGuide.gold,beforeGuide.gold+1098);
+  assert.equal(afterGuide.ap,beforeGuide.ap);
+  assert.equal(afterGuide.exp,beforeGuide.exp);
+  assert.equal(afterGuide.max_ap,beforeGuide.max_ap);
+  assert.equal(afterGuide.gacha_iap_qty,beforeGuide.gacha_iap_qty);
+  assert.equal(afterGuide.gacha_free_qty,beforeGuide.gacha_free_qty);
+  assert.deepEqual(afterGuide.cleared_stage_ids,earlyStages.slice(0,4));
+  const members = beforeGuide.decks.find(row=>row.type===1)!.list;
+  for (const card of beforeGuide.starter_cards) {
+    const trained = afterGuide.starter_cards.find(row=>row.inst_id===card.inst_id)!;
+    assert.equal(trained.exp,Number(card.exp)+(members.includes(card.inst_id)?2000:0));
+  }
+  assert.equal(act("Entrust",guide).result_code,2001);
+  assert.equal(act("Start",{stage_id:loss.stage_id}).result_code,1);
+  assert.equal((act("Complete",{stage_id:loss.stage_id,play_info}).ret_data as {reward:{gold:number}}).reward.gold,56);
+
   const resumed = new ServerState("http://localhost", file);
   const legacy = resumed.completeMission({...second, stage_id: "n_01_02", play_info}, {});
   assert.equal((legacy.ret_data as {reward: {gold: number}}).reward.gold, 10);

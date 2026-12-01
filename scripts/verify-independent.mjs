@@ -990,7 +990,11 @@ try {
     assert.deepEqual(opening.map(stage => stage.character_exp),[100,100,100,100,67,67,67]);
     assert.ok(opening.every(stage => stage.ap_cost === 6));
     if (profileName === 'current-snowfields' && !exerciseMonster) {
-      assert.deepEqual(opening.map(row => row.power), [1,650,800,950,1,1300,1450]);
+      assert.deepEqual(opening.map(row => row.power), [1,650,800,950,1140,1300,1450]);
+      const lapis = (await secure('/reference/GetTargetStageMonster',{...auth,stage_id:'n_01_05'})).ret_data.n_01_05;
+      assert.deepEqual(lapis.wave_list.flat().map(row => row.ref_id), ['017']);
+      const foe = (await secure('/reference/GetMonster',{...auth,list:'["017"]'})).ret_data['017'];
+      assert.deepEqual([foe.res_prefix, foe.hp, foe.hp_page], ['C017', '2700', '10']);
       for (const [stage_id,boss] of [['n_01_02','M019'],['n_01_03','M012'],['n_01_04','M019'],['n_01_06','M020'],['n_01_07','M012']]) {
         const encounter = (await secure('/reference/GetTargetStageMonster',{...auth,stage_id})).ret_data[stage_id];
         assert.deepEqual(encounter.wave_list.map(wave => wave.length), [4,1]);

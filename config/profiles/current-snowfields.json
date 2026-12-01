@@ -32,7 +32,8 @@
     "BLUSTONE_MATERIAL_STAT_PROFILE": "archive-2019-expanded-projection",
     "BLUSTONE_HUNTER_MIN_RANK_PROFILE": "expanded-material-catalogue-birth-rank-projection",
     "BLUSTONE_REVIVAL_BALANCE": "blustone-2",
-    "BLUSTONE_SNOWFIELD_ENCOUNTERS": "1"
+    "BLUSTONE_SNOWFIELD_ENCOUNTERS": "1",
+    "BLUSTONE_TEAM_LEVEL_PROFILE": "local-linear-100"
   },
   "preparedOnly": true,
   "resourceStamp": "1634802"

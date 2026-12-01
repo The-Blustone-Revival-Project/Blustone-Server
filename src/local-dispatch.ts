@@ -13,7 +13,7 @@ export interface DispatchPass {end_datetime:string;end_datetime_utc:number}
 export interface DispatchItemAward {ref_id:string;qty:number}
 export interface DispatchPolicy {max_runs:number;gold_per_run:number;user_exp_per_run:number;card_exp_per_run:number;
   skip_price:number;entrust_second_per_cost:number;passes:Record<string,DispatchPass>;items_per_run?:DispatchItemAward[]}
-export interface DispatchJob {snapshot:EntrustStart;deck:number[];pass:DispatchPass;gold:number;user_exp:number;card_exp:number;items_per_run?:DispatchItemAward[];paid_finish?:PaidDispatchFinish;row_skips?:DispatchRowSkip[]}
+export interface DispatchJob {snapshot:EntrustStart;deck:number[];pass:DispatchPass;gold:number;user_exp:number;card_exp:number;items_per_run?:DispatchItemAward[];paid_finish?:PaidDispatchFinish;row_skips?:DispatchRowSkip[]; guided?:true; guided_finished_at?:number}
 export interface DispatchJournal {active:DispatchJob|null;last_id:string;last_deck:number[]}
 function object(raw:unknown,keys:readonly string[],optional:readonly string[]=[]):Record<string,unknown> {
   if(!raw||typeof raw!=="object"||Array.isArray(raw)||Object.getPrototypeOf(raw)!==Object.prototype||
@@ -97,13 +97,25 @@ export function normalizeDispatch(raw:unknown):DispatchJournal {
   if(!Array.isArray(last_deck)||last_deck.length>5||Array.from(last_deck).some(id=>!Number.isSafeInteger(id)||id<1)||
     new Set(last_deck).size!==last_deck.length||(last_id==="0")!==(last_deck.length===0))throw new TypeError("Malformed collected dispatch participants");
   if(row.active===null)return {active:null,last_id,last_deck:[...last_deck]};
-  const active=object(row.active,["snapshot","deck","pass","gold","user_exp","card_exp"],["items_per_run","paid_finish","row_skips"]),snapshot=parseEntrustStart(active.snapshot);
+  const active=object(row.active,["snapshot","deck","pass","gold","user_exp","card_exp"],["items_per_run","paid_finish","row_skips","guided","guided_finished_at"]),snapshot=parseEntrustStart(active.snapshot);
   const items=Object.hasOwn(active,"items_per_run")?itemAwards(active.items_per_run):[],preview=itemPreview(items);
   if(snapshot.entrust_id==="0"||snapshot.entrust_id===last_id||snapshot.cnt<1||snapshot.cnt>100||snapshot.list.length!==snapshot.cnt||
     !Array.isArray(active.deck)||!active.deck.length||active.deck.length>5||Array.from(active.deck).some(id=>!Number.isSafeInteger(id)||id<1)||new Set(active.deck).size!==active.deck.length)
     throw new TypeError("Malformed persisted dispatch job");
   const gold=uint(active.gold),user_exp=uint(active.user_exp),card_exp=uint(active.card_exp);
-  for(const [index,item] of snapshot.list.entries())if(item.serial!==index||item.gold!==gold||item.user_exp!==user_exp||item.card_exp!==card_exp||item.item!==preview||
+  const guided = active.guided === true;
+  if (Object.hasOwn(active,"guided") && !guided ||
+      guided && (snapshot.stage_id !== "n_01_04" || snapshot.cnt !== 20 || gold !== 55 ||
+        user_exp !== 0 || card_exp !== 100 || snapshot.skip_price !== 0 || snapshot.complete_second !== 150 ||
+        active.paid_finish !== undefined || active.row_skips !== undefined || active.items_per_run !== undefined))
+    throw new TypeError("Malformed Snowfields guided Dispatch");
+  let finishTime: number | undefined;
+  if (Object.hasOwn(active,"guided_finished_at")) {
+    finishTime = uint(active.guided_finished_at);
+    if (!guided || finishTime > 0x7fffffff || BigInt(finishTime) < BigInt(snapshot.list[0].begin_utc))
+      throw new TypeError("Invalid guided Dispatch finish time");
+  }
+  for(const [index,item] of snapshot.list.entries())if(item.serial!==index||item.gold!==(guided ? openingDispatchRupees(index) : gold)||item.user_exp!==user_exp||item.card_exp!==card_exp||item.item!==preview||
     BigInt(item.end_utc)>0x7fff_ffffn||BigInt(item.end_utc)<BigInt(item.begin_utc)||
     BigInt(item.end_utc)-BigInt(item.begin_utc)!==BigInt(snapshot.complete_second)||
     index>0&&item.begin_utc!==snapshot.list[index-1].end_utc)throw new TypeError("Incoherent dispatch row schedule/reward");
@@ -111,7 +123,8 @@ export function normalizeDispatch(raw:unknown):DispatchJournal {
   const pass=dispatchPass(active.pass),rowState=Object.hasOwn(active,"row_skips")?replayDispatchRowSkips(snapshot,pass.end_datetime_utc,active.row_skips):undefined;
   const finish=Object.hasOwn(active,"paid_finish")?(rowState?normalizeSequentialFinish(active.paid_finish,rowState.effective,pass.end_datetime_utc):
     normalizePaidDispatchFinish(active.paid_finish,snapshot,pass.end_datetime_utc)):undefined;
-  return {last_id,last_deck:[...last_deck],active:{snapshot,deck:[...active.deck],pass,gold,user_exp,card_exp,...(rowState?{row_skips:rowState.rows}:{}),...(finish?{paid_finish:finish}:{}),
+  return {last_id,last_deck:[...last_deck],active:{snapshot,deck:[...active.deck],pass,gold,user_exp,card_exp,
+    ...(guided ? {guided:true as const} : {}), ...(finishTime === undefined ? {} : {guided_finished_at:finishTime}),...(rowState?{row_skips:rowState.rows}:{}),...(finish?{paid_finish:finish}:{}),
     ...(Object.hasOwn(active,"items_per_run")?{items_per_run:items}:{})}};
 }
 /** Explicit LOCAL one-job timed policy. Original admission stars/deck2 and
@@ -137,6 +150,29 @@ export function planDispatchStart(game:LocalGameState,pvid:number,policy:Dispatc
       begin_utc:String(now+serial*quote.secondsPerRun),end_utc:String(now+(serial+1)*quote.secondsPerRun),item:preview}))});
   return {snapshot,deck,pass:{...pass},gold,user_exp,card_exp,...(policy.items_per_run?{items_per_run:items}:{})};
 }
+// Only the 1,098 total is observed. This local allocation keeps the twenty
+// previews and the receipt in agreement.
+function openingDispatchRupees(index:number) { return index < 2 ? 54 : 55; }
+
+export function openingDispatchJob(game:LocalGameState, deckType:number, id:string, now:number):DispatchJob {
+  // The tutorial shows the Expedition party. Some clients have not saved a
+  // separate Dispatch deck this early in the game.
+  const formation = game.decks.find(row => row.type === deckType && row.list.some(Boolean))
+    ?? game.decks.find(row => row.type === 1);
+  const deck = formation?.list.filter(Boolean) ?? [];
+  const owned = [...game.starter_cards,...game.recruited_cards];
+  if (!deck.length || new Set(deck).size !== deck.length || deck.length > 5 ||
+      deck.some(id => !owned.some(card => card.inst_id === id && trainingCurve(card))))
+    throw new TypeError("Guided Dispatch requires a supported owned party");
+  const snapshot = parseEntrustStart({entrust_id:id,stage_id:"n_01_04",cnt:20,complete_second:150,
+    skip_price:0,entrust_second_per_cost:150,list:Array.from({length:20},(_,serial)=>({
+      serial, gold:openingDispatchRupees(serial), user_exp:0, card_exp:100, item:"[]",
+      begin_utc:String(now+150*serial),end_utc:String(now+150*(serial+1)),
+    }))});
+  return {guided:true, snapshot, deck, gold:55, user_exp:0, card_exp:100,
+    pass:{end_datetime:"1970-01-01 00:00:00",end_datetime_utc:0}};
+}
+
 export function dispatchEndResult(game:LocalGameState,cards:{inst_id:string;prev:number;cur:number}[]=[],gold=game.gold,exp=game.exp,
   items:{inst_id:string;ref_id:string;added:number}[]=[]):EntrustEndResult {
   return parseEntrustEndResult({gold:{prev:game.gold,cur:gold},user_exp:{prev:game.exp,cur:exp,max_ap:{prev:game.max_ap,cur:game.max_ap},
