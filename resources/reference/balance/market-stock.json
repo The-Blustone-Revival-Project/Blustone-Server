@@ -1,0 +1,3202 @@
+{
+  "schema": 1,
+  "classification": "blustone-2-revival-market",
+  "notes": [
+    "Only the historical sources support an original quote. All shelf IDs, pages, stock counters and clock policies are modeled.",
+    "Keys in items are the settlement wire IDs. identity distinguishes original native literals, existing Server-local identities and authored local IDs. Episode rewards retain their recovered IDs.",
+    "preImplementationSupport and preImplementationGaps record the evidence before implementation. Stock and prices are active game terms. A verified thumbnail denotes a confirmed original sprite asset, with binding explaining the status of its use for the item.",
+    "Revival exchange: one owned STP1 magnifier yields one trace of a chosen recruitable Hunter in My Info.",
+    "Default Manda debit consumes free first and then paid. A free-only offer settles solely from the Free Manda component.",
+    "Static perIssuance null permits repeat purchases subject to caps and balance. Preserve purchase identity; the native same-shaped repeat purchase cannot be replay-deduplicated without independent order identity."
+  ],
+  "clock": {
+    "timezone": "UTC",
+    "dayBoundary": "00:00",
+    "weekBoundary": "Monday 00:00",
+    "monthBoundary": "first day 00:00"
+  },
+  "sharedLimits": {
+    "helium_capsule_6": {
+      "perUtcDay": 2
+    },
+    "trace_magnifier_5": {
+      "perUtcDay": 2
+    },
+    "trainer_1": {
+      "perUtcDay": 2
+    },
+    "fuel_refill": {
+      "perUtcDay": 3,
+      "includesStandalone": [
+        "local_ap"
+      ]
+    },
+    "challenge_refill": {
+      "perUtcDay": 3,
+      "includesStandalone": [
+        "local_bp"
+      ]
+    }
+  },
+  "currencies": {
+    "RP1": {
+      "id": "RP1",
+      "kind": "wallet",
+      "name": "Rupees",
+      "thumbnail": {
+        "id": "IT_CO",
+        "pack": "UI_ITEM.jet",
+        "imageId": "10LFVEV",
+        "verified": true,
+        "binding": "common_gold_control",
+        "lookup": "items.RP1",
+        "currentSnowfieldsServed": true
+      },
+      "wallet": "gold",
+      "sources": [
+        "arena_currency",
+        "icons"
+      ]
+    },
+    "FC1": {
+      "id": "FC1",
+      "kind": "wallet",
+      "name": "Fight Chips",
+      "thumbnail": {
+        "id": "IT_BT",
+        "pack": "UI_ITEM.jet",
+        "imageId": "1COUNN1",
+        "verified": true,
+        "binding": "fight_chip_counter_family",
+        "lookup": "items.FC1",
+        "currentSnowfieldsServed": true
+      },
+      "wallet": "honor",
+      "sources": [
+        "arena_currency",
+        "icons"
+      ]
+    },
+    "FMD1": {
+      "id": "FMD1",
+      "kind": "wallet",
+      "name": "Manda",
+      "thumbnail": {
+        "id": "IT_FMD_S",
+        "pack": "UI_ITEM.jet",
+        "imageId": "1DNZZ2_",
+        "verified": true,
+        "binding": "free_manda_shop_control",
+        "lookup": "items.FMD1",
+        "currentSnowfieldsServed": true
+      },
+      "wallet": "gacha_free_qty+gacha_iap_qty",
+      "sources": [
+        "trace_rows",
+        "icons"
+      ]
+    },
+    "EM02": {
+      "id": "EM02",
+      "kind": "inventory",
+      "name": "Mirage Fragments",
+      "thumbnail": {
+        "id": "UI_ITM_95",
+        "pack": "UI_ITEM.jet",
+        "imageId": "445UBQ",
+        "verified": true,
+        "binding": "mirage_shop_currency_control",
+        "lookup": "items.EM02",
+        "currentSnowfieldsServed": true
+      },
+      "sources": [
+        "native_types",
+        "icons"
+      ]
+    },
+    "LCOIN": {
+      "id": "LCOIN",
+      "kind": "inventory",
+      "name": "Lottery Mouse Coins",
+      "thumbnail": {
+        "id": "IT_RC_S",
+        "pack": "UI_ITEM.jet",
+        "imageId": "1AJ8V3D",
+        "verified": true,
+        "binding": "lottery_mouse_coin_control",
+        "lookup": "items.LCOIN",
+        "currentSnowfieldsServed": true
+      },
+      "sources": [
+        "native_types",
+        "icons"
+      ]
+    },
+    "HMEDAL": {
+      "id": "HMEDAL",
+      "kind": "inventory",
+      "name": "Medals",
+      "thumbnail": {
+        "id": "GD_MEDAL",
+        "pack": "GUILD.jet",
+        "imageId": "3S.3AZ",
+        "verified": true,
+        "binding": "local-display-choice",
+        "lookup": "localPresentation.economyCategories.guildMedal",
+        "currentSnowfieldsServed": true
+      },
+      "sources": [
+        "native_types",
+        "icons"
+      ]
+    }
+  },
+  "sources": {
+    "plan": {
+      "repository": "Blustone-DataDump",
+      "path": "findings/balance/shop-prices.md"
+    },
+    "estimates": {
+      "repository": "Blustone-DataDump",
+      "path": "findings/balance/estimated-offers-and-rewards.json"
+    },
+    "icons": {
+      "repository": "Blustone-DataDump",
+      "path": "findings/balance/icon-assignments.json"
+    },
+    "quotes": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json"
+    },
+    "manual_373": {
+      "repository": "Blustone-DataDump",
+      "path": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-08.tsv",
+      "locator": "line:24"
+    },
+    "manual_508": {
+      "repository": "Blustone-DataDump",
+      "path": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-11.tsv",
+      "locator": "image_id:508"
+    },
+    "manual_624": {
+      "repository": "Blustone-DataDump",
+      "path": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-13.tsv",
+      "locator": "image_id:624"
+    },
+    "manual_986": {
+      "repository": "Blustone-DataDump",
+      "path": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-20.tsv",
+      "locator": "image_id:986"
+    },
+    "manual_3367": {
+      "repository": "Blustone-DataDump",
+      "path": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-68.tsv",
+      "locator": "image_id:3367"
+    },
+    "manual_3625": {
+      "repository": "Blustone-DataDump",
+      "path": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-73.tsv",
+      "locator": "image_id:3625"
+    },
+    "official_help": {
+      "repository": "Blustone-DataDump",
+      "path": "findings/gameplay/original-help-excerpts-2026-11-23.json",
+      "locator": "Market text"
+    },
+    "search_stp": {
+      "repository": "Blustone-DataDump",
+      "path": "findings/economy/search-capsule-purchase-contract.md",
+      "locator": "BT_BUY_STP"
+    },
+    "coupon_contract": {
+      "repository": "Blustone-DataDump",
+      "path": "findings/economy/gc2-coupon-contract-audit.md"
+    },
+    "trace_contract": {
+      "repository": "Blustone-DataDump",
+      "path": "findings/hunters/hunter-trace-item-binding.md"
+    },
+    "trace_thresholds": {
+      "repository": "Blustone-Server",
+      "path": "resources/reference/hunter-trace-image-thresholds-2017-2018.json"
+    },
+    "resource_rows": {
+      "repository": "Blustone-Server",
+      "path": "src/resource-shop.ts",
+      "locator": "resourceShopReferences"
+    },
+    "resource_legacy": {
+      "repository": "Blustone-Server",
+      "path": "src/shop-fuel.ts",
+      "locator": "fuelItemReference"
+    },
+    "capsule_row": {
+      "repository": "Blustone-Server",
+      "path": "src/search-capsules.ts",
+      "locator": "searchCapsuleReference"
+    },
+    "arena_currency": {
+      "repository": "Blustone-Server",
+      "path": "src/arena-honor-reference.ts",
+      "locator": "ARENA_HONOR_DISPLAY_REFERENCE"
+    },
+    "trace_rows": {
+      "repository": "Blustone-Server",
+      "path": "src/hunter-traces.ts",
+      "locator": "libraryNavigationTraceItems / exchangeableHunterTrace"
+    },
+    "legacy_market": {
+      "repository": "Blustone-Server",
+      "path": "src/fight-chip-market.ts",
+      "locator": "fightChipMarketReference / fightChipMarketTraces"
+    },
+    "router": {
+      "repository": "Blustone-Server",
+      "path": "src/game-routes.ts",
+      "locator": "/reference/GetShop and /shop/BuyItem"
+    },
+    "native_types": {
+      "repository": "Blustone-Server",
+      "path": "docs/episode-reward-item-join-boundary-2026-10-23.md",
+      "locator": "Wire shop types and reset-price records"
+    },
+    "secret_trainer": {
+      "repository": "Blustone-Server",
+      "path": "docs/episode-reward-item-join-boundary-2026-10-23.md",
+      "locator": "Three-star Trainer identity, offer art and historical prices"
+    },
+    "secret_static": {
+      "repository": "Blustone-Server",
+      "path": "docs/episode-reward-item-join-boundary-2026-10-23.md",
+      "locator": "August 2019 Secret Shop stock was reported as permanent"
+    },
+    "secret_coupons": {
+      "repository": "Blustone-Server",
+      "path": "docs/episode-reward-item-join-boundary-2026-10-23.md",
+      "locator": "Secret Shop selection and four-star request quotes"
+    },
+    "secret_crystal_hearts": {
+      "repository": "Blustone-Server",
+      "path": "docs/episode-reward-item-join-boundary-2026-10-23.md",
+      "locator": "Secret Shop Metron Crystal and elemental-heart artwork"
+    },
+    "secret_twins": {
+      "repository": "Blustone-Server",
+      "path": "docs/episode-reward-item-join-boundary-2026-10-23.md",
+      "locator": "Twins trace item and artwork remain separate joins"
+    },
+    "mirage_materials": {
+      "repository": "Blustone-Server",
+      "path": "docs/episode-reward-item-join-boundary-2026-10-23.md",
+      "locator": "Episode reward item IDs: current metadata boundary"
+    },
+    "metron_fragment": {
+      "repository": "Blustone-Server",
+      "path": "docs/hunter-overcome-native-2026-10-16.md",
+      "locator": "Metron Fragment visual identity and remaining wire gap"
+    },
+    "ticket_914": {
+      "repository": "Blustone-Server",
+      "path": "src/bootstrap.ts",
+      "locator": "FIXTURE_CHEST_ITEMS"
+    },
+    "free_ticket_context": {
+      "repository": "Blustone-DataDump",
+      "path": "findings/hunters/base-stats-visual-hunt/ECONOMY-LEDGER-2026-10-09.md",
+      "locator": "Free Manda is a harder constraint"
+    },
+    "trainer_901": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/hunters/catalogue/901.md"
+    },
+    "trainer_903": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/hunters/catalogue/903.md"
+    },
+    "trainer_904": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/hunters/catalogue/904.md"
+    },
+    "quote:3367-metron-fragment": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "3367-metron-fragment",
+      "imageSha256": "6efa73e1c468bcadf8e6d299fb8cb61b60639edf2e700ed0206f9633221cda2c",
+      "filenameDate": "2021-06-18",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-68.tsv",
+      "transcriptLine": 18
+    },
+    "quote:3367-rusty-metal-piece": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "3367-rusty-metal-piece",
+      "imageSha256": "6efa73e1c468bcadf8e6d299fb8cb61b60639edf2e700ed0206f9633221cda2c",
+      "filenameDate": "2021-06-18",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-68.tsv",
+      "transcriptLine": 18
+    },
+    "quote:3367-broken-shell": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "3367-broken-shell",
+      "imageSha256": "6efa73e1c468bcadf8e6d299fb8cb61b60639edf2e700ed0206f9633221cda2c",
+      "filenameDate": "2021-06-18",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-68.tsv",
+      "transcriptLine": 18
+    },
+    "quote:3367-cold-flamestone": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "3367-cold-flamestone",
+      "imageSha256": "6efa73e1c468bcadf8e6d299fb8cb61b60639edf2e700ed0206f9633221cda2c",
+      "filenameDate": "2021-06-18",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-68.tsv",
+      "transcriptLine": 18
+    },
+    "quote:3367-withered-herb": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "3367-withered-herb",
+      "imageSha256": "6efa73e1c468bcadf8e6d299fb8cb61b60639edf2e700ed0206f9633221cda2c",
+      "filenameDate": "2021-06-18",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-68.tsv",
+      "transcriptLine": 18
+    },
+    "quote:3367-helium-capsule": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "3367-helium-capsule",
+      "imageSha256": "6efa73e1c468bcadf8e6d299fb8cb61b60639edf2e700ed0206f9633221cda2c",
+      "filenameDate": "2021-06-18",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-68.tsv",
+      "transcriptLine": 18
+    },
+    "quote:3367-trace-magnifier": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "3367-trace-magnifier",
+      "imageSha256": "6efa73e1c468bcadf8e6d299fb8cb61b60639edf2e700ed0206f9633221cda2c",
+      "filenameDate": "2021-06-18",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-68.tsv",
+      "transcriptLine": 18
+    },
+    "quote:3367-1-star-trainer": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "3367-1-star-trainer",
+      "imageSha256": "6efa73e1c468bcadf8e6d299fb8cb61b60639edf2e700ed0206f9633221cda2c",
+      "filenameDate": "2021-06-18",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-68.tsv",
+      "transcriptLine": 18
+    },
+    "quote:2863-fuel": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "2863-fuel",
+      "imageSha256": "94eff0647596e59b9d4954ba6e03ca8196364933e6f1f1848104abd970cfc86b",
+      "filenameDate": "2018-08-19",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-58.tsv",
+      "transcriptLine": 14
+    },
+    "quote:2863-challenge-invitation": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "2863-challenge-invitation",
+      "imageSha256": "94eff0647596e59b9d4954ba6e03ca8196364933e6f1f1848104abd970cfc86b",
+      "filenameDate": "2018-08-19",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-58.tsv",
+      "transcriptLine": 14
+    },
+    "quote:2863-evaluation-request": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "2863-evaluation-request",
+      "imageSha256": "94eff0647596e59b9d4954ba6e03ca8196364933e6f1f1848104abd970cfc86b",
+      "filenameDate": "2018-08-19",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-58.tsv",
+      "transcriptLine": 14
+    },
+    "quote:3111-my-trace": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "3111-my-trace",
+      "imageSha256": "ab0af7fd15fa36a208b1666aa8cbfb4fc47ae0de8248f3a78565eebcd37fb81c",
+      "filenameDate": "2019-06-17",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-63.tsv",
+      "transcriptLine": 12
+    },
+    "quote:2963-lantern-trace": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "2963-lantern-trace",
+      "imageSha256": "468a8591f6335b8225f9b39a7be05a33369ba45329ce43e893e9f3b6fef9c69f",
+      "filenameDate": "2019-03-31",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-60.tsv",
+      "transcriptLine": 14
+    },
+    "quote:2963-akasha-trace": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "2963-akasha-trace",
+      "imageSha256": "468a8591f6335b8225f9b39a7be05a33369ba45329ce43e893e9f3b6fef9c69f",
+      "filenameDate": "2019-03-31",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-60.tsv",
+      "transcriptLine": 14
+    },
+    "quote:2963-octavia-trace": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "2963-octavia-trace",
+      "imageSha256": "468a8591f6335b8225f9b39a7be05a33369ba45329ce43e893e9f3b6fef9c69f",
+      "filenameDate": "2019-03-31",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-60.tsv",
+      "transcriptLine": 14
+    },
+    "quote:2963-therapy-trace": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "2963-therapy-trace",
+      "imageSha256": "468a8591f6335b8225f9b39a7be05a33369ba45329ce43e893e9f3b6fef9c69f",
+      "filenameDate": "2019-03-31",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-60.tsv",
+      "transcriptLine": 14
+    },
+    "quote:3020-beckhen-trace": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "3020-beckhen-trace",
+      "imageSha256": "77b9601dcd5c16f14b8d82503d0c54aeb8ad4d79a8d9b5c44ad3d5841b448681",
+      "filenameDate": "2019-05-03",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-61.tsv",
+      "transcriptLine": 21
+    },
+    "quote:3020-natalia-trace": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "3020-natalia-trace",
+      "imageSha256": "77b9601dcd5c16f14b8d82503d0c54aeb8ad4d79a8d9b5c44ad3d5841b448681",
+      "filenameDate": "2019-05-03",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-61.tsv",
+      "transcriptLine": 21
+    },
+    "quote:3020-juno-trace": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "3020-juno-trace",
+      "imageSha256": "77b9601dcd5c16f14b8d82503d0c54aeb8ad4d79a8d9b5c44ad3d5841b448681",
+      "filenameDate": "2019-05-03",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-61.tsv",
+      "transcriptLine": 21
+    },
+    "quote:2289-mowgli-trace": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "2289-mowgli-trace",
+      "imageSha256": "2a03f29e640bac51643e36e78ecdcdcb71044d74760f2f9ea311704d3b2ef882",
+      "filenameDate": "2017-09-29",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-46.tsv",
+      "transcriptLine": 40
+    },
+    "quote:2289-riko-trace": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "2289-riko-trace",
+      "imageSha256": "2a03f29e640bac51643e36e78ecdcdcb71044d74760f2f9ea311704d3b2ef882",
+      "filenameDate": "2017-09-29",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-46.tsv",
+      "transcriptLine": 40
+    },
+    "quote:2289-metron-crystal": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "2289-metron-crystal",
+      "imageSha256": "2a03f29e640bac51643e36e78ecdcdcb71044d74760f2f9ea311704d3b2ef882",
+      "filenameDate": "2017-09-29",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-46.tsv",
+      "transcriptLine": 40
+    },
+    "quote:2696-metron-crystal": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "2696-metron-crystal",
+      "imageSha256": "0a5a076dcd32211b9e5472c9d0961b659e4a963b9888d16e0e611ef4521facea",
+      "filenameDate": "2018-05-17",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-54.tsv",
+      "transcriptLine": 47
+    },
+    "quote:373-special-request": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "373-special-request",
+      "imageSha256": "5691788cc9894023ad344ae804cd1a4d15b748f9ccba14baebbf8991c32b17a2",
+      "filenameDate": "2019-04-03",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-08.tsv",
+      "transcriptLine": 24
+    },
+    "quote:373-metron-crystal": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "373-metron-crystal",
+      "imageSha256": "5691788cc9894023ad344ae804cd1a4d15b748f9ccba14baebbf8991c32b17a2",
+      "filenameDate": "2019-04-03",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-08.tsv",
+      "transcriptLine": 24
+    },
+    "quote:373-nene-trace": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "373-nene-trace",
+      "imageSha256": "5691788cc9894023ad344ae804cd1a4d15b748f9ccba14baebbf8991c32b17a2",
+      "filenameDate": "2019-04-03",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-08.tsv",
+      "transcriptLine": 24
+    },
+    "quote:373-dumble-trace": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "373-dumble-trace",
+      "imageSha256": "5691788cc9894023ad344ae804cd1a4d15b748f9ccba14baebbf8991c32b17a2",
+      "filenameDate": "2019-04-03",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-08.tsv",
+      "transcriptLine": 24
+    },
+    "quote:373-harley-trace": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "373-harley-trace",
+      "imageSha256": "5691788cc9894023ad344ae804cd1a4d15b748f9ccba14baebbf8991c32b17a2",
+      "filenameDate": "2019-04-03",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-08.tsv",
+      "transcriptLine": 24
+    },
+    "quote:373-unusual-metal-piece": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "373-unusual-metal-piece",
+      "imageSha256": "5691788cc9894023ad344ae804cd1a4d15b748f9ccba14baebbf8991c32b17a2",
+      "filenameDate": "2019-04-03",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-08.tsv",
+      "transcriptLine": 24
+    },
+    "quote:373-invincible-shell": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "373-invincible-shell",
+      "imageSha256": "5691788cc9894023ad344ae804cd1a4d15b748f9ccba14baebbf8991c32b17a2",
+      "filenameDate": "2019-04-03",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-08.tsv",
+      "transcriptLine": 24
+    },
+    "quote:373-scorching-flamestone": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "373-scorching-flamestone",
+      "imageSha256": "5691788cc9894023ad344ae804cd1a4d15b748f9ccba14baebbf8991c32b17a2",
+      "filenameDate": "2019-04-03",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-08.tsv",
+      "transcriptLine": 24
+    },
+    "quote:373-fruit-bearing-herb": {
+      "repository": "Blustone-DataDump",
+      "path": "datasets/economy/market-quotes.json",
+      "locator": "373-fruit-bearing-herb",
+      "imageSha256": "5691788cc9894023ad344ae804cd1a4d15b748f9ccba14baebbf8991c32b17a2",
+      "filenameDate": "2019-04-03",
+      "transcriptPath": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-08.tsv",
+      "transcriptLine": 24
+    }
+  },
+  "items": {
+    "AIRSHIP_TICKET": {
+      "name": "Helium Capsule",
+      "kind": "item",
+      "identity": "native",
+      "thumbnail": {
+        "id": "IT_TK_SE",
+        "pack": "UI_ITEM.jet",
+        "imageId": "1D4DGWD",
+        "verified": true,
+        "binding": "search_ticket_control_family",
+        "lookup": "items.AIRSHIP_TICKET",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": true,
+      "sources": [
+        "capsule_row",
+        "icons"
+      ],
+      "refMetadata": {
+        "rank": 1,
+        "use_type": 0,
+        "effect": "",
+        "sell_price": 0,
+        "collect_qty": 0
+      }
+    },
+    "STP1": {
+      "name": "Trace Magnifier",
+      "kind": "item",
+      "identity": "native",
+      "thumbnail": {
+        "id": "IT_RANBOX",
+        "pack": "UI_ITEM.jet",
+        "imageId": "ESWOMS",
+        "verified": true,
+        "binding": "local-neutral-fallback",
+        "lookup": "localPresentation.neutralEpisodeRewardTile",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "search_stp",
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Exact GetItem record, inventory effects and sprite are unresolved. BT_BUY_STP identifies STP1 independently of the photographed Market offer."
+      ]
+    },
+    "local_ap": {
+      "name": "Fuel",
+      "kind": "resource",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "IT_ST",
+        "pack": "UI_ITEM.jet",
+        "imageId": "1A_Q.P.",
+        "verified": true,
+        "binding": "existing_local_reference",
+        "lookup": "items.local_ap",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": true,
+      "sources": [
+        "resource_rows",
+        "resource_legacy",
+        "icons"
+      ],
+      "wallet": "ap",
+      "refMetadata": {
+        "rank": 1,
+        "use_type": 1,
+        "effect": "60",
+        "sell_price": 0,
+        "collect_qty": 0
+      },
+      "preImplementationGaps": [
+        "Use the archive resource shop mode and the shared refill counter. Credit the lot to AP without adding a consumable stack."
+      ]
+    },
+    "local_bp": {
+      "name": "Challenge Invitation",
+      "kind": "resource",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "IT_LT",
+        "pack": "UI_ITEM.jet",
+        "imageId": "F_4IRK",
+        "verified": true,
+        "binding": "existing_local_reference",
+        "lookup": "items.local_bp",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": true,
+      "sources": [
+        "resource_rows",
+        "resource_legacy",
+        "icons"
+      ],
+      "wallet": "bp",
+      "refMetadata": {
+        "rank": 1,
+        "use_type": 2,
+        "effect": "2",
+        "sell_price": 0,
+        "collect_qty": 0
+      },
+      "preImplementationGaps": [
+        "Use the archive resource shop mode and the shared refill counter. Credit the lot to BP without adding a consumable stack."
+      ]
+    },
+    "GC2": {
+      "name": "Recruitment Request",
+      "kind": "coupon",
+      "identity": "native",
+      "thumbnail": {
+        "id": "IT_HQ_S",
+        "pack": "UI_ITEM.jet",
+        "imageId": "IMPII",
+        "verified": true,
+        "binding": "native_recruitment_control",
+        "lookup": "items.GC2",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "coupon_contract",
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Native coupon control and art are known. A published owned coupon and its verified eligible draw or selection policy are required."
+      ]
+    },
+    "GC9": {
+      "name": "★3 Selection Request",
+      "kind": "coupon",
+      "identity": "native",
+      "thumbnail": {
+        "id": "IT_3SE_S",
+        "pack": "UI_ITEM.jet",
+        "imageId": "525T25",
+        "verified": true,
+        "binding": "native_recruitment_control",
+        "lookup": "items.GC9",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "coupon_contract",
+        "secret_coupons",
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Native coupon control and art are known. A published owned coupon and its verified eligible draw or selection policy are required."
+      ]
+    },
+    "GC11": {
+      "name": "★4 Request",
+      "kind": "coupon",
+      "identity": "native",
+      "thumbnail": {
+        "id": "IT_4HQ_S",
+        "pack": "UI_ITEM.jet",
+        "imageId": "F6YBFC",
+        "verified": true,
+        "binding": "native_recruitment_control",
+        "lookup": "items.GC11",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "coupon_contract",
+        "secret_coupons",
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Native coupon control and art are known. A published owned coupon and its verified eligible draw or selection policy are required."
+      ]
+    },
+    "914": {
+      "name": "★4 Transcendence Ticket",
+      "kind": "coupon",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "C914_THN",
+        "pack": "C914.jet",
+        "imageId": "1C.A5GO",
+        "verified": true,
+        "binding": "native_local_chest_replay",
+        "lookup": "items.914",
+        "currentSnowfieldsServed": false
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "ticket_914",
+        "icons"
+      ],
+      "fallbackThumbnail": {
+        "id": "IT_RANBOX",
+        "pack": "UI_ITEM.jet",
+        "imageId": "ESWOMS",
+        "verified": true,
+        "binding": "local-neutral-fallback",
+        "lookup": "localPresentation.neutralEpisodeRewardTile",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationGaps": [
+        "Existing local chest ticket identity. Require a matching owned redemption policy and loaded item thumbnail before sale."
+      ]
+    },
+    "901": {
+      "name": "★1 Trainer",
+      "kind": "card",
+      "identity": "native",
+      "thumbnail": {
+        "id": "C901_THN",
+        "pack": "C010_Q.jet",
+        "imageId": "L_42CI",
+        "verified": true,
+        "binding": "original-same-rank-art",
+        "lookup": "localPresentation.trainerRankPresentation.901",
+        "currentSnowfieldsServed": true,
+        "animation": "C901_TH"
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "trainer_901",
+        "icons"
+      ],
+      "hunterId": "901",
+      "naturalRank": 1,
+      "preImplementationGaps": [
+        "Publish a supported Trainer reference and a fresh owned-card receipt. Refuse Coin-producing release of Trainer cards."
+      ]
+    },
+    "903": {
+      "name": "★3 Trainer",
+      "kind": "card",
+      "identity": "native",
+      "thumbnail": {
+        "id": "C903_THN",
+        "pack": "C010_Q.jet",
+        "imageId": "QN5SOA",
+        "verified": true,
+        "binding": "original-same-rank-art",
+        "lookup": "localPresentation.trainerRankPresentation.903",
+        "currentSnowfieldsServed": true,
+        "animation": "C903_TH"
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "trainer_903",
+        "icons",
+        "secret_trainer"
+      ],
+      "hunterId": "903",
+      "naturalRank": 3,
+      "preImplementationGaps": [
+        "Publish a supported Trainer reference and a fresh owned-card receipt. Refuse Coin-producing release of Trainer cards."
+      ]
+    },
+    "904": {
+      "name": "★4 Trainer",
+      "kind": "card",
+      "identity": "native",
+      "thumbnail": {
+        "id": "C903_THN",
+        "pack": "C010_Q.jet",
+        "imageId": "QN5SOA",
+        "verified": true,
+        "binding": "local-same-family-fallback",
+        "lookup": "localPresentation.trainerRankPresentation.904",
+        "currentSnowfieldsServed": true,
+        "animation": "C903_TH"
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "trainer_904",
+        "icons",
+        "secret_trainer"
+      ],
+      "hunterId": "904",
+      "naturalRank": 4,
+      "preImplementationGaps": [
+        "Publish a supported Trainer reference and a fresh owned-card receipt. Refuse Coin-producing release of Trainer cards."
+      ]
+    },
+    "local_metron_fragment": {
+      "name": "Metron Fragment",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "UI_ITM_8",
+        "pack": "UI_TUTO.jet",
+        "imageId": "FCCO3G",
+        "verified": true,
+        "binding": "original-art-visual-match-no-inventory-id",
+        "lookup": "namedArtWithoutItemId.Metron Fragment",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "metron_fragment",
+        "quote:3367-metron-fragment",
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_metron_crystal": {
+      "name": "Metron Crystal",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "UI_ITM_41",
+        "pack": "UI_ITEM.jet",
+        "imageId": "_4ZGBH",
+        "verified": true,
+        "binding": "original-art-visual-match-no-inventory-id",
+        "lookup": "namedArtWithoutItemId.Metron Crystal",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "secret_crystal_hearts",
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_skill_metal_low": {
+      "name": "Rusty Metal Piece",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "UI_ITM_51",
+        "pack": "UI_ITEM.jet",
+        "imageId": "3HQ71E",
+        "verified": true,
+        "binding": "local-display-choice",
+        "lookup": "localPresentation.economyCategories.basicMetal",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_skill_shell_low": {
+      "name": "Broken Shell",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "UI_ITM_61",
+        "pack": "UI_ITEM.jet",
+        "imageId": "13V_P8T",
+        "verified": true,
+        "binding": "local-display-choice",
+        "lookup": "localPresentation.economyCategories.basicShell",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_skill_flamestone_low": {
+      "name": "Cold Flamestone",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "UI_ITM_71",
+        "pack": "UI_ITEM.jet",
+        "imageId": "ULK5SL",
+        "verified": true,
+        "binding": "local-display-choice",
+        "lookup": "localPresentation.economyCategories.basicFlamestone",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_skill_herb_low": {
+      "name": "Withered Herb",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "UI_ITM_81",
+        "pack": "UI_ITEM.jet",
+        "imageId": "12PH5R7",
+        "verified": true,
+        "binding": "local-display-choice",
+        "lookup": "localPresentation.economyCategories.basicHerb",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_skill_metal_high": {
+      "name": "Unusual Metal Piece",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "UI_ITM_53",
+        "pack": "UI_ITEM.jet",
+        "imageId": "XG6L9.",
+        "verified": true,
+        "binding": "local-display-choice",
+        "lookup": "localPresentation.economyCategories.rareMetal",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "icons",
+        "mirage_materials"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_skill_shell_high": {
+      "name": "Invincible Shell",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "UI_ITM_63",
+        "pack": "UI_ITEM.jet",
+        "imageId": "5C98MR",
+        "verified": true,
+        "binding": "local-display-choice",
+        "lookup": "localPresentation.economyCategories.rareShell",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "icons",
+        "mirage_materials"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_skill_flamestone_high": {
+      "name": "Scorching Flamestone",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "UI_ITM_73",
+        "pack": "UI_ITEM.jet",
+        "imageId": "RXQQO8",
+        "verified": true,
+        "binding": "local-display-choice",
+        "lookup": "localPresentation.economyCategories.rareFlamestone",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "icons",
+        "mirage_materials"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_skill_herb_high": {
+      "name": "Fruit-Bearing Herb",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "UI_ITM_83",
+        "pack": "UI_ITEM.jet",
+        "imageId": "11ZNB41",
+        "verified": true,
+        "binding": "local-display-choice",
+        "lookup": "localPresentation.economyCategories.rareHerb",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "icons",
+        "mirage_materials"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_element_fire_material": {
+      "name": "Flammable Material",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "IT_RANBOX",
+        "pack": "UI_ITEM.jet",
+        "imageId": "ESWOMS",
+        "verified": true,
+        "binding": "local-neutral-fallback",
+        "lookup": "localPresentation.neutralEpisodeRewardTile",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "mirage_materials",
+        "manual_624",
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_element_ice_material": {
+      "name": "Coolant",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "IT_RANBOX",
+        "pack": "UI_ITEM.jet",
+        "imageId": "ESWOMS",
+        "verified": true,
+        "binding": "local-neutral-fallback",
+        "lookup": "localPresentation.neutralEpisodeRewardTile",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "mirage_materials",
+        "manual_624",
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_element_lightning_material": {
+      "name": "Lightning Box",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "IT_RANBOX",
+        "pack": "UI_ITEM.jet",
+        "imageId": "ESWOMS",
+        "verified": true,
+        "binding": "local-neutral-fallback",
+        "lookup": "localPresentation.neutralEpisodeRewardTile",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "mirage_materials",
+        "manual_624",
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_burning_heart": {
+      "name": "Burning Heart",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "IT_OVF_M",
+        "pack": "UI_ITEM.jet",
+        "imageId": "16TR.UG",
+        "verified": true,
+        "binding": "original-art-visual-match-no-inventory-id",
+        "lookup": "namedArtWithoutItemId.Burning Heart",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "secret_crystal_hearts",
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_frozen_heart": {
+      "name": "Frozen Heart",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "IT_OVI_M",
+        "pack": "UI_ITEM.jet",
+        "imageId": "B8M.IR",
+        "verified": true,
+        "binding": "original-art-visual-match-no-inventory-id",
+        "lookup": "namedArtWithoutItemId.Frozen Heart",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "secret_crystal_hearts",
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_sparkling_heart": {
+      "name": "Sparkling Heart",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "IT_OVL_M",
+        "pack": "UI_ITEM.jet",
+        "imageId": "1FBFS2.",
+        "verified": true,
+        "binding": "original-art-visual-match-no-inventory-id",
+        "lookup": "namedArtWithoutItemId.Sparkling Heart",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "secret_crystal_hearts",
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Published local inventory metadata and a matching authored consumption path are required. Original inventory ID is unresolved."
+      ]
+    },
+    "local_evaluation_request": {
+      "name": "Evaluation Request",
+      "kind": "coupon",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "IT_RANBOX",
+        "pack": "UI_ITEM.jet",
+        "imageId": "ESWOMS",
+        "verified": true,
+        "binding": "local-neutral-fallback",
+        "lookup": "localPresentation.neutralEpisodeRewardTile",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "plan",
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Separate local identity pending the original GetItem row and the distinct owned redemption path."
+      ]
+    },
+    "local_special_request": {
+      "name": "Special Request",
+      "kind": "coupon",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "IT_RANBOX",
+        "pack": "UI_ITEM.jet",
+        "imageId": "ESWOMS",
+        "verified": true,
+        "binding": "local-neutral-fallback",
+        "lookup": "localPresentation.neutralEpisodeRewardTile",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "plan",
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Separate local identity pending the original GetItem row and the distinct owned redemption path."
+      ]
+    },
+    "local_my_trace": {
+      "name": "My Trace",
+      "kind": "item",
+      "identity": "revival-local",
+      "thumbnail": {
+        "id": "IT_RANBOX",
+        "pack": "UI_ITEM.jet",
+        "imageId": "ESWOMS",
+        "verified": true,
+        "binding": "local-neutral-fallback",
+        "lookup": "localPresentation.neutralEpisodeRewardTile",
+        "currentSnowfieldsServed": true
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "plan",
+        "icons"
+      ],
+      "preImplementationGaps": [
+        "Separate local identity pending the original GetItem row and the distinct owned redemption path."
+      ]
+    },
+    "local_library_trace_001": {
+      "name": "Lantern Traces",
+      "kind": "trace",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "C001_THN",
+        "pack": "C001_Q.jet",
+        "imageId": "_B5P9E",
+        "verified": true,
+        "binding": "local-same-hunter-portrait-fallback",
+        "lookup": "hunters.001.portrait",
+        "currentSnowfieldsServed": true,
+        "animation": "C001_TH"
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "trace_rows",
+        "trace_thresholds",
+        "trace_contract",
+        "icons"
+      ],
+      "hunterId": "001",
+      "dedicatedThumbnail": {
+        "id": "IT_CHA_001",
+        "pack": "UI_ITEM_CHA.jet",
+        "imageId": "1FN42HF",
+        "verified": true,
+        "binding": "original-dedicated-art-local-inventory-binding",
+        "lookup": "hunters.001.trace",
+        "currentSnowfieldsServed": false
+      },
+      "refMetadata": {
+        "use_type": 3,
+        "effect": "001",
+        "sell_price": 0
+      },
+      "preImplementationGaps": [
+        "Library navigation reference only where this Hunter is published. Bind original Q art and publish a real exchange threshold and settlement path."
+      ]
+    },
+    "local_library_trace_002": {
+      "name": "Mowgli Traces",
+      "kind": "trace",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "C002_THN",
+        "pack": "C002_Q.jet",
+        "imageId": "S0Z872",
+        "verified": true,
+        "binding": "existing-server-portrait-fallback",
+        "lookup": "hunters.002.portrait",
+        "currentSnowfieldsServed": true,
+        "animation": "C002_TH"
+      },
+      "preImplementationSupport": true,
+      "sources": [
+        "trace_rows",
+        "trace_thresholds",
+        "trace_contract",
+        "icons"
+      ],
+      "hunterId": "002",
+      "dedicatedThumbnail": {
+        "id": "IT_CHA_002",
+        "pack": "UI_ITEM_CHA.jet",
+        "imageId": "H4FMBM",
+        "verified": true,
+        "binding": "original-dedicated-art-local-inventory-binding",
+        "lookup": "hunters.002.trace",
+        "currentSnowfieldsServed": false
+      },
+      "refMetadata": {
+        "use_type": 3,
+        "effect": "002",
+        "sell_price": 0
+      },
+      "preImplementationSettings": [
+        "BLUSTONE_LOCAL_MOWGLI_TRACE_EXCHANGE=1",
+        "BLUSTONE_CARD_REFERENCE_PROFILE=materials",
+        "BLUSTONE_TRACE_THRESHOLD_PROFILE=archive-images-2017-2018"
+      ]
+    },
+    "local_library_trace_003": {
+      "name": "Nene Traces",
+      "kind": "trace",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "C003_THN",
+        "pack": "C003_Q.jet",
+        "imageId": ".WMAIU",
+        "verified": true,
+        "binding": "local-same-hunter-portrait-fallback",
+        "lookup": "hunters.003.portrait",
+        "currentSnowfieldsServed": true,
+        "animation": "C003_TH"
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "trace_rows",
+        "trace_thresholds",
+        "trace_contract",
+        "icons"
+      ],
+      "hunterId": "003",
+      "dedicatedThumbnail": {
+        "id": "IT_CHA_003",
+        "pack": "UI_ITEM_CHA.jet",
+        "imageId": "G_C225",
+        "verified": true,
+        "binding": "original-dedicated-art-local-inventory-binding",
+        "lookup": "hunters.003.trace",
+        "currentSnowfieldsServed": false
+      },
+      "refMetadata": {
+        "use_type": 3,
+        "effect": "003",
+        "sell_price": 0
+      },
+      "preImplementationGaps": [
+        "Library navigation reference only where this Hunter is published. Bind original Q art and publish a real exchange threshold and settlement path."
+      ]
+    },
+    "local_library_trace_008": {
+      "name": "Akasha Traces",
+      "kind": "trace",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "C008_THN",
+        "pack": "C008_Q.jet",
+        "imageId": "NYSCWJ",
+        "verified": true,
+        "binding": "existing-server-portrait-fallback",
+        "lookup": "hunters.008.portrait",
+        "currentSnowfieldsServed": true,
+        "animation": "C008_TH"
+      },
+      "preImplementationSupport": true,
+      "sources": [
+        "trace_rows",
+        "trace_thresholds",
+        "trace_contract",
+        "icons"
+      ],
+      "hunterId": "008",
+      "dedicatedThumbnail": {
+        "id": "IT_CHA_008",
+        "pack": "UI_ITEM_CHA.jet",
+        "imageId": "ACPD.J",
+        "verified": true,
+        "binding": "original-dedicated-art-local-inventory-binding",
+        "lookup": "hunters.008.trace",
+        "currentSnowfieldsServed": false
+      },
+      "refMetadata": {
+        "use_type": 3,
+        "effect": "008",
+        "sell_price": 0
+      },
+      "preImplementationSettings": [
+        "BLUSTONE_LOCAL_AKASHA_TRACE_EXCHANGE=1",
+        "BLUSTONE_CARD_REFERENCE_PROFILE=materials",
+        "BLUSTONE_TRACE_THRESHOLD_PROFILE=archive-images-2017-2018"
+      ]
+    },
+    "local_library_trace_024": {
+      "name": "Riko Traces",
+      "kind": "trace",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "C024_THN",
+        "pack": "C024_Q.jet",
+        "imageId": "QPWXBG",
+        "verified": true,
+        "binding": "existing-server-portrait-fallback",
+        "lookup": "hunters.024.portrait",
+        "currentSnowfieldsServed": true,
+        "animation": "C024_TH"
+      },
+      "preImplementationSupport": true,
+      "sources": [
+        "trace_rows",
+        "trace_thresholds",
+        "trace_contract",
+        "icons"
+      ],
+      "hunterId": "024",
+      "dedicatedThumbnail": {
+        "id": "IT_CHA_024",
+        "pack": "UI_ITEM_CHA.jet",
+        "imageId": "RGQ622",
+        "verified": true,
+        "binding": "original-dedicated-art-local-inventory-binding",
+        "lookup": "hunters.024.trace",
+        "currentSnowfieldsServed": false
+      },
+      "refMetadata": {
+        "use_type": 3,
+        "effect": "024",
+        "sell_price": 0
+      },
+      "preImplementationSettings": [
+        "BLUSTONE_LOCAL_RIKO_TRACE_EXCHANGE=1",
+        "BLUSTONE_CARD_REFERENCE_PROFILE=materials",
+        "BLUSTONE_TRACE_THRESHOLD_PROFILE=archive-images-2017-2018"
+      ]
+    },
+    "local_library_trace_028": {
+      "name": "Octavia Traces",
+      "kind": "trace",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "C028_THN",
+        "pack": "C028_Q.jet",
+        "imageId": "19F7XHR",
+        "verified": true,
+        "binding": "local-same-hunter-portrait-fallback",
+        "lookup": "hunters.028.portrait",
+        "currentSnowfieldsServed": true,
+        "animation": "C028_TH"
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "trace_rows",
+        "trace_thresholds",
+        "trace_contract",
+        "icons"
+      ],
+      "hunterId": "028",
+      "dedicatedThumbnail": {
+        "id": "IT_CHA_028",
+        "pack": "UI_ITEM_CHA.jet",
+        "imageId": "6FEPZP",
+        "verified": true,
+        "binding": "original-dedicated-art-local-inventory-binding",
+        "lookup": "hunters.028.trace",
+        "currentSnowfieldsServed": false
+      },
+      "refMetadata": {
+        "use_type": 3,
+        "effect": "028",
+        "sell_price": 0
+      },
+      "preImplementationGaps": [
+        "Library navigation reference only where this Hunter is published. Bind original Q art and publish a real exchange threshold and settlement path."
+      ]
+    },
+    "local_library_trace_037": {
+      "name": "Natalia Traces",
+      "kind": "trace",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "C037_THN",
+        "pack": "C037_Q.jet",
+        "imageId": "_.XSSH",
+        "verified": true,
+        "binding": "local-same-hunter-portrait-fallback",
+        "lookup": "hunters.037.portrait",
+        "currentSnowfieldsServed": false,
+        "animation": "C037_TH"
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "trace_rows",
+        "trace_thresholds",
+        "trace_contract",
+        "icons"
+      ],
+      "hunterId": "037",
+      "dedicatedThumbnail": {
+        "id": "IT_CHA_037",
+        "pack": "UI_ITEM_CHA.jet",
+        "imageId": "3U6KBL",
+        "verified": true,
+        "binding": "original-dedicated-art-local-inventory-binding",
+        "lookup": "hunters.037.trace",
+        "currentSnowfieldsServed": false
+      },
+      "refMetadata": {
+        "use_type": 3,
+        "effect": "037",
+        "sell_price": 0
+      },
+      "preImplementationGaps": [
+        "Library navigation reference only where this Hunter is published. Bind original Q art and publish a real exchange threshold and settlement path."
+      ]
+    },
+    "local_library_trace_043": {
+      "name": "Papillon Traces",
+      "kind": "trace",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "C043_THN",
+        "pack": "C043_Q.jet",
+        "imageId": "27_YIT",
+        "verified": true,
+        "binding": "local-same-hunter-portrait-fallback",
+        "lookup": "hunters.043.portrait",
+        "currentSnowfieldsServed": true,
+        "animation": "C043_TH"
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "trace_rows",
+        "trace_thresholds",
+        "trace_contract",
+        "icons"
+      ],
+      "hunterId": "043",
+      "dedicatedThumbnail": {
+        "id": "IT_CHA_043",
+        "pack": "UI_ITEM_CHA.jet",
+        "imageId": "18._485",
+        "verified": true,
+        "binding": "original-dedicated-art-local-inventory-binding",
+        "lookup": "hunters.043.trace",
+        "currentSnowfieldsServed": false
+      },
+      "refMetadata": {
+        "use_type": 3,
+        "effect": "043",
+        "sell_price": 0
+      },
+      "preImplementationGaps": [
+        "Library navigation reference only where this Hunter is published. Bind original Q art and publish a real exchange threshold and settlement path."
+      ]
+    },
+    "local_library_trace_046": {
+      "name": "Harley Traces",
+      "kind": "trace",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "C046_THN",
+        "pack": "C046_Q.jet",
+        "imageId": "NCS0EI",
+        "verified": true,
+        "binding": "local-same-hunter-portrait-fallback",
+        "lookup": "hunters.046.portrait",
+        "currentSnowfieldsServed": true,
+        "animation": "C046_TH"
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "trace_rows",
+        "trace_thresholds",
+        "trace_contract",
+        "icons"
+      ],
+      "hunterId": "046",
+      "dedicatedThumbnail": {
+        "id": "IT_CHA_046",
+        "pack": "UI_ITEM_CHA.jet",
+        "imageId": "_XFZ4",
+        "verified": true,
+        "binding": "original-dedicated-art-local-inventory-binding",
+        "lookup": "hunters.046.trace",
+        "currentSnowfieldsServed": false
+      },
+      "refMetadata": {
+        "use_type": 3,
+        "effect": "046",
+        "sell_price": 0
+      },
+      "preImplementationGaps": [
+        "Library navigation reference only where this Hunter is published. Bind original Q art and publish a real exchange threshold and settlement path."
+      ]
+    },
+    "local_library_trace_047": {
+      "name": "Twins Lily & Lyla Traces",
+      "kind": "trace",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "C047_THN",
+        "pack": "C047_Q.jet",
+        "imageId": "TYN17C",
+        "verified": true,
+        "binding": "local-same-hunter-portrait-fallback",
+        "lookup": "hunters.047.portrait",
+        "currentSnowfieldsServed": false,
+        "animation": "C047_TH"
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "trace_rows",
+        "trace_thresholds",
+        "trace_contract",
+        "icons"
+      ],
+      "hunterId": "047",
+      "dedicatedThumbnail": {
+        "id": "IT_CHA_047",
+        "pack": "UI_ITEM_CHA.jet",
+        "imageId": "424L84",
+        "verified": true,
+        "binding": "original-dedicated-art-local-inventory-binding",
+        "lookup": "hunters.047.trace",
+        "currentSnowfieldsServed": false
+      },
+      "refMetadata": {
+        "use_type": 3,
+        "effect": "047",
+        "sell_price": 0
+      },
+      "preImplementationGaps": [
+        "Library navigation reference only where this Hunter is published. Bind original Q art and publish a real exchange threshold and settlement path."
+      ]
+    },
+    "local_library_trace_048": {
+      "name": "Dumble Traces",
+      "kind": "trace",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "C048_THN",
+        "pack": "C048_Q.jet",
+        "imageId": "SOHH1",
+        "verified": true,
+        "binding": "local-same-hunter-portrait-fallback",
+        "lookup": "hunters.048.portrait",
+        "currentSnowfieldsServed": true,
+        "animation": "C048_TH"
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "trace_rows",
+        "trace_thresholds",
+        "trace_contract",
+        "icons"
+      ],
+      "hunterId": "048",
+      "dedicatedThumbnail": {
+        "id": "IT_CHA_048",
+        "pack": "UI_ITEM_CHA.jet",
+        "imageId": "1BEYUG4",
+        "verified": true,
+        "binding": "original-dedicated-art-local-inventory-binding",
+        "lookup": "hunters.048.trace",
+        "currentSnowfieldsServed": false
+      },
+      "refMetadata": {
+        "use_type": 3,
+        "effect": "048",
+        "sell_price": 0
+      },
+      "preImplementationGaps": [
+        "Library navigation reference only where this Hunter is published. Bind original Q art and publish a real exchange threshold and settlement path."
+      ]
+    },
+    "local_library_trace_050": {
+      "name": "Therapy Traces",
+      "kind": "trace",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "C050_THN",
+        "pack": "C050_Q.jet",
+        "imageId": "OCSJVS",
+        "verified": true,
+        "binding": "local-same-hunter-portrait-fallback",
+        "lookup": "hunters.050.portrait",
+        "currentSnowfieldsServed": false,
+        "animation": "C050_TH"
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "trace_rows",
+        "trace_thresholds",
+        "trace_contract",
+        "icons"
+      ],
+      "hunterId": "050",
+      "dedicatedThumbnail": {
+        "id": "IT_CHA_050",
+        "pack": "UI_ITEM_CHA.jet",
+        "imageId": "1FZBCQO",
+        "verified": true,
+        "binding": "original-dedicated-art-local-inventory-binding",
+        "lookup": "hunters.050.trace",
+        "currentSnowfieldsServed": false
+      },
+      "refMetadata": {
+        "use_type": 3,
+        "effect": "050",
+        "sell_price": 0
+      },
+      "preImplementationGaps": [
+        "Library navigation reference only where this Hunter is published. Bind original Q art and publish a real exchange threshold and settlement path."
+      ]
+    },
+    "local_library_trace_051": {
+      "name": "Beckhen Traces",
+      "kind": "trace",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "C051_THN",
+        "pack": "C051_Q.jet",
+        "imageId": "25XTED",
+        "verified": true,
+        "binding": "local-same-hunter-portrait-fallback",
+        "lookup": "hunters.051.portrait",
+        "currentSnowfieldsServed": false,
+        "animation": "C051_TH"
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "trace_rows",
+        "trace_thresholds",
+        "trace_contract",
+        "icons"
+      ],
+      "hunterId": "051",
+      "dedicatedThumbnail": {
+        "id": "IT_CHA_051",
+        "pack": "UI_ITEM_CHA.jet",
+        "imageId": "YXNCDN",
+        "verified": true,
+        "binding": "original-dedicated-art-local-inventory-binding",
+        "lookup": "hunters.051.trace",
+        "currentSnowfieldsServed": false
+      },
+      "refMetadata": {
+        "use_type": 3,
+        "effect": "051",
+        "sell_price": 0
+      },
+      "preImplementationGaps": [
+        "Library navigation reference only where this Hunter is published. Bind original Q art and publish a real exchange threshold and settlement path."
+      ]
+    },
+    "local_library_trace_062": {
+      "name": "Juno Traces",
+      "kind": "trace",
+      "identity": "server-local",
+      "thumbnail": {
+        "id": "C062_THN",
+        "pack": "C062_Q.jet",
+        "imageId": "LN5AUQ",
+        "verified": true,
+        "binding": "local-same-hunter-portrait-fallback",
+        "lookup": "hunters.062.portrait",
+        "currentSnowfieldsServed": false,
+        "animation": "C062_TH"
+      },
+      "preImplementationSupport": false,
+      "sources": [
+        "trace_rows",
+        "trace_thresholds",
+        "trace_contract",
+        "icons"
+      ],
+      "hunterId": "062",
+      "dedicatedThumbnail": {
+        "id": "IT_CHA_062",
+        "pack": "UI_ITEM_CHA.jet",
+        "imageId": "14UEF26",
+        "verified": true,
+        "binding": "original-dedicated-art-local-inventory-binding",
+        "lookup": "hunters.062.trace",
+        "currentSnowfieldsServed": false
+      },
+      "refMetadata": {
+        "use_type": 3,
+        "effect": "062",
+        "sell_price": 0
+      },
+      "preImplementationGaps": [
+        "Library navigation reference only where this Hunter is published. Bind original Q art and publish a real exchange threshold and settlement path."
+      ]
+    }
+  },
+  "shops": [
+    {
+      "id": "local_market_rupee",
+      "name": "Rupee Shop",
+      "wireType": 1,
+      "currency": {
+        "id": "RP1",
+        "kind": "wallet"
+      },
+      "rotation": {
+        "intervalSeconds": 43200,
+        "pages": [
+          "A",
+          "B"
+        ],
+        "utcAnchor": 0,
+        "pageSelection": "floor-unix-seconds-divided-by-interval-modulo-page-count"
+      },
+      "refresh": {
+        "priceManda": 5,
+        "maxPerUtcDay": 1,
+        "sharedGroup": "rupee-fight-refresh",
+        "page": "opposite",
+        "preservesNextBoundary": true
+      },
+      "offers": [
+        {
+          "sku": "metron_fragment",
+          "itemId": "local_metron_fragment",
+          "quantity": 60,
+          "price": 2000,
+          "pages": [
+            "A",
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:3367-metron-fragment"
+          ]
+        },
+        {
+          "sku": "rusty_metal",
+          "itemId": "local_skill_metal_low",
+          "quantity": 10,
+          "price": 1000,
+          "pages": [
+            "A",
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:3367-rusty-metal-piece"
+          ]
+        },
+        {
+          "sku": "broken_shell",
+          "itemId": "local_skill_shell_low",
+          "quantity": 10,
+          "price": 1000,
+          "pages": [
+            "A",
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:3367-broken-shell"
+          ]
+        },
+        {
+          "sku": "cold_flamestone",
+          "itemId": "local_skill_flamestone_low",
+          "quantity": 10,
+          "price": 1000,
+          "pages": [
+            "A",
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:3367-cold-flamestone"
+          ]
+        },
+        {
+          "sku": "withered_herb",
+          "itemId": "local_skill_herb_low",
+          "quantity": 10,
+          "price": 1000,
+          "pages": [
+            "A",
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:3367-withered-herb"
+          ]
+        },
+        {
+          "sku": "helium_capsule",
+          "itemId": "AIRSHIP_TICKET",
+          "quantity": 6,
+          "price": 10000,
+          "pages": [
+            "A"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:3367-helium-capsule"
+          ],
+          "sharedLimitId": "helium_capsule_6"
+        },
+        {
+          "sku": "trace_magnifier",
+          "itemId": "STP1",
+          "quantity": 5,
+          "price": 5000,
+          "pages": [
+            "A"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:3367-trace-magnifier"
+          ],
+          "sharedLimitId": "trace_magnifier_5"
+        },
+        {
+          "sku": "trainer_1",
+          "itemId": "901",
+          "quantity": 1,
+          "price": 9000,
+          "pages": [
+            "A"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "projected",
+          "sources": [
+            "quote:3367-1-star-trainer",
+            "trainer_901"
+          ],
+          "sharedLimitId": "trainer_1",
+          "note": "The observed 9,000-Rupee price is for a ★1 Trainer; the displayed lot count is absent."
+        },
+        {
+          "sku": "GC2",
+          "itemId": "GC2",
+          "quantity": 1,
+          "price": 12000,
+          "pages": [
+            "A"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "manual_3367",
+            "coupon_contract",
+            "plan"
+          ],
+          "note": "The pictured purchased offer has a hidden price. GC2 is a modeled use of a separate native coupon identity."
+        },
+        {
+          "sku": "fuel",
+          "itemId": "local_ap",
+          "quantity": 60,
+          "price": 5000,
+          "pages": [
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "projected",
+          "sources": [
+            "quote:2863-fuel",
+            "resource_rows"
+          ],
+          "sharedLimitId": "fuel_refill"
+        },
+        {
+          "sku": "challenge_invitation",
+          "itemId": "local_bp",
+          "quantity": 2,
+          "price": 5000,
+          "pages": [
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "projected",
+          "sources": [
+            "quote:2863-challenge-invitation",
+            "resource_rows"
+          ],
+          "sharedLimitId": "challenge_refill"
+        },
+        {
+          "sku": "evaluation_request",
+          "itemId": "local_evaluation_request",
+          "quantity": 3,
+          "price": 6000,
+          "pages": [
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "projected",
+          "sources": [
+            "quote:2863-evaluation-request"
+          ]
+        },
+        {
+          "sku": "my_trace",
+          "itemId": "local_my_trace",
+          "quantity": 3,
+          "price": 1500,
+          "pages": [
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "projected",
+          "sources": [
+            "quote:3111-my-trace"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "local_market_fight_chips",
+      "name": "Fight Chips Shop",
+      "wireType": 2,
+      "currency": {
+        "id": "FC1",
+        "kind": "wallet"
+      },
+      "rotation": {
+        "intervalSeconds": 43200,
+        "pages": [
+          "A",
+          "B"
+        ],
+        "utcAnchor": 0,
+        "pageSelection": "floor-unix-seconds-divided-by-interval-modulo-page-count"
+      },
+      "refresh": {
+        "priceManda": 5,
+        "maxPerUtcDay": 1,
+        "sharedGroup": "rupee-fight-refresh",
+        "page": "opposite",
+        "preservesNextBoundary": true
+      },
+      "offers": [
+        {
+          "sku": "lantern_trace",
+          "itemId": "local_library_trace_001",
+          "quantity": 5,
+          "price": 375,
+          "pages": [
+            "A"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:2963-lantern-trace"
+          ]
+        },
+        {
+          "sku": "akasha_trace",
+          "itemId": "local_library_trace_008",
+          "quantity": 5,
+          "price": 375,
+          "pages": [
+            "A"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:2963-akasha-trace"
+          ]
+        },
+        {
+          "sku": "octavia_trace",
+          "itemId": "local_library_trace_028",
+          "quantity": 5,
+          "price": 375,
+          "pages": [
+            "A"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:2963-octavia-trace"
+          ]
+        },
+        {
+          "sku": "therapy_trace",
+          "itemId": "local_library_trace_050",
+          "quantity": 5,
+          "price": 375,
+          "pages": [
+            "A"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:2963-therapy-trace"
+          ]
+        },
+        {
+          "sku": "beckhen_trace",
+          "itemId": "local_library_trace_051",
+          "quantity": 5,
+          "price": 375,
+          "pages": [
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:3020-beckhen-trace"
+          ]
+        },
+        {
+          "sku": "natalia_trace",
+          "itemId": "local_library_trace_037",
+          "quantity": 5,
+          "price": 375,
+          "pages": [
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:3020-natalia-trace"
+          ]
+        },
+        {
+          "sku": "juno_trace",
+          "itemId": "local_library_trace_062",
+          "quantity": 5,
+          "price": 375,
+          "pages": [
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:3020-juno-trace"
+          ]
+        },
+        {
+          "sku": "mowgli_trace",
+          "itemId": "local_library_trace_002",
+          "quantity": 5,
+          "price": 150,
+          "pages": [
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "plan",
+            "quote:2289-mowgli-trace"
+          ]
+        },
+        {
+          "sku": "riko_trace",
+          "itemId": "local_library_trace_024",
+          "quantity": 5,
+          "price": 150,
+          "pages": [
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "plan",
+            "quote:2289-riko-trace"
+          ]
+        },
+        {
+          "sku": "metron_crystal",
+          "itemId": "local_metron_crystal",
+          "quantity": 1,
+          "price": 1000,
+          "pages": [
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "projected",
+          "sources": [
+            "quote:2289-metron-crystal",
+            "quote:2696-metron-crystal"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "local_market_manda",
+      "name": "Manda Shop",
+      "wireType": 3,
+      "currency": {
+        "id": "FMD1",
+        "kind": "wallet"
+      },
+      "rotation": {
+        "intervalSeconds": 0,
+        "pages": [
+          "fixed"
+        ],
+        "utcAnchor": 0,
+        "pageSelection": "fixed",
+        "refreshDeadline": 0
+      },
+      "refresh": {
+        "priceManda": null,
+        "maxPerUtcDay": 0,
+        "sharedGroup": null
+      },
+      "offers": [
+        {
+          "sku": "helium_capsule",
+          "itemId": "AIRSHIP_TICKET",
+          "quantity": 6,
+          "price": 12,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": 1,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "estimates",
+            "plan"
+          ],
+          "sharedLimitId": "helium_capsule_6"
+        },
+        {
+          "sku": "trace_magnifier",
+          "itemId": "STP1",
+          "quantity": 5,
+          "price": 6,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": 1,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "estimates",
+            "plan"
+          ],
+          "sharedLimitId": "trace_magnifier_5"
+        },
+        {
+          "sku": "trainer_1",
+          "itemId": "901",
+          "quantity": 1,
+          "price": 10,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": 1,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "estimates",
+            "plan"
+          ],
+          "sharedLimitId": "trainer_1"
+        },
+        {
+          "sku": "metron_crystal",
+          "itemId": "local_metron_crystal",
+          "quantity": 1,
+          "price": 20,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": 2,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "estimates",
+            "plan"
+          ]
+        },
+        {
+          "sku": "rusty_metal",
+          "itemId": "local_skill_metal_low",
+          "quantity": 30,
+          "price": 4,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": 1,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "estimates",
+            "plan"
+          ]
+        },
+        {
+          "sku": "broken_shell",
+          "itemId": "local_skill_shell_low",
+          "quantity": 30,
+          "price": 4,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": 1,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "estimates",
+            "plan"
+          ]
+        },
+        {
+          "sku": "cold_flamestone",
+          "itemId": "local_skill_flamestone_low",
+          "quantity": 30,
+          "price": 4,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": 1,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "estimates",
+            "plan"
+          ]
+        },
+        {
+          "sku": "withered_herb",
+          "itemId": "local_skill_herb_low",
+          "quantity": 30,
+          "price": 4,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": 1,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "estimates",
+            "plan"
+          ]
+        },
+        {
+          "sku": "transcendence_ticket_4",
+          "itemId": "914",
+          "quantity": 1,
+          "price": 300,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": null,
+            "perUtcMonth": 1
+          },
+          "classification": "modeled",
+          "sources": [
+            "estimates",
+            "plan"
+          ],
+          "currencyMode": "free-only"
+        }
+      ]
+    },
+    {
+      "id": "local_market_mirage",
+      "name": "Mirage Shop",
+      "wireType": 7,
+      "currency": {
+        "id": "EM02",
+        "kind": "inventory"
+      },
+      "rotation": {
+        "intervalSeconds": 86400,
+        "pages": [
+          "A",
+          "B"
+        ],
+        "utcAnchor": 0,
+        "pageSelection": "floor-unix-seconds-divided-by-interval-modulo-page-count"
+      },
+      "refresh": {
+        "priceManda": null,
+        "maxPerUtcDay": 0,
+        "sharedGroup": null
+      },
+      "offers": [
+        {
+          "sku": "special_request",
+          "itemId": "local_special_request",
+          "quantity": 1,
+          "price": 3000,
+          "pages": [
+            "A",
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:373-special-request"
+          ]
+        },
+        {
+          "sku": "metron_crystal",
+          "itemId": "local_metron_crystal",
+          "quantity": 1,
+          "price": 500,
+          "pages": [
+            "A",
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:373-metron-crystal"
+          ]
+        },
+        {
+          "sku": "nene_trace",
+          "itemId": "local_library_trace_003",
+          "quantity": 3,
+          "price": 150,
+          "pages": [
+            "A",
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:373-nene-trace"
+          ]
+        },
+        {
+          "sku": "dumble_trace",
+          "itemId": "local_library_trace_048",
+          "quantity": 3,
+          "price": 150,
+          "pages": [
+            "A",
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:373-dumble-trace"
+          ]
+        },
+        {
+          "sku": "harley_trace",
+          "itemId": "local_library_trace_046",
+          "quantity": 3,
+          "price": 300,
+          "pages": [
+            "A"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:373-harley-trace"
+          ]
+        },
+        {
+          "sku": "unusual_metal",
+          "itemId": "local_skill_metal_high",
+          "quantity": 10,
+          "price": 500,
+          "pages": [
+            "A"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:373-unusual-metal-piece"
+          ]
+        },
+        {
+          "sku": "invincible_shell",
+          "itemId": "local_skill_shell_high",
+          "quantity": 10,
+          "price": 500,
+          "pages": [
+            "A"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:373-invincible-shell"
+          ]
+        },
+        {
+          "sku": "scorching_flamestone",
+          "itemId": "local_skill_flamestone_high",
+          "quantity": 10,
+          "price": 500,
+          "pages": [
+            "A"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:373-scorching-flamestone"
+          ]
+        },
+        {
+          "sku": "fruit_bearing_herb",
+          "itemId": "local_skill_herb_high",
+          "quantity": 10,
+          "price": 500,
+          "pages": [
+            "A"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "quote:373-fruit-bearing-herb"
+          ]
+        },
+        {
+          "sku": "papillon_trace",
+          "itemId": "local_library_trace_043",
+          "quantity": 3,
+          "price": 300,
+          "pages": [
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "plan"
+          ]
+        },
+        {
+          "sku": "flammable_material",
+          "itemId": "local_element_fire_material",
+          "quantity": 2,
+          "price": 500,
+          "pages": [
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "manual_624",
+            "mirage_materials"
+          ]
+        },
+        {
+          "sku": "coolant",
+          "itemId": "local_element_ice_material",
+          "quantity": 2,
+          "price": 500,
+          "pages": [
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "manual_624",
+            "mirage_materials"
+          ]
+        },
+        {
+          "sku": "lightning_box",
+          "itemId": "local_element_lightning_material",
+          "quantity": 2,
+          "price": 500,
+          "pages": [
+            "B"
+          ],
+          "limits": {
+            "perIssuance": 1,
+            "perUtcDay": 2,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "manual_624",
+            "mirage_materials"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "local_market_secret",
+      "name": "Secret Shop",
+      "wireType": 5,
+      "currency": {
+        "id": "LCOIN",
+        "kind": "inventory"
+      },
+      "rotation": {
+        "intervalSeconds": 0,
+        "pages": [
+          "fixed"
+        ],
+        "utcAnchor": 0,
+        "pageSelection": "fixed",
+        "refreshDeadline": 0
+      },
+      "refresh": {
+        "priceManda": null,
+        "maxPerUtcDay": 0,
+        "sharedGroup": null
+      },
+      "offers": [
+        {
+          "sku": "trainer_3",
+          "itemId": "903",
+          "quantity": 1,
+          "price": 4,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "projected",
+          "sources": [
+            "manual_508",
+            "manual_3625",
+            "secret_trainer"
+          ],
+          "note": "Observed 4-Coin unit price; model the displayed offer as one Hunter."
+        },
+        {
+          "sku": "trainer_4",
+          "itemId": "904",
+          "quantity": 1,
+          "price": 16,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "projected",
+          "sources": [
+            "manual_508",
+            "manual_3625",
+            "secret_trainer"
+          ],
+          "note": "Observed 16-Coin unit price; model the displayed offer as one Hunter."
+        },
+        {
+          "sku": "twins_trace",
+          "itemId": "local_library_trace_047",
+          "quantity": 5,
+          "price": 10,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "secret_twins",
+            "secret_static"
+          ],
+          "note": "The observed 160-trace redemption threshold does not establish sale lot or price."
+        },
+        {
+          "sku": "metron_crystal",
+          "itemId": "local_metron_crystal",
+          "quantity": 1,
+          "price": 5,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "observed",
+          "sources": [
+            "manual_986",
+            "secret_crystal_hearts"
+          ]
+        },
+        {
+          "sku": "burning_heart",
+          "itemId": "local_burning_heart",
+          "quantity": 1,
+          "price": 8,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "manual_986",
+            "secret_crystal_hearts"
+          ],
+          "note": "Observed one-unit product; price clipped."
+        },
+        {
+          "sku": "frozen_heart",
+          "itemId": "local_frozen_heart",
+          "quantity": 1,
+          "price": 8,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "manual_986",
+            "secret_crystal_hearts"
+          ],
+          "note": "Observed one-unit product; price clipped."
+        },
+        {
+          "sku": "sparkling_heart",
+          "itemId": "local_sparkling_heart",
+          "quantity": 1,
+          "price": 8,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": null,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "manual_986",
+            "secret_crystal_hearts"
+          ],
+          "note": "Observed one-unit product; price clipped."
+        },
+        {
+          "sku": "GC9",
+          "itemId": "GC9",
+          "quantity": 1,
+          "price": 108,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": null,
+            "perUtcMonth": 1
+          },
+          "classification": "observed",
+          "sources": [
+            "manual_986",
+            "secret_coupons"
+          ],
+          "note": "Undated quoted product; GC9 is the corroborating native control."
+        },
+        {
+          "sku": "GC11",
+          "itemId": "GC11",
+          "quantity": 1,
+          "price": 298,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": null,
+            "perUtcMonth": 1
+          },
+          "classification": "observed",
+          "sources": [
+            "manual_986",
+            "secret_coupons"
+          ],
+          "note": "Undated quoted product; GC11 is the corroborating native control."
+        }
+      ]
+    },
+    {
+      "id": "local_market_medal",
+      "name": "Medal Shop",
+      "wireType": 8,
+      "currency": {
+        "id": "HMEDAL",
+        "kind": "inventory"
+      },
+      "rotation": {
+        "intervalSeconds": 0,
+        "pages": [
+          "fixed"
+        ],
+        "utcAnchor": 0,
+        "pageSelection": "fixed",
+        "refreshDeadline": 0
+      },
+      "refresh": {
+        "priceManda": null,
+        "maxPerUtcDay": 0,
+        "sharedGroup": null
+      },
+      "offers": [
+        {
+          "sku": "metron_crystal",
+          "itemId": "local_metron_crystal",
+          "quantity": 1,
+          "price": 20,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": 2,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "estimates",
+            "plan"
+          ]
+        },
+        {
+          "sku": "helium_capsule",
+          "itemId": "AIRSHIP_TICKET",
+          "quantity": 6,
+          "price": 30,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": 2,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "estimates",
+            "plan"
+          ]
+        },
+        {
+          "sku": "trainer_3",
+          "itemId": "903",
+          "quantity": 1,
+          "price": 60,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": 1,
+            "perUtcMonth": null
+          },
+          "classification": "modeled",
+          "sources": [
+            "estimates",
+            "plan"
+          ]
+        },
+        {
+          "sku": "GC9",
+          "itemId": "GC9",
+          "quantity": 1,
+          "price": 240,
+          "pages": [
+            "fixed"
+          ],
+          "limits": {
+            "perIssuance": null,
+            "perUtcDay": null,
+            "perUtcWeek": null,
+            "perUtcMonth": 1
+          },
+          "classification": "modeled",
+          "sources": [
+            "estimates",
+            "plan"
+          ]
+        }
+      ]
+    }
+  ]
+}

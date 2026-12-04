@@ -1,0 +1,291 @@
+{
+  "basis": "Revival selection of complete skill slots from the named original Episode actor. Display names are descriptive English labels. Modeled rank-three auras use the exact ordinary skill text and the October 11 skill estimates.",
+  "displayNames": {"017":{"1":"Frost Sword"}},
+  "actors": {
+    "005": {
+      "sourceIndex": 5,
+      "actorId": "EVCB0201_005",
+      "slots": {
+        "1": "Frontline Strike",
+        "2": "Weaken Attack",
+        "4": "Stunning Strike"
+      }
+    },
+    "006": {
+      "sourceIndex": 86,
+      "actorId": "CB1102_006",
+      "slots": {
+        "1": "Frontline Strike",
+        "2": "Attack Boost"
+      }
+    },
+    "011": {
+      "sourceIndex": 74,
+      "actorId": "CB0701_011_1",
+      "slots": {
+        "1": "Frontline Strike",
+        "2": "Brief Immunity"
+      }
+    },
+    "014": {
+      "sourceIndex": 79,
+      "actorId": "CB1101_014_1",
+      "slots": {
+        "1": "Bleeding Strike"
+      }
+    },
+    "016": {
+      "sourceIndex": 91,
+      "actorId": "CB0701_016_1",
+      "slots": {
+        "2": "Block Boost"
+      }
+    },
+    "018": {
+      "sourceIndex": 83,
+      "actorId": "CB1102_018",
+      "slots": {
+        "1": "Bleeding Strike",
+        "2": "Regeneration",
+        "4": "Critical Chance Boost"
+      }
+    },
+    "034": {
+      "sourceIndex": 31,
+      "actorId": "EVCB0103_034",
+      "slots": {
+        "1": "Bleeding Strike",
+        "2": "Block Boost",
+        "3": "Defense Boost",
+        "4": "Armor Break",
+        "5": "Stun Resistance"
+      }
+    },
+    "038": {
+      "sourceIndex": 1,
+      "actorId": "EVCB0201_038",
+      "slots": {
+        "1": "Frontline Strike",
+        "2": "Bleeding Wound",
+        "4": "Stun"
+      }
+    },
+    "042": {
+      "sourceIndex": 0,
+      "actorId": "EVCB0201_042",
+      "slots": {
+        "1": "Frontline Strike",
+        "2": "Attack Boost",
+        "4": "Stunning Strike"
+      }
+    },
+    "051": {
+      "sourceIndex": 8,
+      "actorId": "EVCB0201_051",
+      "slots": {
+        "1": "Frontline Strike",
+        "3": "Periodic Immunity",
+        "4": "Armor Break and Stun"
+      }
+    },
+    "054": {
+      "sourceIndex": 119,
+      "actorId": "CB1602_C054",
+      "slots": {
+        "1": "Bleeding Strike",
+        "2": "Attack Lock",
+        "4": "Group Bleed",
+        "5": "Weaken Enemy Defense"
+      }
+    },
+    "060": {
+      "sourceIndex": 34,
+      "actorId": "EVCB0105_060",
+      "slots": {
+        "2": "Frontline Attack Boost",
+        "3": "Team HP Boost",
+        "5": "Team Block Boost"
+      }
+    },
+    "070": {
+      "sourceIndex": 15,
+      "actorId": "EVCB0301_070",
+      "slots": {
+        "1": "Frontline Healing",
+        "2": "Speed and Immunity",
+        "4": "Healing and Rage",
+        "5": "Team Elemental Boost"
+      }
+    },
+    "072": {
+      "sourceIndex": 11,
+      "actorId": "EVCB0201_072",
+      "slots": {
+        "1": "Bleeding Strike",
+        "2": "Prevent Retreat and Immunity",
+        "3": "Team Attack Boost",
+        "5": "Team Critical Boost"
+      }
+    },
+    "078": {
+      "sourceIndex": 30,
+      "actorId": "EVCB0101_078",
+      "slots": {
+        "1": "Frontline Healing",
+        "3": "Team HP Boost",
+        "4": "Team Healing"
+      }
+    },
+    "080": {
+      "sourceIndex": 7,
+      "actorId": "EVCB0201_080",
+      "slots": {
+        "1": "Frontline Healing",
+        "2": "Frontline Reinforcement",
+        "4": "Pin and Weaken",
+        "5": "Team Critical and Block Boost"
+      }
+    },
+    "082": {
+      "sourceIndex": 2,
+      "actorId": "EVCB0201_082",
+      "slots": {
+        "1": "Frontline Strike",
+        "4": "Bleeding Pursuit",
+        "5": "Weaken Enemy Defense"
+      }
+    },
+    "085": {
+      "sourceIndex": 16,
+      "actorId": "EVCB0301_C085",
+      "slots": {
+        "1": "Frontline Healing",
+        "2": "Speed and Immunity",
+        "4": "Healing and Rage Transfer",
+        "5": "Team Elemental Boost"
+      }
+    }
+  },
+  "rankThreeAuras": {
+    "Increases the attack of self by [value]% when the battle starts.": {
+      "name": "Attack Boost",
+      "target": 2,
+      "stat": 14,
+      "base": 8,
+      "growth": 0.4
+    },
+    "Increases the defense of self by [value]% when the battle starts.": {
+      "name": "Defense Boost",
+      "target": 2,
+      "stat": 4,
+      "base": 8,
+      "growth": 0.4
+    },
+    "Increases all teammates’ maximum HP by [value]% when the battle starts.": {
+      "name": "Team HP Boost",
+      "target": 3,
+      "stat": 2,
+      "base": 4,
+      "growth": 0.2
+    },
+    "Increases all teammates’ attack by [value]% when the battle starts.": {
+      "name": "Team Attack Boost",
+      "target": 3,
+      "stat": 14,
+      "base": 4,
+      "growth": 0.2
+    }
+  },
+  "reconstructedSlots": {
+    "016": {
+      "1": {
+        "name": "Sustained Healing",
+        "effects": [
+          {
+            "actorId": "CB0202_049_1",
+            "type": 1,
+            "effectIndex": 0
+          }
+        ]
+      },
+      "4": {
+        "name": "Follow-up Healing",
+        "effects": [
+          {
+            "actorId": "CB0202_049_1",
+            "type": 1,
+            "effectIndex": 0
+          }
+        ]
+      }
+    },
+    "047": {
+      "1": {
+        "name": "Recovery and Haste",
+        "effects": [
+          {
+            "actorId": "CB1102_018",
+            "type": 2,
+            "effectIndex": 0
+          },
+          {
+            "actorId": "EVCB0201_051",
+            "type": 2,
+            "effectIndex": 0
+          }
+        ]
+      }
+    },
+    "060": {
+      "1": {
+        "name": "Team Healing",
+        "effects": [
+          {
+            "actorId": "EVCB0101_078",
+            "type": 4,
+            "effectIndex": 0
+          },
+          {
+            "actorId": "EVCB0105_060",
+            "type": 1,
+            "effectIndex": 1
+          }
+        ]
+      },
+      "4": {
+        "name": "Team Recovery",
+        "effects": [
+          {
+            "actorId": "EVCB0101_078",
+            "type": 4,
+            "effectIndex": 0
+          },
+          {
+            "actorId": "EVCB0105_060",
+            "type": 4,
+            "effectIndex": 1
+          }
+        ]
+      }
+    },
+    "043": {
+      "3": {
+        "name": "Periodic Immunity",
+        "effects": [
+          {
+            "actorId": "EVCB0201_051",
+            "type": 3,
+            "effectIndex": 0
+          },
+          {
+            "actorId": "EVCB0201_051",
+            "type": 3,
+            "effectIndex": 1,
+            "serial": 2
+          }
+        ]
+      }
+    }
+  },
+  "reconstructionBasis": "The published ordinary text supplies each target and mechanic. Matching original effects from other encounter slots supply the coefficients and timing. Bruce Bang borrows Bright’s Defense-based periodic heal. Lily & Lyla combine Robin’s self recovery with the speed increase in Beckhen’s encounter. Halloween Denali combines Halloween Teresa’s Defense-based group heal with Denali’s own cleanse. Keep ordinary primary Rage costs and use five-second active cooldowns. Papillon uses the periodic immunity from encounter EVCB0201_051. Her separate critical-damage immunity remains unresolved."
+}

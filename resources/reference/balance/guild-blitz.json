@@ -1,0 +1,212 @@
+{
+  "minimumMembers": 10,
+  "minGuildWinningPoints": 3000,
+  "minPersonalWinningPoints": 1,
+  "phaseHoursFromMondayUTC": [
+    0,
+    48,
+    72,
+    84,
+    108,
+    156,
+    157,
+    167,
+    168
+  ],
+  "points": {
+    "deploy": 150,
+    "defeat": 25,
+    "firstAttempt": 50,
+    "secondAttempt": 25,
+    "survivingHunter": 5,
+    "emptyAttackerSlot": 5,
+    "occupiedCamp": 2250,
+    "rearMultiplier": 2,
+    "defendersInCapturedCamp": 50
+  },
+  "rewardTiers": [
+    {
+      "minCP": 0,
+      "maxCP": 25000,
+      "rupees": 1000,
+      "metronFragments": 5
+    },
+    {
+      "minCP": 25000,
+      "maxCP": 100000,
+      "rupees": 2500,
+      "metronFragments": 10
+    },
+    {
+      "minCP": 100000,
+      "maxCP": 2147483647,
+      "rupees": 5000,
+      "metronFragments": 20
+    }
+  ],
+  "camps": [
+    {
+      "id": "101",
+      "ally": [
+        -180,
+        90
+      ],
+      "enemy": [
+        -140,
+        -202
+      ],
+      "links": [
+        "102"
+      ],
+      "name": "Excavator Camp 1"
+    },
+    {
+      "id": "102",
+      "ally": [
+        -220,
+        230
+      ],
+      "enemy": [
+        -135,
+        -326
+      ],
+      "links": [
+        "105",
+        "107"
+      ],
+      "name": "Excavator Camp 2"
+    },
+    {
+      "id": "103",
+      "ally": [
+        130,
+        80
+      ],
+      "enemy": [
+        190,
+        -165
+      ],
+      "links": [
+        "104"
+      ],
+      "name": "Carrier Camp 1"
+    },
+    {
+      "id": "104",
+      "ally": [
+        170,
+        230
+      ],
+      "enemy": [
+        180,
+        -300
+      ],
+      "links": [
+        "107",
+        "109"
+      ],
+      "name": "Carrier Camp 2"
+    },
+    {
+      "id": "105",
+      "ally": [
+        -238,
+        410
+      ],
+      "enemy": [
+        -147,
+        -460
+      ],
+      "links": [
+        "106"
+      ],
+      "name": "Supply Station Camp 1"
+    },
+    {
+      "id": "106",
+      "ally": [
+        -220,
+        545
+      ],
+      "enemy": [
+        -200,
+        -580
+      ],
+      "links": [],
+      "name": "Supply Station Camp 2"
+    },
+    {
+      "id": "107",
+      "ally": [
+        -37,
+        365
+      ],
+      "enemy": [
+        34,
+        -410
+      ],
+      "links": [
+        "108"
+      ],
+      "name": "Command Post Camp 1"
+    },
+    {
+      "id": "108",
+      "ally": [
+        -8,
+        500
+      ],
+      "enemy": [
+        20,
+        -530
+      ],
+      "links": [],
+      "name": "Command Post Camp 2"
+    },
+    {
+      "id": "109",
+      "ally": [
+        160,
+        410
+      ],
+      "enemy": [
+        220,
+        -462
+      ],
+      "links": [
+        "110"
+      ],
+      "name": "Landing Station Camp 1"
+    },
+    {
+      "id": "110",
+      "ally": [
+        240,
+        525
+      ],
+      "enemy": [
+        220,
+        -595
+      ],
+      "links": [],
+      "name": "Landing Station Camp 2"
+    }
+  ],
+  "infiniteRewardRupees": {
+    "defeat": 500,
+    "victory": 1000
+  },
+  "defense": {
+    "minimumHunterCP": 4000,
+    "membersPerCampSlot": 5,
+    "reservationSeconds": 180
+  },
+  "combat": {
+    "selectionSeconds": 180,
+    "battleSeconds": 600
+  },
+  "result": {
+    "defeatPercent": 50,
+    "contributionPercent": 10
+  }
+}

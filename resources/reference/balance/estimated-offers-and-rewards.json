@@ -1,0 +1,54 @@
+{
+  "status": "Blustone 2 revival terms; offer keys identify the wire rows in market-stock.json",
+  "myTraceExchange": {"quantity": 10, "hunters": [{"id": "051", "name": "Beckhen"}, {"id": "009", "name": "★1 Captain"}]},
+  "shopRowFields": ["offerKey","lot","price","reset","purchaseLimit"],
+  "shops": {
+    "manda": {
+      "currency": "free Manda first, then paid; transcendence_ticket_4 requires free Manda",
+      "rotation": "static",
+      "rows": [
+        ["helium_capsule",6,12,"utc_day",1], ["trace_magnifier",5,6,"utc_day",1],
+        ["trainer_1",1,10,"utc_day",1], ["metron_crystal",1,20,"utc_monday",2],
+        ["rusty_metal",30,4,"utc_monday",1], ["broken_shell",30,4,"utc_monday",1],
+        ["cold_flamestone",30,4,"utc_monday",1], ["withered_herb",30,4,"utc_monday",1],
+        ["transcendence_ticket_4",1,300,"utc_month",1]
+      ]
+    },
+    "secret": {
+      "currency": "LCOIN", "rotation": "static",
+      "rows": [
+        ["trainer_3",1,4,"none",null], ["trainer_4",1,16,"none",null],
+        ["twins_trace",5,10,"none",null], ["metron_crystal",1,5,"none",null],
+        ["burning_heart",1,8,"none",null], ["frozen_heart",1,8,"none",null],
+        ["sparkling_heart",1,8,"none",null], ["GC9",1,108,"utc_month",1],
+        ["GC11",1,298,"utc_month",1]
+      ]
+    },
+    "medal": {
+      "currency": "HMEDAL", "rotation": "static",
+      "rows": [
+        ["metron_crystal",1,20,"utc_monday",2], ["helium_capsule",6,30,"utc_monday",2],
+        ["trainer_3",1,60,"utc_monday",1], ["GC9",1,240,"utc_month",1]
+      ]
+    }
+  },
+  "resets": {
+    "rupeeAndFightChips": {"hoursUTC":[0,12],"manualPriceManda":5,"manualSharedLimitPerUTCDate":1,"manualPage":"opposite","maxPerOfferPerIssuance":1,"maxPerOfferPerUTCDate":2},
+    "mirage": {"hoursUTC":[0],"pageAOnEvenDaysSinceUnixEpoch":true,"manualRefresh":false},
+    "staticShelves": {"paidRefresh":false,"dayStartUTC":"00:00","weekStartUTC":"Monday 00:00","monthStartUTC":"first day 00:00"}
+  },
+  "rewardRowFields": ["originalItem","localRedemption","quantityPerUnit","previewArt"],
+  "earnedTile": "neutralEpisodeRewardTile",
+  "redemptionRows": [
+    ["GC3","ordinary_single_draw",1,"items.GC2"], ["GC4","ordinary_single_draw",1,"items.GC2"],
+    ["OV1","metron_crystal",1,"economyCategories.metronCrystal"],
+    ["CERUM01","advanced_toolbox",1,"economyCategories.advancedToolbox"],
+    ["CERUM02","advanced_toolbox",2,"economyCategories.advancedToolbox"],
+    ["CERUM03","advanced_toolbox",3,"economyCategories.advancedToolbox"],
+    ["SK13","choice_of_high_grade_skill_material",1,"selectedSkillMaterialArt"],
+    ["SK23","choice_of_high_grade_skill_material",1,"selectedSkillMaterialArt"],
+    ["SK33","choice_of_high_grade_skill_material",1,"selectedSkillMaterialArt"],
+    ["SK43","choice_of_high_grade_skill_material",1,"selectedSkillMaterialArt"]
+  ],
+  "selectedSkillMaterialArt": ["rareMetal","rareShell","rareFlamestone","rareHerb"]
+}

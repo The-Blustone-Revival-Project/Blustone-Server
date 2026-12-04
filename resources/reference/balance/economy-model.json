@@ -1,0 +1,77 @@
+{
+  "id": "blustone-2-revival-1",
+  "status": "Blustone 2 revival balance targets",
+  "currency": "Rupees unless explicitly named",
+  "opening": {
+    "fuel": 60, "fuelCap": 60, "rupees": 10000, "freeManda": 0, "paidManda": 0,
+    "stageFuel": 6, "firstGold": [56,54,54,54,56,52,52],
+    "teamExp": [100,30,30,40,30,30,40], "hunterExp": [100,100,150,100,50,40,60],
+    "levelUpStages": [1,4,7], "levelUpFuel": 60, "levelUpCapIncrease": 1,
+    "firstRecruitGiftManda": 30, "firstRecruitFeeManda": 30,
+    "dispatchRuns": 20, "dispatchGold": 1098, "dispatchHunterExp": 2000, "dispatchScarExp": 1500,
+    "gymTrainingPartner": "902", "gymAdvancementPartner": "901"
+  },
+  "expeditionStageDrops": {"100":["local_library_trace_013"],"110":["local_library_trace_013"],"115":["local_metron_fragment","local_gerard_trace"],"120":["local_gerard_trace"],"130":["local_gerard_trace"],"140":["local_library_trace_015"],"150":["local_library_trace_015"],"160":["local_library_trace_032"],"170":["local_library_trace_032"],"180":["local_library_trace_030"],"190":["local_library_trace_030"]},
+  "rustyMetalStageAnchors": [76,81,86],
+  "regions": {
+    "stageCount": [10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10], "fuel": [6,7,8,9,10,6,7,8,8,8,9,9,9,10,10,10,10,12,12],
+    "replayGold": [55,125,235,365,550,330,385,440,440,440,495,495,495,550,550,550,550,660,660], "firstClearBonusGold": [100,250,500,750,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000],
+    "hunterExp": [75,100,125,150,175,175,175,200,200,225,225,225,230,240,250,260,270,320,320], "teamExpFirst": [30,40,50,60,70,20,20,20,25,25,25,25,25,30,30,30,30,30,30],
+    "materialsPerWin": [2,3,4,5,6,4,5,5,6,6,6,6,6,7,7,7,7,8,8], "midGradeEveryWins": [0,4,3,2,2,3,3,3,2,2,2,2,2,2,2,2,2,2,2],
+    "highGradeEveryWins": [0,0,10,8,5,10,9,8,7,6,6,6,6,6,6,6,6,6,6], "toolboxesPerWin": [1,2,3,5,8,5,5,6,6,7,7,7,7,8,8,8,8,9,9],
+    "advancedToolboxEveryWins": [0,0,5,3,2,3,3,3,3,2,2,2,2,2,2,2,2,2,2],
+    "starGold10": [300,600,900,1200,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500], "starGold20": [600,1200,1800,2400,3000,3000,3000,3000,3000,3000,3000,3000,3000,3000,3000,3000,3000,3000,3000],
+    "starManda30": [30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],
+    "fuelRegenMinutes": 6, "fuelShopBundle": 60, "fuelShopRupees": 5000,
+    "ordinaryDispatchSecondsPerRun": 150, "ordinaryDispatchMaxRuns": 20,
+    "workshopDailyRequiredWins": 6, "workshopDailyRupeesByRegion": [0,0,5000,10000,20000,20000,20000,20000,20000,20000,20000,20000,20000,20000,20000,20000,20000,20000,20000],
+    "workshopDailyBoxesByRegion": [0,0,50,100,180,180,180,180,180,180,180,180,180,180,180,180,180,180,180], "workshopDailyAdvancedBoxesByRegion": [0,0,3,8,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15],
+    "firstClearOnlyBonusOutsideOpening": true
+  },
+  "teamProgression": {
+    "openingThroughLevel": 4, "middleThroughLevel": 40,
+    "middleLevelFuel": 30, "lateLevelFuel": 10, "lateLevelCapIncrease": 0,
+    "postCampaignSixWinTeamExp": 50
+  },
+  "weeklyBudget": {
+    "dailyQuestGoalWins": [1,3,6], "dailyQuestGold": [2000,3000,5000],
+    "dailyCompletionManda": 15, "loginManda": [5,5,5,5,5,5,30],
+    "arenaChipWin": 25, "arenaChipDefeat": 0, "traceLotChips": 375, "traceLotQty": 5,
+    "mirageFragmentsFirstFloor": 75, "mirageRewardedFloorsPerDay": 4,
+    "premiumSingleManda": 30, "premiumBundleManda": 300, "premiumBundleSize": 11,
+    "rupeeShopManda": 5, "rupeeShopGold": 5000,
+    "vendorGoldPerCampaignMaterial": 0, "vendorGoldPerToolbox": 0
+  },
+  "targetedSearch": {
+    "requiredTraces": [20,40,80,160], "tracesPerWin": [2,3,4,5],
+    "capsuleCost": [2,8,15,25], "basePlaysPerDay": [5,4,3,2],
+    "traceOverrides": {"047":4},
+    "waveHpPercent": [[150,240,360,550],[200,325,500,800],[300,500,850,1300],[700,1250,2100,3300]],
+    "waveAtkPercent": [[160,180,220,260],[200,250,300,350],[340,430,540,640],[700,950,1200,1500]],
+    "nonTraceBoxItem": "local_metron_fragment",
+    "alternateBoxes": {"066":{"traces":[0,0,0,1], "materialQuantity":10}},
+    "firstBountyCapsules": 4, "permitClearedStageOrdinal": [7,10,20,40], "sixWinDailyCapsules": [10,16,30,50]
+  },
+  "gym": {
+    "trainingFeePerPartnerByRank": [100,200,400,800,1600],
+    "promotionFeePerRealPartnerByRank": [1000,1500,4000,15000],
+    "promotionPartnerCountByRank": [1,2,3,4],
+    "skillGoldPerFiveDestinationLevels": 100,
+    "skillMaterialLowMidHighByCurrentLevelBand": [[0,0,0],[1,0,0],[2,0,0],[3,0,0],[4,1,0],[5,2,0],[0,3,1],[0,4,2],[0,5,3],[0,0,4]],
+    "transcendCrystalsByBirthAndStep": [[5,15,45],[7,25,60],[9,30,80],[12,40,110],[15,50,135]],
+    "transcendFragmentsPerCrystal": 10, "transcendGoldPerCrystal": 1000,
+    "awakeningCrystals": [30,50,100], "awakeningGold": [30000,100000,150000], "awakeningHearts": [3,3,3],
+    "awakenedTranscendence": {
+      "effectPercent": [5,10,15], "partners": [1,1,1], "gold": [5000,10000,15000],
+      "crystals": [5,10,15], "additionalCrystalsWithoutPartner": [10,20,30],
+      "materialOnlyHunters": ["026","034","038","086"]
+    },
+    "forgeDestinationEndAndGold": [[8,500],[9,1000],[10,5000],[18,750],[19,1500],[20,10000],[29,5000],[30,40000],[39,15000],[40,100000],[49,30000],[50,50000]],
+    "forgeDestinationAndBoxAnchors": [[2,2,0],[10,12,0],[20,24,0],[30,64,5],[40,130,10],[50,320,27]],
+    "forgeRankUpGold": [1000,5000,15000,40000],
+    "forgeRankUpElementMaterial": [1,6,25,50],
+    "jewelMaxLevel": 15, "polishGoldPerDestinationLevel": 250, "polishSuccessPercent": 100,
+    "jewelRemovalLevelGoldManda": [[1,2500,2],[6,15000,15],[7,17500,17],[15,40000,40]],
+    "releaseMouseCoinsByBirth": [0,1,8,24,0]
+  }
+}

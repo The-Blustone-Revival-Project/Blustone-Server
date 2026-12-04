@@ -1,0 +1,1167 @@
+{
+  "status": "Local cosmetic mapping and economy",
+  "basis": "Exact original body and Q portrait with a lettered art-family inference. Names, reference IDs, matching Hunters and purchase prices are revival terms. Costume ownership has no stat bonus.",
+  "terms": {
+    "ticketId": "local_boutique_ticket",
+    "ticketPrice": 30,
+    "singleManda": 30,
+    "bundleManda": 300,
+    "bundleDraws": 11,
+    "ticketsPerBundle": 2,
+    "ticketsPerDuplicate": 10,
+    "weeklyStreakDays": 6,
+    "weeklyStreakTickets": 5
+  },
+  "skins": [
+    {
+      "ref_id": "local_outfit_c001a",
+      "target_card": "001",
+      "res_prefix": "C001A",
+      "title": "Lantern Outfit A",
+      "portrait": [
+        "C001A_TH",
+        "C001A_THN",
+        "EHZP97"
+      ],
+      "packs": [
+        {
+          "bytes": 994694,
+          "sha256": "00c6d20860a4da654055fb55c7cd7618555820ee591cb3a414f3ebfa4b94e7f8",
+          "name": "C001A.jet"
+        },
+        {
+          "bytes": 35164,
+          "sha256": "9dcdbd777509a4408a6b6c83caae696fb3363583d90515797031be11ada8d9d4",
+          "name": "C001A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c003a",
+      "target_card": "003",
+      "res_prefix": "C003A",
+      "title": "Nene Outfit A",
+      "portrait": [
+        "C003A_TH",
+        "C003A_THN",
+        "OLT8H_"
+      ],
+      "packs": [
+        {
+          "bytes": 1098787,
+          "sha256": "a4565b0fdb8aeec1e5ea1ac122c0edc72a9ed92b9cb1e71043e0d65c60db4784",
+          "name": "C003A.jet"
+        },
+        {
+          "bytes": 84041,
+          "sha256": "4f1bfb8945f5b4a8d19077a27606cb1880a441a9b0c0f7e7a626f59e0959f927",
+          "name": "C003A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c003b",
+      "target_card": "003",
+      "res_prefix": "C003B",
+      "title": "Nene Outfit B",
+      "portrait": [
+        "C003B_TH",
+        "C003B_THN",
+        "I3K.2."
+      ],
+      "packs": [
+        {
+          "bytes": 969634,
+          "sha256": "2917ddbd8ab29610bb92c50e3ac4129f4ba77bdaeac01dfc2550197e4501528b",
+          "name": "C003B.jet"
+        },
+        {
+          "bytes": 86265,
+          "sha256": "ed8a99b2eea82c16bf9d3e849b90862cff30963323651160293cd70e3eccc62e",
+          "name": "C003B_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c003c",
+      "target_card": "003",
+      "res_prefix": "C003C",
+      "title": "Nene Outfit C",
+      "portrait": [
+        "C003C_TH",
+        "C003C_THN",
+        "RJU_40"
+      ],
+      "packs": [
+        {
+          "bytes": 1349900,
+          "sha256": "82a59a42e9751e0509d78af207056702965862787da84c5ae24df19df7ee4f35",
+          "name": "C003C.jet"
+        },
+        {
+          "bytes": 79388,
+          "sha256": "334ab214ec4422bb51dabace8ca89095f7f961cc48c8d7de5ed2c1d31b37dac7",
+          "name": "C003C_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c004a",
+      "target_card": "004",
+      "res_prefix": "C004A",
+      "title": "Tyltyl Outfit A",
+      "portrait": [
+        "C004A_TH",
+        "C004A_THN",
+        "HEE_9N"
+      ],
+      "packs": [
+        {
+          "bytes": 1287504,
+          "sha256": "9e80bda2ae42af3d2e0f495ceb47309534d8b9d32b7a10d987bd66b1085d7bb5",
+          "name": "C004A.jet"
+        },
+        {
+          "bytes": 36318,
+          "sha256": "50b787244441af0969362f42cf0ad5f85cbff377340cab7aeceee2a4afe98e7f",
+          "name": "C004A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c004b",
+      "target_card": "004",
+      "res_prefix": "C004B",
+      "title": "Tyltyl Outfit B",
+      "portrait": [
+        "C004B_TH",
+        "C004B_THN",
+        "6U1L7D"
+      ],
+      "packs": [
+        {
+          "bytes": 1264674,
+          "sha256": "188dbf1b3369f8e28d6fafb7d4c2f5e2a475b7cf84f405503ecb34a8791ec761",
+          "name": "C004B.jet"
+        },
+        {
+          "bytes": 35962,
+          "sha256": "234c9b199a79b17952ab310303c0087e7d30b892961a4d58cdff04f36d0a4b48",
+          "name": "C004B_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c004c",
+      "target_card": "004",
+      "res_prefix": "C004C",
+      "title": "Tyltyl Outfit C",
+      "portrait": [
+        "C004C_TH",
+        "C004C_THN",
+        "16_YJDX"
+      ],
+      "packs": [
+        {
+          "bytes": 1238709,
+          "sha256": "0c7a6eab9f6af7120c011429231b7e3aecbb3919a7cd188b9caf07aa99b1fc8a",
+          "name": "C004C.jet"
+        },
+        {
+          "bytes": 33240,
+          "sha256": "b26c2aa15f10f4c53538dbf40550f581d4f37738c14d08c55e6734d5dbc709c2",
+          "name": "C004C_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c008a",
+      "target_card": "008",
+      "res_prefix": "C008A",
+      "title": "Akasha Outfit A",
+      "portrait": [
+        "C008A_TH",
+        "C008A_THN",
+        "G_F3HD"
+      ],
+      "packs": [
+        {
+          "bytes": 1664889,
+          "sha256": "a3149eb8c841fa4c596cf9807a84210616899c75a1cdedb226a4f5c6a1829453",
+          "name": "C008A.jet"
+        },
+        {
+          "bytes": 37081,
+          "sha256": "62bf33d0ca951cb8a39a7b1c583d4beef0aacb0c86f31740888f660ff717855a",
+          "name": "C008A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c008b",
+      "target_card": "008",
+      "res_prefix": "C008B",
+      "title": "Akasha Outfit B",
+      "portrait": [
+        "C008B_TH",
+        "C008B_THN",
+        "J9ZZTE"
+      ],
+      "packs": [
+        {
+          "bytes": 1469901,
+          "sha256": "020a4a8005afd3750323020371f414d4086ac00cf403ca6224914766d16fcca7",
+          "name": "C008B.jet"
+        },
+        {
+          "bytes": 40701,
+          "sha256": "c88c4ff65b40c60978e7b8eead099b0e2363ae87c9e174a5540a7baca52ede8f",
+          "name": "C008B_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c013a",
+      "target_card": "013",
+      "res_prefix": "C013A",
+      "title": "Denali Outfit A",
+      "portrait": [
+        "C013A_TH",
+        "C013A_THN",
+        "1DNL85N"
+      ],
+      "packs": [
+        {
+          "bytes": 781532,
+          "sha256": "5182f2ab6f9d8bd9534c9a7299d28058178062fc2c7990bf33420766803237a0",
+          "name": "C013A.jet"
+        },
+        {
+          "bytes": 82965,
+          "sha256": "460dd585fa60a71ec705a4808b19e28d1207c35b5acda2369bfb26537356048b",
+          "name": "C013A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c023a",
+      "target_card": "023",
+      "res_prefix": "C023A",
+      "title": "Hermes Outfit A",
+      "portrait": [
+        "C023A_TH",
+        "C023A_THN",
+        "16QR.RC"
+      ],
+      "packs": [
+        {
+          "bytes": 1025839,
+          "sha256": "eff8269ed9eeb5cfa00e06bcf3557fe572eb17fb169a8428b0e9e8bf21c979ab",
+          "name": "C023A.jet"
+        },
+        {
+          "bytes": 84206,
+          "sha256": "e9fb127574d3a63a0fd7c56d864b3b02142c3b689a80e6ad7670c5052809ca45",
+          "name": "C023A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c027a",
+      "target_card": "027",
+      "res_prefix": "C027A",
+      "title": "Athena Outfit A",
+      "portrait": [
+        "C027A_TH",
+        "C027A_THN",
+        "1D3BABR"
+      ],
+      "packs": [
+        {
+          "bytes": 943363,
+          "sha256": "0d89344a3ef0bd55b5f5205b2a67e57769c981af774dd5f84d02ee489c157ff4",
+          "name": "C027A.jet"
+        },
+        {
+          "bytes": 96860,
+          "sha256": "712edff5e362de0ec865e1eaf108ce9cdeeaee518db52187e2bc2ac346e93a4e",
+          "name": "C027A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c027b",
+      "target_card": "027",
+      "res_prefix": "C027B",
+      "title": "Athena Outfit B",
+      "portrait": [
+        "C027B_TH",
+        "C027B_THN",
+        "S3.2BR"
+      ],
+      "packs": [
+        {
+          "bytes": 1564990,
+          "sha256": "e5317190adb860df1ef6b9e034c967ae3e7ea97bccebc976bd43ec8faa9361f3",
+          "name": "C027B.jet"
+        },
+        {
+          "bytes": 91023,
+          "sha256": "ec486c8cca86f0148163bff956632106493c56eb677593604a4a8269618f6728",
+          "name": "C027B_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c028a",
+      "target_card": "028",
+      "res_prefix": "C028A",
+      "title": "Octavia Outfit A",
+      "portrait": [
+        "C028A_TH",
+        "C028A_THN",
+        "RK_1KF"
+      ],
+      "packs": [
+        {
+          "bytes": 1577358,
+          "sha256": "eaafd80e5de45f3a6514776b0c1156b00397d735f9150565e5637d26f4cb908d",
+          "name": "C028A.jet"
+        },
+        {
+          "bytes": 86567,
+          "sha256": "d58afbf575bcd88f7157cee8ae5c639755825dcf87697fb80f70d443d4070c1f",
+          "name": "C028A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c028b",
+      "target_card": "028",
+      "res_prefix": "C028B",
+      "title": "Octavia Outfit B",
+      "portrait": [
+        "C028B_TH",
+        "C028B_THN",
+        "11GRL3G"
+      ],
+      "packs": [
+        {
+          "bytes": 1600066,
+          "sha256": "ba3cc7a96429255b88a45eef93abe111bf22dc9e1a8f1ebfcdd96602849eec57",
+          "name": "C028B.jet"
+        },
+        {
+          "bytes": 90795,
+          "sha256": "fad09078a2df4d93662bc0d6c4b4e0001e8963376fd57d3b1b96b3b17f0f416f",
+          "name": "C028B_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c028c",
+      "target_card": "028",
+      "res_prefix": "C028C",
+      "title": "Octavia Outfit C",
+      "portrait": [
+        "C028C_TH",
+        "C028C_THN",
+        "PGK_75"
+      ],
+      "packs": [
+        {
+          "bytes": 2386314,
+          "sha256": "c8026e4fd6617d967b2fe2ebbabdf8f003148bfe0d14e3b007804e956088605a",
+          "name": "C028C.jet"
+        },
+        {
+          "bytes": 88912,
+          "sha256": "205cd6fc84ae1b14eafdfa38776e8c7026279ca256848f07db20da53aecb27ff",
+          "name": "C028C_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c029a",
+      "target_card": "029",
+      "res_prefix": "C029A",
+      "title": "Kain Outfit A",
+      "portrait": [
+        "C029A_TH",
+        "C029A_THN",
+        "E.OIML"
+      ],
+      "packs": [
+        {
+          "bytes": 1475894,
+          "sha256": "59f186866a8453ba1a188672c2be4847c603caf182ccfc128b4b16178ea10e81",
+          "name": "C029A.jet"
+        },
+        {
+          "bytes": 122714,
+          "sha256": "6f5ac1c2afac4115e664f542445d914c1ca04ce3200433964ccc100e5d633260",
+          "name": "C029A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c031a",
+      "target_card": "031",
+      "res_prefix": "C031A",
+      "title": "Diana Outfit A",
+      "portrait": [
+        "C031A_TH",
+        "C031A_THN",
+        "JG1XGD"
+      ],
+      "packs": [
+        {
+          "bytes": 1447319,
+          "sha256": "a72e3853b0a7ac86ab4b38241f5c06352ed2d6e02f4b2e2e1cee520daf415751",
+          "name": "C031A.jet"
+        },
+        {
+          "bytes": 86262,
+          "sha256": "da8968f63856535b02f88b3f17554659fa89d461e5ba2b90c11e244a67e8494a",
+          "name": "C031A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c035a",
+      "target_card": "035",
+      "res_prefix": "C035A",
+      "title": "Joy Outfit A",
+      "portrait": [
+        "C035A_TH",
+        "C035A_THN",
+        "6C.0EA"
+      ],
+      "packs": [
+        {
+          "bytes": 619259,
+          "sha256": "73fb912355afc13ed6b90796d6e42814d0979fb1065fd76ec600f5bd585a377e",
+          "name": "C035A.jet"
+        },
+        {
+          "bytes": 89954,
+          "sha256": "27adab49dc0fda523b07a91c46c2a544724f3ae68723230e95175710869f7b7d",
+          "name": "C035A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c035b",
+      "target_card": "035",
+      "res_prefix": "C035B",
+      "title": "Joy Outfit B",
+      "portrait": [
+        "C035B_TH",
+        "C035B_THN",
+        "LR0PND"
+      ],
+      "packs": [
+        {
+          "bytes": 593388,
+          "sha256": "1569956237f876931076bf5fa5c00cc1edea03f194501c38d3b49c95f0c749d9",
+          "name": "C035B.jet"
+        },
+        {
+          "bytes": 84625,
+          "sha256": "46fdc512565e0c5fbead63f1333f30a1c27884c1adb2969a76589c3a2933435f",
+          "name": "C035B_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c036a",
+      "target_card": "036",
+      "res_prefix": "C036A",
+      "title": "Bear Outfit A",
+      "portrait": [
+        "C036A_TH",
+        "C036A_THN",
+        "19S8LUI"
+      ],
+      "packs": [
+        {
+          "bytes": 1776038,
+          "sha256": "96b32cf0feb8f9fe1bf68c2dacacafecb00993b913d9f08dbb293af132582c7e",
+          "name": "C036A.jet"
+        },
+        {
+          "bytes": 73993,
+          "sha256": "e7616b7715f6bc8265956792a0e4b1b5ec4aaf1cab3c9b5bd6fa2d34a0e86cca",
+          "name": "C036A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c036b",
+      "target_card": "036",
+      "res_prefix": "C036B",
+      "title": "Bear Outfit B",
+      "portrait": [
+        "C036B_TH",
+        "C036B_THN",
+        "117Z0NA"
+      ],
+      "packs": [
+        {
+          "bytes": 1400665,
+          "sha256": "fa9cdd3b8b86af70d40ea4d0ab0af3b6b7ab4f133d983be4c9433be829272532",
+          "name": "C036B.jet"
+        },
+        {
+          "bytes": 138713,
+          "sha256": "442e48af4ef1c75f21fddd355bc1205c94fb65c94d419deaa5b2a7f697609364",
+          "name": "C036B_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c037a",
+      "target_card": "037",
+      "res_prefix": "C037A",
+      "title": "Natalia Outfit A",
+      "portrait": [
+        "C037A_TH",
+        "C037A_THN",
+        "1DYOC8F"
+      ],
+      "packs": [
+        {
+          "bytes": 1300582,
+          "sha256": "9dc39e07d78d8003ab536433e821dfbf4d990319f9864b825927f6a282bf7c18",
+          "name": "C037A.jet"
+        },
+        {
+          "bytes": 73287,
+          "sha256": "3e8303df5fa684a53bad0f3621e00f9568f16a336697cc12eae9e80a6b0d845e",
+          "name": "C037A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c040a",
+      "target_card": "040",
+      "res_prefix": "C040A",
+      "title": "Bibi Outfit A",
+      "portrait": [
+        "C040A_TH",
+        "C040A_THN",
+        "M1RVFD"
+      ],
+      "packs": [
+        {
+          "bytes": 1291310,
+          "sha256": "88cd30831d3e6b8df9f7ed6e654691118d0afb346a6982c1eb553693abf3dcde",
+          "name": "C040A.jet"
+        },
+        {
+          "bytes": 83593,
+          "sha256": "a0c4eaf6df287d102e557bd2af3977e6e2e6048ded2d998fa9e3a707e31c4a14",
+          "name": "C040A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c044a",
+      "target_card": "044",
+      "res_prefix": "C044A",
+      "title": "Heidi Outfit A",
+      "portrait": [
+        "C044A_TH",
+        "C044A_THN",
+        "HDJJVD"
+      ],
+      "packs": [
+        {
+          "bytes": 1042845,
+          "sha256": "a08ca60fb287d8e43e77dfe2d32a11d753fa14c2dc2c17bbc993da5cc46067c5",
+          "name": "C044A.jet"
+        },
+        {
+          "bytes": 91143,
+          "sha256": "8079986bb1a20646fcacb77c0a78c4d2ca43ab2d5779001378f7803908e3205a",
+          "name": "C044A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c044b",
+      "target_card": "044",
+      "res_prefix": "C044B",
+      "title": "Heidi Outfit B",
+      "portrait": [
+        "C044B_TH",
+        "C044B_THN",
+        "QDR13."
+      ],
+      "packs": [
+        {
+          "bytes": 963439,
+          "sha256": "8381e2f7b396424e61e5db9e3f48754358636c5660dc874737f6a5b1d206aee7",
+          "name": "C044B.jet"
+        },
+        {
+          "bytes": 97807,
+          "sha256": "8249538f1269132d2920e94d706c41bbcc28b5308e01d37fdea40b349b755e7f",
+          "name": "C044B_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c045a",
+      "target_card": "045",
+      "res_prefix": "C045A",
+      "title": "Yuri Outfit A",
+      "portrait": [
+        "C045A_TH",
+        "C045A_THN",
+        ".MO0UB"
+      ],
+      "packs": [
+        {
+          "bytes": 714836,
+          "sha256": "09feef073917b20b4e2165923c212d79a1ea9ae322605111fbaab9448ff20447",
+          "name": "C045A.jet"
+        },
+        {
+          "bytes": 79908,
+          "sha256": "00169c29f85653cbb230f6531334b3cb037dc642ef4f31311e459db84c369812",
+          "name": "C045A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c047a",
+      "target_card": "047",
+      "res_prefix": "C047A",
+      "title": "Lily & Lyla Outfit A",
+      "portrait": [
+        "C047A_TH",
+        "C047A_THN",
+        "TWVHT1"
+      ],
+      "packs": [
+        {
+          "bytes": 1953727,
+          "sha256": "33493b736c5a1be56efd9f1e1eab49682ef917b50f2d488f18561bfc79f67f24",
+          "name": "C047A.jet"
+        },
+        {
+          "bytes": 44700,
+          "sha256": "244f7034a4fb273cf57adf7fca867ad843cc3bdb921f648e80a9abb799081756",
+          "name": "C047A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c049a",
+      "target_card": "049",
+      "res_prefix": "C049A",
+      "title": "Bright Outfit A",
+      "portrait": [
+        "C049A_TH",
+        "C049A_THN",
+        "V2SR3U"
+      ],
+      "packs": [
+        {
+          "bytes": 738430,
+          "sha256": "ac4a0a489df6c0ad5581b11cc17f088d09a480da7a98f7ee1fd9e92fc74c86c6",
+          "name": "C049A.jet"
+        },
+        {
+          "bytes": 90753,
+          "sha256": "69cdab065a6167fb8ce2c77759c0bc44e0176635f9553f3df71ee43afea3b719",
+          "name": "C049A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c049b",
+      "target_card": "049",
+      "res_prefix": "C049B",
+      "title": "Bright Outfit B",
+      "portrait": [
+        "C049B_TH",
+        "C049B_THN",
+        "H5RW4N"
+      ],
+      "packs": [
+        {
+          "bytes": 1193089,
+          "sha256": "514feac7bf5dffa9733c92c190aae020dd8cf7b743123e2737348de023ad333d",
+          "name": "C049B.jet"
+        },
+        {
+          "bytes": 82416,
+          "sha256": "847579e8cf041d7de7f1b56bca3ea88f9dd557d7264ab1129f39b0ca8d175c77",
+          "name": "C049B_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c050a",
+      "target_card": "050",
+      "res_prefix": "C050A",
+      "title": "Therapy Outfit A",
+      "portrait": [
+        "C050A_TH",
+        "C050A_THN",
+        "118FBZ4"
+      ],
+      "packs": [
+        {
+          "bytes": 942329,
+          "sha256": "94b31636bd3b0bd56c014297fb81ffb9aca03b83432a333e30825c921767ee8d",
+          "name": "C050A.jet"
+        },
+        {
+          "bytes": 77180,
+          "sha256": "c1333a1b79e305b594d723f18ab11cd229dc492b2917afd93c23cef9d5fa9dde",
+          "name": "C050A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c050b",
+      "target_card": "050",
+      "res_prefix": "C050B",
+      "title": "Therapy Outfit B",
+      "portrait": [
+        "C050B_TH",
+        "C050B_THN",
+        "11QPGC2"
+      ],
+      "packs": [
+        {
+          "bytes": 980309,
+          "sha256": "030a80e967c04b5c0613d96d6785d943ff7b6dd384b04698fc9cc350f2d702ba",
+          "name": "C050B.jet"
+        },
+        {
+          "bytes": 83087,
+          "sha256": "503746678036b6996ee860386faf5864489f13f95a1b0ac6b8ada9ff85bbd86c",
+          "name": "C050B_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c051a",
+      "target_card": "051",
+      "res_prefix": "C051A",
+      "title": "Beckhen Outfit A",
+      "portrait": [
+        "C051A_TH",
+        "C051A_THN",
+        "69LRTX"
+      ],
+      "packs": [
+        {
+          "bytes": 739326,
+          "sha256": "711f11376cf16bbf957603fdab17b17b9b2d1d9acdd92611bc8b775224d8ea94",
+          "name": "C051A.jet"
+        },
+        {
+          "bytes": 72857,
+          "sha256": "8a05ad752b6165dacdb76871c101325efe89720432705b86e36eecafdc8c95ed",
+          "name": "C051A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c052a",
+      "target_card": "052",
+      "res_prefix": "C052A",
+      "title": "Windblade Outfit A",
+      "portrait": [
+        "C052A_TH",
+        "C052A_THN",
+        "11VHDY3"
+      ],
+      "packs": [
+        {
+          "bytes": 2387686,
+          "sha256": "4c33d4f9ab93ca6c6fd97968734b475202386e77130287dc11edd423fa4433d6",
+          "name": "C052A.jet"
+        },
+        {
+          "bytes": 33826,
+          "sha256": "772e1fdec16c46a6b7c3d0c970b80c7c45627791336da6305a949f3bb1d3279c",
+          "name": "C052A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c053a",
+      "target_card": "053",
+      "res_prefix": "C053A",
+      "title": "Calibur Outfit A",
+      "portrait": [
+        "C053A_TH",
+        "C053A_THN",
+        "412W0S"
+      ],
+      "packs": [
+        {
+          "bytes": 636218,
+          "sha256": "1ab97de08e07e9e4f0dbcb027b86bc2c3ba2006fa0e96fc7cc2c2006e8a7fa22",
+          "name": "C053A.jet"
+        },
+        {
+          "bytes": 91472,
+          "sha256": "b657ba7185399724008109c0890c48993a9a0a35f7e8e9207eadd74ebe89619c",
+          "name": "C053A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c055a",
+      "target_card": "055",
+      "res_prefix": "C055A",
+      "title": "Apollon Outfit A",
+      "portrait": [
+        "C055A_TH",
+        "C055A_THN",
+        "YLRF9Z"
+      ],
+      "packs": [
+        {
+          "bytes": 1161488,
+          "sha256": "d1f6c7b60434322d49973aba0d314516e59bf6c686dc5ea0eec4193ebc2a66e2",
+          "name": "C055A.jet"
+        },
+        {
+          "bytes": 72073,
+          "sha256": "48c68537f2f07c764d4db2a746ca42ff29683001b359fc9a180d607387d62bde",
+          "name": "C055A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c055b",
+      "target_card": "055",
+      "res_prefix": "C055B",
+      "title": "Apollon Outfit B",
+      "portrait": [
+        "C055B_TH",
+        "C055B_THN",
+        "12U0EL7"
+      ],
+      "packs": [
+        {
+          "bytes": 1836915,
+          "sha256": "aca5dc670540f200e90088de2b460934668e019052e51c7320ce5ad3395a67c3",
+          "name": "C055B.jet"
+        },
+        {
+          "bytes": 70645,
+          "sha256": "63f0d8dc36396d52996fd65f29f9102b0893d79d0c568adde92143f77c05014d",
+          "name": "C055B_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c056a",
+      "target_card": "056",
+      "res_prefix": "C056A",
+      "title": "Genovia Outfit A",
+      "portrait": [
+        "C056A_TH",
+        "C056A_THN",
+        "WF0QJM"
+      ],
+      "packs": [
+        {
+          "bytes": 1765098,
+          "sha256": "6c01c086363ad86168e926015776c6e6431fd42a9589283168398ac04e31fc59",
+          "name": "C056A.jet"
+        },
+        {
+          "bytes": 84606,
+          "sha256": "b3abaea2cb2f505d01cccd3a43b1cc47d8f8b9996312ebf53f5a6c0ba64742c5",
+          "name": "C056A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c056b",
+      "target_card": "056",
+      "res_prefix": "C056B",
+      "title": "Genovia Outfit B",
+      "portrait": [
+        "C056B_TH",
+        "C056B_THN",
+        "1BUHYB7"
+      ],
+      "packs": [
+        {
+          "bytes": 1836466,
+          "sha256": "5c5341e836ea0f5e05292aa4feaf98704ba7a9e330d5da5688bfac1bad19325f",
+          "name": "C056B.jet"
+        },
+        {
+          "bytes": 83462,
+          "sha256": "47799a7931a0ee3596d6c153e6b3688137e744e677dd3e6337bce7ae0be4f57d",
+          "name": "C056B_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c057a",
+      "target_card": "057",
+      "res_prefix": "C057A",
+      "title": "Pansy Outfit A",
+      "portrait": [
+        "C057A_TH",
+        "C057A_THN",
+        "OP0V85"
+      ],
+      "packs": [
+        {
+          "bytes": 1008656,
+          "sha256": "103abb6224890ee79c176b650bda28777b67d2ea1a2941922b8d4dfc498c5bd1",
+          "name": "C057A.jet"
+        },
+        {
+          "bytes": 118038,
+          "sha256": "cefe7f945435ff2d69523c5df41cb9fc1bf3b6eff01f3481aa4dc67863dcace8",
+          "name": "C057A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c058a",
+      "target_card": "058",
+      "res_prefix": "C058A",
+      "title": "Crocus Outfit A",
+      "portrait": [
+        "C058A_TH",
+        "C058A_THN",
+        "1EPN35R"
+      ],
+      "packs": [
+        {
+          "bytes": 1093573,
+          "sha256": "c3fe4e91e724c6aa07275573f703b80e3de7dd7c1715793c38c5c470b791f4d6",
+          "name": "C058A.jet"
+        },
+        {
+          "bytes": 62327,
+          "sha256": "78a61ff21a95e24b653cdf9050c86027e47a226fb845be1d4daf000655ca2328",
+          "name": "C058A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c058b",
+      "target_card": "058",
+      "res_prefix": "C058B",
+      "title": "Crocus Outfit B",
+      "portrait": [
+        "C058B_TH",
+        "C058B_THN",
+        "F_8FYW"
+      ],
+      "packs": [
+        {
+          "bytes": 1281507,
+          "sha256": "632dc451d9bcbeb08593d6248cb2fffbd39ed177ac600b93f9b09a71261f21f7",
+          "name": "C058B.jet"
+        },
+        {
+          "bytes": 60403,
+          "sha256": "d108cd250d5e2b7c7fb002c7591a01433b7fe216e3a2d7a49c68f6ee6bfdda0e",
+          "name": "C058B_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c058c",
+      "target_card": "058",
+      "res_prefix": "C058C",
+      "title": "Crocus Outfit C",
+      "portrait": [
+        "C058C_TH",
+        "C058C_THN",
+        "13X2BGU"
+      ],
+      "packs": [
+        {
+          "bytes": 1297166,
+          "sha256": "8a3c51163e4440dbb0ec834fc54211cc18edf26d60806e92e2c78fb1d7d33e05",
+          "name": "C058C.jet"
+        },
+        {
+          "bytes": 55362,
+          "sha256": "2409d9971a2d1aa5dff3f4481e32a0d9273108552337830118bbe7d7ca1afbef",
+          "name": "C058C_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c061a",
+      "target_card": "061",
+      "res_prefix": "C061A",
+      "title": "Chichi Outfit A",
+      "portrait": [
+        "C061A_TH",
+        "C061A_THN",
+        "5TA8SN"
+      ],
+      "packs": [
+        {
+          "bytes": 1675291,
+          "sha256": "9fa666d2489144827c7deaaa08b5d4fe84c8992b88377f77493e2bf9d56b4660",
+          "name": "C061A.jet"
+        },
+        {
+          "bytes": 88140,
+          "sha256": "e16d285945aa2606fe09ecc45c841b994fb8da3de9ce41efbd7bd5022717430c",
+          "name": "C061A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c063a",
+      "target_card": "063",
+      "res_prefix": "C063A",
+      "title": "Erise Outfit A",
+      "portrait": [
+        "C063A_TH",
+        "C063A_THN",
+        "13KH.V"
+      ],
+      "packs": [
+        {
+          "bytes": 2257540,
+          "sha256": "facaba93bc7009d45a429c06c707eaf1b27a1056fbd2e7a5f46d1959040901e4",
+          "name": "C063A.jet"
+        },
+        {
+          "bytes": 91842,
+          "sha256": "5c61f9f0f2fc0c84164082a51468cb741562bfb45c42ef911e030ae2329fc8f2",
+          "name": "C063A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c064a",
+      "target_card": "064",
+      "res_prefix": "C064A",
+      "title": "Geranium Outfit A",
+      "portrait": [
+        "C064A_TH",
+        "C064A_THN",
+        "8Y5_XN"
+      ],
+      "packs": [
+        {
+          "bytes": 1611117,
+          "sha256": "556316389cef80fcbcb20a77f20ad9fe1f1306f2dded62944bf9150e6111f0eb",
+          "name": "C064A.jet"
+        },
+        {
+          "bytes": 79540,
+          "sha256": "b6d71ce0fecb844fe84a8ace587b046c7c97bf8118600801df032b3c284c5975",
+          "name": "C064A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c068a",
+      "target_card": "068",
+      "res_prefix": "C068A",
+      "title": "Selene Outfit A",
+      "portrait": [
+        "C068A_TH",
+        "C068A_THN",
+        "2OH8IP"
+      ],
+      "packs": [
+        {
+          "bytes": 2216557,
+          "sha256": "232f4fa8869a1500b8223eacaaadb12e720b7ebed4634be9a4d3c5e1f63d31d7",
+          "name": "C068A.jet"
+        },
+        {
+          "bytes": 98077,
+          "sha256": "d6e8bd39e8e1e159d31489973fe27f058355d9c553eaccee8c2085806bc5dc44",
+          "name": "C068A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c069a",
+      "target_card": "069",
+      "res_prefix": "C069A",
+      "title": "Celine Outfit A",
+      "portrait": [
+        "C069A_TH",
+        "C069A_THN",
+        "NA8DV2"
+      ],
+      "packs": [
+        {
+          "bytes": 2798684,
+          "sha256": "a62388f7f99ed639a53e2fc70af0f434aa407bc025efd22405273242be26676d",
+          "name": "C069A.jet"
+        },
+        {
+          "bytes": 48131,
+          "sha256": "834d545e45f0cf42e28190e63ed8714a5736bf0f728fb7261f50013f309b5820",
+          "name": "C069A_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c069b",
+      "target_card": "069",
+      "res_prefix": "C069B",
+      "title": "Celine Outfit B",
+      "portrait": [
+        "C069B_TH",
+        "C069B_THN",
+        "KZ.8MQ"
+      ],
+      "packs": [
+        {
+          "bytes": 4198645,
+          "sha256": "38c778f6c4eea4e70d9be2deb129aa4a7b3702ea5fdd5c35349989bcd881cf4b",
+          "name": "C069B.jet"
+        },
+        {
+          "bytes": 124002,
+          "sha256": "b32bbe7ab7b7515b232e8d38ff4d4f063229a43c5988c2056400c20710d90c63",
+          "name": "C069B_Q.jet"
+        }
+      ]
+    },
+    {
+      "ref_id": "local_outfit_c072a",
+      "target_card": "072",
+      "res_prefix": "C072A",
+      "title": "Audrey Outfit A",
+      "portrait": [
+        "C072A_TH",
+        "C072A_THN",
+        "KA3C11"
+      ],
+      "packs": [
+        {
+          "bytes": 1919225,
+          "sha256": "21163b5b82fd2e57a4dc5748c98a8a1a8eb2484ebb8d4b4c208102f2c2da126e",
+          "name": "C072A.jet"
+        },
+        {
+          "bytes": 91257,
+          "sha256": "f57f1ad7fecc9a6cf43fa351252752541e733f1480cc59c36b83808b6d273611",
+          "name": "C072A_Q.jet"
+        }
+      ]
+    }
+  ]
+}

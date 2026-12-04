@@ -1,0 +1,22 @@
+{
+  "basis": "Set sizes and displayed bonuses follow CONTENTS11_8 in the final Blustone 2 client (2.8.0.1, EN/KO). Native set IDs, decimal normalization and description formatting determine wire values. Individual roll growth and art assignments are revival choices.",
+  "mine": {
+    "freeRankWeights": [70,25,4,1,0], "premiumRankWeights": [0,0,80,18,2],
+    "premiumPrice": 25, "paidDailyLimit": 10, "bundleSize": 10, "bonusJewels": 1, "guaranteedBundleRank": 4,
+    "basis": "June 19, 2021 Mine screen (archive entry 3386): free ranks 1–4, paid ranks 3–5, a single for 25 Manda and 10+1 for 250 with a four-star guarantee. Exact odds, guarantee implementation and paid daily limit are revival choices."
+  },
+  "families": [
+    {"id": 1, "name": "Vitality Jewel", "stat": "hp", "pieces": 2, "displayBonus": 6, "wireBonus": 6, "abilityScale": 300, "artVariant": 1, "description": "Mount 2 on one Hunter for +6% maximum HP."},
+    {"id": 2, "name": "Power Jewel", "stat": "atk", "pieces": 2, "displayBonus": 6, "wireBonus": 6, "abilityScale": 100, "artVariant": 2, "description": "Mount 2 on one Hunter for +6% Attack."},
+    {"id": 3, "name": "Guard Jewel", "stat": "def", "pieces": 2, "displayBonus": 6, "wireBonus": 6, "abilityScale": 100, "artVariant": 3, "description": "Mount 2 on one Hunter for +6% Defense."},
+    {"id": 4, "name": "Precision Jewel", "stat": "crt_chance", "pieces": 2, "displayBonus": 6, "wireBonus": 6, "abilityScale": 1, "artVariant": 4, "description": "Mount 2 on one Hunter for +6% critical chance."},
+    {"id": 5, "name": "Critical Damage Jewel", "stat": "crt_dmg", "pieces": 4, "displayBonus": 60, "wireBonus": 6000, "abilityScale": 100, "artVariant": 5, "description": "Mount 4 on one Hunter for +60% critical damage."},
+    {"id": 6, "name": "Block Jewel", "stat": "block_chance", "pieces": 2, "displayBonus": 5, "wireBonus": 5, "abilityScale": 1, "artVariant": 3, "description": "Mount 2 on one Hunter for +5% block chance."},
+    {"id": 7, "name": "Reduction Jewel", "stat": "block_dec_dmg", "pieces": 4, "displayBonus": 10, "wireBonus": 1000, "abilityScale": 100, "artVariant": 3, "description": "Mount 4 on one Hunter for +10% block damage reduction."},
+    {"id": 8, "name": "Element Jewel", "stat": "attr_enhance", "pieces": 4, "displayBonus": 35, "wireBonus": 3500, "abilityScale": 100, "artVariant": 2, "description": "Mount 4 on one Hunter for +35 elemental enhancement."},
+    {"id": 9, "name": "Resistance Jewel", "stat": "attr_resist", "pieces": 4, "displayBonus": 35, "wireBonus": 3500, "abilityScale": 100, "artVariant": 3, "description": "Mount 4 on one Hunter for +35 elemental resistance."},
+    {"id": 10, "name": "Speed Jewel", "stat": "spd", "pieces": 4, "displayBonus": 1.72, "wireBonus": 1.72, "abilityScale": 0.05, "artVariant": 4, "description": "Mount 4 on one Hunter for +1.72 attack speed."},
+    {"id": 11, "name": "Regeneration Jewel", "stat": "hp_regen", "pieces": 4, "displayBonus": 30, "wireBonus": 3000, "abilityScale": 100, "artVariant": 1, "description": "Mount 4 on one Hunter for +30 HP regeneration."},
+    {"id": 12, "name": "Penetration Jewel", "stat": "penetration", "pieces": 4, "displayBonus": 16, "wireBonus": 16, "abilityScale": 1, "artVariant": 5, "description": "Mount 4 on one Hunter for +16 armor penetration."}
+  ]
+}

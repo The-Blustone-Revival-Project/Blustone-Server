@@ -1,0 +1,23 @@
+{
+  "areas": {
+    "n_01": {"title": "Midgard Snowfields", "package": "ST003.jet", "map": "ST003BG", "preparation": "STI003B", "environment": "3", "placement": "Blustone 2 opening footage"},
+    "n_02": {"title": "Glacier", "package": "ST002.jet", "map": "ST002BG", "preparation": "STI002B", "environment": "2", "placement": "revival assignment"},
+    "n_03": {"title": "Red Rock", "package": "ST004.jet", "map": "ST004BG", "preparation": "STI004B", "environment": "4", "placement": "revival assignment"},
+    "n_04": {"title": "Aurora Tundra", "package": "ST005.jet", "map": "ST005BG", "preparation": "STI005B", "environment": "5", "placement": "revival assignment"},
+    "n_05": {"title": "Deep Cavern", "package": "ST006.jet", "map": "ST006BG", "preparation": "STI006B", "environment": "6", "placement": "revival assignment"},
+    "n_06": {"title": "Wolf's Mouth", "package": "ST001.jet", "map": "ST001BG", "preparation": "STI001B", "environment": "7", "placement": "Area 57 in June 2021 and Area 60 in March 2018. Internal IDs, area bounds and white forest art are revival assignments."},
+    "n_07": {"title": "Silent Forest", "package": "ST005.jet", "map": "ST005BG", "preparation": "STI005B", "environment": "12", "placement": "Historical destination name. Scenery and internal identifiers are revival assignments."},
+    "n_08": {"title": "Black Rock Mountain", "package": "ST004.jet", "map": "ST004BG", "preparation": "STI004B", "environment": "4", "placement": "Historical destination name. Scenery and internal identifiers are revival assignments."},
+    "n_09": {"title": "Emerald Canyon", "package": "ST002.jet", "map": "ST002BG", "preparation": "STI002B", "environment": "2", "placement": "Historical destination name. Scenery and internal identifiers are revival assignments."},
+    "n_10": {"title": "Crimson Chasm", "package": "ST003.jet", "map": "ST003BG", "preparation": "STI003B", "environment": "10", "placement": "Historical destination name. Scenery and internal identifiers are revival assignments."},
+    "n_11": {"title": "Flamestone Basin", "package": "ST004.jet", "map": "ST004BG", "preparation": "STI004B", "environment": "11", "placement": "Historical destination and Fuel. Sunset rock scenery assigned from the matching environment ordinal."},
+    "n_12": {"title": "Non-melting Forest", "package": "ST005.jet", "map": "ST005BG", "preparation": "STI005B", "environment": "12", "placement": "The original Korean environment row names this destination and binds STI005."},
+    "n_13": {"title": "Crescent Hill", "package": "ST001.jet", "map": "ST001BG", "preparation": "STI001B", "environment": "13", "placement": "The original Korean environment row names this destination and binds STI001."},
+    "n_14": {"title": "Burned Forest", "package": "ST004.jet", "map": "ST004BG", "preparation": "STI004B", "environment": "14", "placement": "Original named environment and scenery. Ten-stage bounds follow archived navigation as a revival assignment."},
+    "n_15": {"title": "Blue Wing Valley", "package": "ST002.jet", "map": "ST002BG", "preparation": "STI002B", "environment": "15", "placement": "Original named environment and scenery. Ten-stage bounds follow archived navigation as a revival assignment."},
+    "n_16": {"title": "Forest of the Wanderers", "package": "ST001.jet", "map": "ST001BG", "preparation": "STI001B", "environment": "16", "placement": "Original named environment and scenery. Ten-stage bounds follow archived navigation as a revival assignment."},
+    "n_17": {"title": "Hawk Turn Highlands", "package": "ST004.jet", "map": "ST004BG", "preparation": "STI004B", "environment": "17", "placement": "Original named environment. The revival uses the archived navigation order; the 2018 Hawk Turn profile shows Area 166 and a 2019 profile shows Area 230."},
+    "n_18": {"title": "West Forest Outskirts", "package": "ST001.jet", "map": "ST001BG", "preparation": "STI001B", "environment": "18", "placement": "Original named environment and archived navigation range. Later-version placement unknown."},
+    "n_19": {"title": "Gray Valley", "package": "ST005.jet", "map": "ST005BG", "preparation": "STI005B", "environment": "19", "placement": "Original named environment and archived navigation range. Later-version placement unknown."}
+  }
+}

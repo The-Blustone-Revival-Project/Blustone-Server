@@ -1,0 +1,1610 @@
+{
+  "status": "Blustone 2 revival catalogue",
+  "recruitablePolicy": "Eligibility in an authored ordinary revival pool. Starting protagonist, awakened forms and selected seasonal and service characters are reserved. This is neither a recovered draw table nor a statement that reserved references were unobtainable.",
+  "sources": {
+    "identity": "datasets/hunters/identities.json",
+    "coreCurves": "findings/balance/core-curves.json",
+    "legacyCatalogue": "catalog/legacy-catalogue-data/card-catalogue.tsv",
+    "publisherArchive": "findings/hunters/base-stats-visual-hunt/archived-hunter-database-2019.tsv",
+    "identityCrosswalk": "findings/hunters/base-stats-visual-hunt/hero-identity-crosswalk-2026-10-05.md",
+    "enums": "findings/hunters/card-enums.md",
+    "episodes": "sources/client-tables/reference/EPISODE_STAT_ACTORS.json",
+    "opening": "datasets/campaign/README.md",
+    "variantPromotion": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-02.tsv",
+    "swimPanel": "findings/hunters/base-stats-visual-hunt/manual-scrapes-2026-10-14/batch-67-hits.md"
+  },
+  "cards": {
+    "001": {
+      "name": "Lantern",
+      "role": 3,
+      "attr": 1,
+      "art": "C001",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "002": {
+      "name": "Mowgli",
+      "role": 1,
+      "attr": 3,
+      "art": "C002",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "003": {
+      "name": "Nene",
+      "role": 2,
+      "attr": 2,
+      "art": "C003",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "004": {
+      "name": "Tyltyl",
+      "role": 4,
+      "attr": 1,
+      "art": "C004",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Observed starting companion; revival ordinary duplicate eligibility uses the community recruitment catalogue"
+      }
+    },
+    "004_1": {
+      "name": "Tyltyl (Awakened)",
+      "role": 4,
+      "attr": 1,
+      "art": "C004",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact awakened ID",
+        "role": "Community catalogue, exact awakened ID",
+        "attr": "Community catalogue, exact awakened ID",
+        "art": "Uses parent 004 base animation as an explicit fallback, no exact awakened body namespace recovered",
+        "recruitable": "Revival pool excludes awakened forms"
+      }
+    },
+    "005": {
+      "name": "Gerard",
+      "role": 2,
+      "attr": 2,
+      "art": "C005",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "005_1": {
+      "name": "Gerard (Awakened)",
+      "role": 2,
+      "attr": 2,
+      "art": "C005",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact awakened ID",
+        "role": "Community catalogue, exact awakened ID",
+        "attr": "Community catalogue, exact awakened ID",
+        "art": "Uses parent 005 base animation as an explicit fallback, no exact awakened body namespace recovered",
+        "recruitable": "Revival pool excludes awakened forms"
+      }
+    },
+    "006": {
+      "name": "Sylvester",
+      "role": 1,
+      "attr": 1,
+      "art": "C006",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "007": {
+      "name": "Metis",
+      "role": 3,
+      "attr": 1,
+      "art": "C007",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "008": {
+      "name": "Akasha",
+      "role": 4,
+      "attr": 3,
+      "art": "C008",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "009": {
+      "name": "Captain",
+      "role": 2,
+      "attr": 3,
+      "art": "C009",
+      "recruitable": false,
+      "basis": {
+        "name": "2019 publisher catalogue and September 2019 opening footage, male starting Captain",
+        "role": "2019 publisher catalogue and opening Episode actors CB0001_C009 and CB0002_C009",
+        "attr": "2019 publisher catalogue and opening Episode actors CB0001_C009 and CB0002_C009",
+        "art": "Opening Episode C009 binding and original art crossmatch with the Gym portrait",
+        "recruitable": "Revival pool reserves the starting protagonist; this flag does not describe every historical acquisition route",
+        "skillNames": "Grade-two promotion result in September 2019 Blustone 2 footage at 790 s."
+      },
+      "skillNames": {
+        "2": "Increased Block Chance"
+      }
+    },
+    "009_1": {
+      "name": "Captain (Awakened)",
+      "role": 2,
+      "attr": 1,
+      "art": "C009",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact awakened ID",
+        "role": "Community catalogue, exact awakened ID",
+        "attr": "Community catalogue, exact awakened ID",
+        "art": "Uses parent 009 base animation as an explicit fallback, no exact awakened body namespace recovered",
+        "recruitable": "Revival pool excludes awakened forms"
+      }
+    },
+    "010": {
+      "name": "Vincent",
+      "role": 1,
+      "attr": 3,
+      "art": "C010",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "010_1": {
+      "name": "Vincent (Awakened)",
+      "role": 1,
+      "attr": 2,
+      "art": "C010",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact awakened ID",
+        "role": "Community catalogue, exact awakened ID",
+        "attr": "Community catalogue, exact awakened ID",
+        "art": "Uses parent 010 base animation as an explicit fallback, no exact awakened body namespace recovered",
+        "recruitable": "Revival pool excludes awakened forms"
+      }
+    },
+    "011": {
+      "name": "Hecate",
+      "role": 2,
+      "attr": 1,
+      "art": "C011",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "011_1": {
+      "name": "Hecate (Awakened)",
+      "role": 2,
+      "attr": 1,
+      "art": "C011",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact awakened ID",
+        "role": "Community catalogue, exact awakened ID",
+        "attr": "Community catalogue, exact awakened ID",
+        "art": "Uses parent 011 base animation as an explicit fallback, no exact awakened body namespace recovered",
+        "recruitable": "Revival pool excludes awakened forms"
+      }
+    },
+    "012": {
+      "name": "Karl Steiner",
+      "role": 1,
+      "attr": 3,
+      "art": "C012",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "013": {
+      "name": "Denali",
+      "role": 4,
+      "attr": 1,
+      "art": "C013",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "014": {
+      "name": "Locke",
+      "role": 3,
+      "attr": 2,
+      "art": "C014",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "015": {
+      "name": "Levi",
+      "role": 3,
+      "attr": 2,
+      "art": "C015",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "016": {
+      "name": "Bruce Bang",
+      "role": 4,
+      "attr": 2,
+      "art": "C016",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "017": {
+      "name": "Lapis",
+      "role": 1,
+      "attr": 2,
+      "art": "C017",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "017_1": {
+      "name": "Lapis (Awakened)",
+      "role": 1,
+      "attr": 2,
+      "art": "C017",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact awakened ID",
+        "role": "Community catalogue, exact awakened ID",
+        "attr": "Community catalogue, exact awakened ID",
+        "art": "Uses parent 017 base animation as an explicit fallback, no exact awakened body namespace recovered",
+        "recruitable": "Revival pool excludes awakened forms"
+      }
+    },
+    "018": {
+      "name": "Robin",
+      "role": 2,
+      "attr": 2,
+      "art": "C018",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "019": {
+      "name": "Balian",
+      "role": 1,
+      "attr": 3,
+      "art": "C019",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "019_1": {
+      "name": "Balian (Awakened)",
+      "role": 1,
+      "attr": 3,
+      "art": "C019",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact awakened ID",
+        "role": "Community catalogue, exact awakened ID",
+        "attr": "Community catalogue, exact awakened ID",
+        "art": "Uses parent 019 base animation as an explicit fallback, no exact awakened body namespace recovered",
+        "recruitable": "Revival pool excludes awakened forms"
+      }
+    },
+    "020": {
+      "name": "Sienna",
+      "role": 3,
+      "attr": 3,
+      "art": "C020",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "020_1": {
+      "name": "Sienna (Awakened)",
+      "role": 3,
+      "attr": 3,
+      "art": "C020",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact awakened ID",
+        "role": "Community catalogue, exact awakened ID",
+        "attr": "Community catalogue, exact awakened ID",
+        "art": "Uses parent 020 base animation as an explicit fallback, no exact awakened body namespace recovered",
+        "recruitable": "Revival pool excludes awakened forms"
+      }
+    },
+    "021": {
+      "name": "Rebecca",
+      "role": 1,
+      "attr": 1,
+      "art": "C021",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "021_1": {
+      "name": "Rebecca (Awakened)",
+      "role": 1,
+      "attr": 1,
+      "art": "C021",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact awakened ID",
+        "role": "Community catalogue, exact awakened ID",
+        "attr": "Community catalogue, exact awakened ID",
+        "art": "Uses parent 021 base animation as an explicit fallback, no exact awakened body namespace recovered",
+        "recruitable": "Revival pool excludes awakened forms"
+      }
+    },
+    "022": {
+      "name": "Sunny",
+      "role": 4,
+      "attr": 2,
+      "art": "C022",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "023": {
+      "name": "Hermes",
+      "role": 1,
+      "attr": 1,
+      "art": "C023",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "024": {
+      "name": "Riko",
+      "role": 2,
+      "attr": 3,
+      "art": "C024",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "024_1": {
+      "name": "Riko (Awakened)",
+      "role": 2,
+      "attr": 3,
+      "art": "C024",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact awakened ID",
+        "role": "Community catalogue, exact awakened ID",
+        "attr": "Community catalogue, exact awakened ID",
+        "art": "Uses parent 024 base animation as an explicit fallback, no exact awakened body namespace recovered",
+        "recruitable": "Revival pool excludes awakened forms"
+      }
+    },
+    "025": {
+      "name": "Teddy Bomber",
+      "role": 3,
+      "attr": 1,
+      "art": "C025",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "026": {
+      "name": "Tyltyl (Wonderland)",
+      "role": 4,
+      "attr": 3,
+      "art": "C026",
+      "recruitable": false,
+      "basis": {
+        "name": "English adaptation of the 2019 Japanese publisher name and shipped title",
+        "role": "2019 Japanese publisher profile, exact card ID",
+        "attr": "2019 Japanese publisher profile, exact card ID",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "026_1": {
+      "name": "Tyltyl (Wonderland) (Awakened)",
+      "role": 4,
+      "attr": 3,
+      "art": "C026",
+      "recruitable": false,
+      "basis": {
+        "name": "Parent 026 projected as a revival estimate",
+        "role": "Exact role from shipped CHAR_STR_RO summary, encoded with recovered native enum",
+        "attr": "Parent 026 projected as a revival estimate",
+        "art": "Uses parent 026 base animation as an explicit fallback, no exact awakened body namespace recovered",
+        "recruitable": "Revival pool excludes awakened forms"
+      }
+    },
+    "027": {
+      "name": "Athena",
+      "role": 2,
+      "attr": 1,
+      "art": "C027",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "028": {
+      "name": "Octavia",
+      "role": 1,
+      "attr": 2,
+      "art": "C028",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "029": {
+      "name": "Kain",
+      "role": 2,
+      "attr": 3,
+      "art": "C029",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "030": {
+      "name": "Acerola",
+      "role": 4,
+      "attr": 3,
+      "art": "C030",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "031": {
+      "name": "Diana",
+      "role": 3,
+      "attr": 3,
+      "art": "C031",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "032": {
+      "name": "Scar",
+      "role": 1,
+      "attr": 2,
+      "art": "C032",
+      "recruitable": true,
+      "basis": {
+        "name": "September 2019 original recruit result and catalogue agree",
+        "role": "September 2019 original recruit result, catalogue and shipped Episode STAT[6] agree",
+        "attr": "September 2019 original recruit result, catalogue and shipped Episode STAT[6] agree",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Original September 2019 Area 3 guided 30-Manda recruit observed; ordinary eligibility is a revival choice, historical odds unknown",
+        "skillNames": "Revival English labels for the hit, defense reduction and additional hit in shipped SKILL_REF. The published effects adopt EVCB0201_032 (Episode actor 6)."
+      },
+      "skillNames": {
+        "1": "Frontline Strike",
+        "2": "Weaken Defense",
+        "4": "Follow-up Strike"
+      }
+    },
+    "033": {
+      "name": "Patrone",
+      "role": 3,
+      "attr": 2,
+      "art": "C033",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "034": {
+      "name": "Riko (Halloween)",
+      "role": 2,
+      "attr": 2,
+      "art": "C034",
+      "recruitable": false,
+      "basis": {
+        "name": "English adaptation of the 2019 Japanese publisher name and shipped title",
+        "role": "2019 Japanese publisher profile, exact card ID and matching Episode STAT[31]",
+        "attr": "2019 Japanese publisher profile, exact card ID and matching Episode STAT[31]",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "034_1": {
+      "name": "Riko (Halloween) (Awakened)",
+      "role": 2,
+      "attr": 2,
+      "art": "C034",
+      "recruitable": false,
+      "basis": {
+        "name": "Parent 034 projected as a revival estimate",
+        "role": "Exact role from shipped CHAR_STR_RO summary, encoded with recovered native enum",
+        "attr": "Parent 034 projected as a revival estimate",
+        "art": "Uses parent 034 base animation as an explicit fallback, no exact awakened body namespace recovered",
+        "recruitable": "Revival pool excludes awakened forms"
+      }
+    },
+    "035": {
+      "name": "Joy",
+      "role": 4,
+      "attr": 1,
+      "art": "C035",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "036": {
+      "name": "Bear",
+      "role": 2,
+      "attr": 3,
+      "art": "C036",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "037": {
+      "name": "Natalia",
+      "role": 1,
+      "attr": 2,
+      "art": "C037",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "038": {
+      "name": "Rebecca (Christmas)",
+      "role": 1,
+      "attr": 1,
+      "art": "C038",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "038_1": {
+      "name": "Rebecca (Christmas) (Awakened)",
+      "role": 1,
+      "attr": 1,
+      "art": "C038",
+      "recruitable": false,
+      "basis": {
+        "name": "Revival label assumes parent 038 from exact suffix, Twilight Santa Girl parent is unconfirmed",
+        "role": "Exact role from shipped CHAR_STR_RO summary, encoded with recovered native enum",
+        "attr": "Parent 038 projected as a revival estimate",
+        "art": "Uses parent 038 base animation as an explicit fallback, no exact awakened body namespace recovered",
+        "recruitable": "Revival pool excludes awakened forms"
+      }
+    },
+    "039": {
+      "name": "Gullveig",
+      "role": 3,
+      "attr": 3,
+      "art": "C039",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "040": {
+      "name": "Bibi",
+      "role": 1,
+      "attr": 3,
+      "art": "C040",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "041": {
+      "name": "Edward",
+      "role": 2,
+      "attr": 3,
+      "art": "C041",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "042": {
+      "name": "Santa Clauster",
+      "role": 1,
+      "attr": 1,
+      "art": "C042",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "043": {
+      "name": "Papillon",
+      "role": 2,
+      "attr": 2,
+      "art": "C043",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "044": {
+      "name": "Heidi",
+      "role": 1,
+      "attr": 1,
+      "art": "C044",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "045": {
+      "name": "Yuri",
+      "role": 1,
+      "attr": 2,
+      "art": "C045",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "046": {
+      "name": "Harley",
+      "role": 2,
+      "attr": 2,
+      "art": "C046",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "047": {
+      "name": "Lily & Lyla",
+      "role": 1,
+      "attr": 1,
+      "art": "C047",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "048": {
+      "name": "Dumble",
+      "role": 2,
+      "attr": 2,
+      "art": "C048",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "049": {
+      "name": "Bright",
+      "role": 4,
+      "attr": 1,
+      "art": "C049",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "050": {
+      "name": "Therapy",
+      "role": 4,
+      "attr": 2,
+      "art": "C050",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "051": {
+      "name": "Beckhen",
+      "role": 1,
+      "attr": 2,
+      "art": "C051",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "052": {
+      "name": "Windblade",
+      "role": 1,
+      "attr": 3,
+      "art": "C052",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "053": {
+      "name": "Calibur",
+      "role": 2,
+      "attr": 1,
+      "art": "C053",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "054": {
+      "name": "Dino",
+      "role": 3,
+      "attr": 2,
+      "art": "C054",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "055": {
+      "name": "Apollon",
+      "role": 3,
+      "attr": 1,
+      "art": "C055",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "056": {
+      "name": "Genovia",
+      "role": 1,
+      "attr": 2,
+      "art": "C056",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "056_1": {
+      "name": "Genovia (Awakened)",
+      "role": 1,
+      "attr": 2,
+      "art": "C056",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact awakened ID",
+        "role": "Community catalogue, exact awakened ID",
+        "attr": "Community catalogue, exact awakened ID",
+        "art": "Uses parent 056 base animation as an explicit fallback, no exact awakened body namespace recovered",
+        "recruitable": "Revival pool excludes awakened forms"
+      }
+    },
+    "057": {
+      "name": "Pansy",
+      "role": 4,
+      "attr": 2,
+      "art": "C057",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "058": {
+      "name": "Crocus",
+      "role": 4,
+      "attr": 3,
+      "art": "C058",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "059": {
+      "name": "Lantern (Halloween)",
+      "role": 3,
+      "attr": 1,
+      "art": "C059",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "060": {
+      "name": "Denali (Halloween)",
+      "role": 4,
+      "attr": 1,
+      "art": "C060",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "061": {
+      "name": "Chichi",
+      "role": 1,
+      "attr": 3,
+      "art": "C061",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "062": {
+      "name": "Juno",
+      "role": 2,
+      "attr": 1,
+      "art": "C062",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "063": {
+      "name": "Erise",
+      "role": 2,
+      "attr": 3,
+      "art": "C063",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "064": {
+      "name": "Geranium",
+      "role": 3,
+      "attr": 3,
+      "art": "C064",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "065": {
+      "name": "Teresa",
+      "role": 4,
+      "attr": 1,
+      "art": "C065",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "066": {
+      "name": "Mary",
+      "role": 1,
+      "attr": 1,
+      "art": "C066",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "067": {
+      "name": "Judith",
+      "role": 3,
+      "attr": 1,
+      "art": "C067",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "068": {
+      "name": "Selene",
+      "role": 3,
+      "attr": 2,
+      "art": "C068",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "069": {
+      "name": "Celine",
+      "role": 4,
+      "attr": 2,
+      "art": "C069",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "070": {
+      "name": "Alia",
+      "role": 4,
+      "attr": 3,
+      "art": "C070",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "071": {
+      "name": "Anemone",
+      "role": 2,
+      "attr": 1,
+      "art": "C071",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "072": {
+      "name": "Audrey",
+      "role": 3,
+      "attr": 3,
+      "art": "C072",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "073": {
+      "name": "Sofia",
+      "role": 4,
+      "attr": 1,
+      "art": "C073",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "074": {
+      "name": "Leon",
+      "role": 4,
+      "attr": 2,
+      "art": "C074",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "075": {
+      "name": "Bella",
+      "role": 1,
+      "attr": 2,
+      "art": "C075",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "076": {
+      "name": "Junia",
+      "role": 2,
+      "attr": 2,
+      "art": "C076",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "077": {
+      "name": "Blondie",
+      "role": 3,
+      "attr": 1,
+      "art": "C077",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "078": {
+      "name": "Teresa (Halloween)",
+      "role": 4,
+      "attr": 2,
+      "art": "C078",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "079": {
+      "name": "Lawrence",
+      "role": 2,
+      "attr": 1,
+      "art": "C079",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "080": {
+      "name": "Westfield",
+      "role": 4,
+      "attr": 3,
+      "art": "C080",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool reserves this service character; ordinary acquisition unverified"
+      }
+    },
+    "081": {
+      "name": "Monica",
+      "role": 2,
+      "attr": 3,
+      "art": "C081",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "082": {
+      "name": "Mary (Christmas)",
+      "role": 1,
+      "attr": 3,
+      "art": "C082",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "083": {
+      "name": "Kamala",
+      "role": 2,
+      "attr": 2,
+      "art": "C083",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "084": {
+      "name": "Lottery Mouse",
+      "role": 3,
+      "attr": 2,
+      "art": "C084",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool reserves this service character; ordinary acquisition unverified"
+      }
+    },
+    "085": {
+      "name": "Alia (Lunar New Year)",
+      "role": 4,
+      "attr": 1,
+      "art": "C085",
+      "recruitable": false,
+      "basis": {
+        "name": "Dated promotional image 85 in batch 02 plus exact shipped title",
+        "role": "Shipped Episode STAT[16] EVCB0301_C085 agrees with the inferred owner role",
+        "attr": "Fire from shipped Episode STAT[16]; adopted as a variant estimate, inferred owner 070 is Lightning",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "086": {
+      "name": "Genovia (Valentine)",
+      "role": 1,
+      "attr": 1,
+      "art": "C086",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "086_1": {
+      "name": "Genovia (Valentine) (Awakened)",
+      "role": 1,
+      "attr": 1,
+      "art": "C086",
+      "recruitable": false,
+      "basis": {
+        "name": "Parent 086 projected as a revival estimate",
+        "role": "Exact role from shipped CHAR_STR_RO summary, encoded with recovered native enum",
+        "attr": "Parent 086 projected as a revival estimate",
+        "art": "Uses parent 086 base animation as an explicit fallback, no exact awakened body namespace recovered",
+        "recruitable": "Revival pool excludes awakened forms"
+      }
+    },
+    "087": {
+      "name": "Judith (Florist)",
+      "role": 3,
+      "attr": 1,
+      "art": "C087",
+      "recruitable": false,
+      "basis": {
+        "name": "Dated promotional image 93 in batch 02 plus exact shipped title",
+        "role": "Exact role from shipped CHAR_STR_RO summary, encoded with recovered native enum",
+        "attr": "Estimated from tentative owner 067, costume-specific values unknown",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "088": {
+      "name": "Harley (Florist)",
+      "role": 2,
+      "attr": 2,
+      "art": "C088",
+      "recruitable": false,
+      "basis": {
+        "name": "Dated promotional image 92 in batch 02 plus exact shipped title",
+        "role": "Exact role from shipped CHAR_STR_RO summary, encoded with recovered native enum",
+        "attr": "Estimated from tentative owner 046, costume-specific values unknown",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "089": {
+      "name": "Clara",
+      "role": 4,
+      "attr": 3,
+      "art": "C089",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "090": {
+      "name": "Katrina",
+      "role": 1,
+      "attr": 3,
+      "art": "C090",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "091": {
+      "name": "Anemone (Kid)",
+      "role": 2,
+      "attr": 3,
+      "art": "C091",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "092": {
+      "name": "Themis",
+      "role": 3,
+      "attr": 1,
+      "art": "C092",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "093": {
+      "name": "Bella (Summer)",
+      "role": 1,
+      "attr": 1,
+      "art": "C093",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "094": {
+      "name": "Leon (Summer)",
+      "role": 4,
+      "attr": 3,
+      "art": "C094",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "095": {
+      "name": "Lawrence (Summer)",
+      "role": 2,
+      "attr": 2,
+      "art": "C095",
+      "recruitable": false,
+      "basis": {
+        "name": "September 2020 same-title Hunter detail panel, image 3302 in batch 67",
+        "role": "Exact role from shipped CHAR_STR_RO summary, encoded with recovered native enum",
+        "attr": "Ice icon on September 2020 panel 3302, cross-checked against the identified Ice Hunter panel 3108 in batch 63",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "096": {
+      "name": "Estelle",
+      "role": 1,
+      "attr": 1,
+      "art": "C096",
+      "recruitable": true,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival ordinary-pool estimate for a named playable base Hunter"
+      }
+    },
+    "097": {
+      "name": "Lily & Lyla (Christmas)",
+      "role": 1,
+      "attr": 3,
+      "art": "C097",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    },
+    "098": {
+      "name": "Selene (Valentine)",
+      "role": 3,
+      "attr": 3,
+      "art": "C098",
+      "recruitable": false,
+      "basis": {
+        "name": "Community catalogue, exact card ID",
+        "role": "Community catalogue encoded with recovered native enums",
+        "attr": "Community catalogue encoded with recovered native enums",
+        "art": "Exact animation namespace in original body JET",
+        "recruitable": "Revival pool excludes this seasonal, costume or alternate-age identity; original acquisition route unverified"
+      }
+    }
+  }
+}

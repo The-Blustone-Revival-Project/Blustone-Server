@@ -1,0 +1,13 @@
+{
+  "name": "Expedition Festival",
+  "basis": "Revival event using original costume and Hunter artwork. Tokens carry across weekly rotations. Every published normal stage is eligible.",
+  "tokenId": "local_expedition_token",
+  "tokenArt": "EV35",
+  "tokensPerFirstDailyStage": 10,
+  "maxRewardedStagesPerUTCDate": 5,
+  "traceLot": [
+    50,
+    5
+  ],
+  "costumeTokens": 200
+}
