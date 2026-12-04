@@ -26,6 +26,9 @@ try {
     return {auth,game,trace};
   };
   const normal=earnGuide("trace-atomic-normal"),guided=earnGuide("trace-atomic-guided");
+  // The guide pays ten for its own claim. Give the ordinary-path fixture
+  // the remaining ten so its separate twenty-trace rollback is exercised.
+  normal.trace.qty=20;
   state.registerGuest({device_id:"trace-atomic-unrelated"},{});
   const snapshot=()=>{
     const refs:Array<{root:any;keys:string[];value:any}>=[];
@@ -64,7 +67,7 @@ try {
   (state as any).persist=()=>{writes++;originalPersist();};
   const normalResult=piece();assert.equal(normalResult.result_code,1);assert.equal(writes,1);
   assert.equal(normalResult.ret_data.card.length,1);assert.equal(normalResult.ret_data.card[0].ref_id,"006");
-  assert.match(JSON.stringify(normalResult.ret_data.consumed_inst_list), /"inst_id":9007199254741017,"qty":10/);
+  assert.match(JSON.stringify(normalResult.ret_data.consumed_inst_list), /"inst_id":9007199254741017,"qty":20/);
   assert.equal(normalResult.ret_data.dailyquest_min_stage,"");assert.deepEqual(normalResult.ret_data.daily_quest,[]);assert.deepEqual(normalResult.ret_data.linear_quest,[]);
   assert.equal("consume_result" in normalResult.ret_data,false);assert.equal(normal.trace.qty,0);assert.equal(normal.game.recruited_cards.length,1);
   assert.equal(normal.game.tutorial.some((row:any)=>row.type===37&&row.step===1&&row.is_cleared),false);

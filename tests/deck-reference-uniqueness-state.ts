@@ -3,24 +3,29 @@ import {mkdtempSync,readFileSync,writeFileSync,rmSync,mkdirSync,rmdirSync} from 
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {ServerState} from "../src/state.js";
+import {targetedTraceDefinition} from "../src/targeted-search.js";
 import {gameResponse} from "../src/game-routes.js";
 
 const directory=mkdtempSync(path.join(tmpdir(),"blustone-deck-ref-")),file=path.join(directory,"state.json");
-const clock=Date.now,recruit=process.env.BLUSTONE_RECRUIT_CARD;
-Date.now=()=>1_800_000_000_000;process.env.BLUSTONE_RECRUIT_CARD="003";
+const clock=Date.now;
+Date.now=()=>1_800_000_000_000;
 try {
   const state=new ServerState("http://localhost",file);
   const raw=state.registerGuest({device_id:"deck-ref-owner"},{}).ret_data as any;
   const actor={pvid:raw.pvid,otp:raw.otp};state.registerGuest({device_id:"deck-ref-peer"},{});
   assert.equal(Object.hasOwn(actor,"market"),false,"Native authenticated account has no mandatory market payload here");
-  const draw=()=>gameResponse(state,"/shop/GachaPremium",{...actor,cnt:1,item_inst_id:0}) as any;
-  const first=draw(),second=draw();assert.equal(first.result_code,1);assert.equal(second.result_code,1);
-  const a=first.ret_data.card,b=second.ret_data.card;
+  const game=state.gameFor(state.accountFor(actor,{}));
+  const ref_id="local_library_trace_003", terms=targetedTraceDefinition(ref_id)!;
+  const inst_id=game.next_item_inst_id++;
+  game.items.push({inst_id,ref_id,qty:2*terms.collect_qty,lock:0});
+  const exchange=gameResponse(state,"/shop/PieceExchange",{...actor,cnt:2,item_inst_id:inst_id}) as any;
+  assert.equal(exchange.result_code,1);
+  const [a,b]=exchange.ret_data.card;
   assert.equal(a.ref_id,"003");assert.equal(b.ref_id,"003");assert.equal(a.rank,3);assert.equal(b.rank,3);
-  assert.notEqual(a.inst_id,b.inst_id,"Actual paid duplicate instances, not duplicate raw IDs");
+  assert.notEqual(a.inst_id,b.inst_id,"Trace exchange creates distinct duplicate Hunter instances");
   assert.ok(a.inst_id>1_000_000&&b.inst_id>1_000_000,"Production owned namespace");
-  const games=(state as any).gameByPvid as Map<number,any>,accounts=(state as any).accountsByPvid as Map<number,any>,game=games.get(actor.pvid);
-  const main=game.starter_cards.find((card:any)=>card.ref_id==="001").inst_id;
+  const games=(state as any).gameByPvid as Map<number,any>,accounts=(state as any).accountsByPvid as Map<number,any>;
+  const main=game.leader_inst_id;
   game.ap=1;game.bp=1;game.ap_updated_at=Date.now()-86_400_000;game.bp_updated_at=game.ap_updated_at;(state as any).persist();
   const set=(rows:unknown)=>gameResponse(state,"/world/SetDeck",{...actor,deck_info:JSON.stringify(rows)}) as any;
   const snapshot=()=>{
@@ -45,7 +50,7 @@ try {
   mkdirSync(file+".tmp");try{const before=snapshot();assert.equal(set(invalid).result_code,2001);unchanged(before);}finally{rmdirSync(file+".tmp");}
   const roster=structuredClone([...game.starter_cards,...game.recruited_cards]),book=structuredClone(game.card_book);
   const valid=[{type:1,list:[main,a.inst_id,0,0,0]}];assert.equal(set(valid).result_code,1);
-  assert.deepEqual(game.decks.find((row:any)=>row.type===1).list,valid[0].list);
+  assert.deepEqual(game.decks.find(row=>row.type===1)!.list,valid[0].list);
   assert.deepEqual([...game.starter_cards,...game.recruited_cards],roster);assert.deepEqual(game.card_book,book);
   assert.equal(game.ap,1);assert.equal(game.bp,1);assert.equal(game.ap_updated_at,Date.now()-86_400_000);
   const same=snapshot();assert.equal(set(valid).result_code,1);unchanged(same);
@@ -61,7 +66,7 @@ try {
   const restored=new ServerState("http://localhost",legacyFile);
   assert.deepEqual((restored as any).gameByPvid.get(actor.pvid).decks,owner.decks);assert.deepEqual(readFileSync(legacyFile),bytes);
 } finally {
-  Date.now=clock;if(recruit===undefined)delete process.env.BLUSTONE_RECRUIT_CARD;else process.env.BLUSTONE_RECRUIT_CARD=recruit;
+  Date.now=clock;
   rmSync(directory,{recursive:true,force:true});
 }
-console.log("Ordinary deck reference admission: actual paid same-ref distinct production instances refuse atomically, valid distinct refs/zero slots and idempotence pass, no clock/write/nested-state effects, other types and legacy loaded parties preserved.");
+console.log("Ordinary deck reference admission: same-reference production instances earned through trace exchange refuse atomically, valid distinct refs/zero slots and idempotence pass, no clock/write/nested-state effects, other types and legacy loaded parties preserved.");

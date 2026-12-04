@@ -13,23 +13,21 @@ if(worker===-1) {
       const env={...process.env};delete env.BLUSTONE_TRACE_THRESHOLD_PROFILE;
       if(profile!==undefined)env.BLUSTONE_TRACE_THRESHOLD_PROFILE=profile;
       const result=spawnSync(process.execPath,[path.join(root,"node_modules/tsx/dist/cli.mjs"),file,"--worker",name,legacy],{cwd:root,env,encoding:"utf8"});
-      if(name==="invalid"){assert.notEqual(result.status,0);assert.match(result.stderr,/Unknown trace threshold profile/);}
-      else assert.equal(result.status,0,result.stdout+result.stderr);
+      assert.equal(result.status,0,result.stdout+result.stderr);
     }
   }finally{rmSync(directory,{recursive:true,force:true});}
-  console.log("Trace threshold profiles: isolated unset/explicit local/historical imports, immutable references/exchange prices, historical20/40 refusals and unchanged guided10 grant/default-to-historical receipt persistence passed.");
+  console.log("Retired selectors preserve the ordinary 20/40 costs and the earned 10-trace tutorial receipt.");
 }else {
   const mode=process.argv[worker+1],legacy=process.argv[worker+2];
   // Every game/bootstrap import follows the child process's selected policy.
-  const {TRACE_THRESHOLD_PROFILE,HUNTER_TRACE_ITEMS,itemReference}=await import("../src/hunter-traces.js");
+  const {HUNTER_TRACE_ITEMS,itemReference}=await import("../src/hunter-traces.js");
   const {createLocalGameState}=await import("../src/game.js");
   const {exchangeHunterTraces}=await import("../src/trace-exchange.js");
   const {ServerState}=await import("../src/state.js");
   const {gameResponse}=await import("../src/game-routes.js");
   const {normalizeSearch}=await import("../src/search-battle.js");
   const {searchHelperReference}=await import("../src/search-helpers.js");
-  const historical=mode==="historical",expected=historical?{ "005":40,"006":20 }:{"005":20,"006":10};
-  assert.equal(TRACE_THRESHOLD_PROFILE,historical?"archive-images-2017-2018":"local-fixture");
+  const historical=mode==="historical",expected={ "005":40,"006":20 };
   assert.ok(Object.isFrozen(HUNTER_TRACE_ITEMS));assert.ok(HUNTER_TRACE_ITEMS.every(Object.isFrozen));
   const rows=()=>itemReference().item;
   for(const trace of HUNTER_TRACE_ITEMS) {
@@ -80,8 +78,8 @@ if(worker===-1) {
     state=new ServerState("http://localhost",filename);game=state.gameFor(state.accountFor(auth,{}));
     assert.deepEqual((gameResponse(state,"/explore/End",finish) as any).ret_data,{...receipt.ret_data,item:[]});assert.deepEqual(readFileSync(filename),settled,"Restarted receipt replay never raises the original guided award");
     const recruit=gameResponse(state,"/tuto/Clear",{...auth,type:37,step:1}) as any;
-    if(historical){assert.notEqual(recruit.result_code,1);assert.deepEqual(readFileSync(filename),settled,"Historical20 threshold cannot turn an existing10 award into extra traces or an unearned Hunter");}
-    else {assert.equal(recruit.result_code,1);assert.deepEqual(recruit.ret_data.consume_result.item,[{inst_id:receipt.ret_data.item[0].inst_id,qty:10}]);}
+    assert.equal(recruit.result_code,1);
+    assert.deepEqual(recruit.ret_data.consume_result.item,[{inst_id:receipt.ret_data.item[0].inst_id,qty:10}]);
   }finally{Date.now=oldNow;rmSync(directory,{recursive:true,force:true});}
 }
 

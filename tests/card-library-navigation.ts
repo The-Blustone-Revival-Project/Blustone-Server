@@ -1,49 +1,33 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import { spawnSync } from "node:child_process";
-import { repositoryPath } from "../src/paths.js";
+import {starterReference} from "../src/bootstrap.js";
+import {HUNTER_TRACE_ITEMS,libraryNavigationTraceItems} from "../src/hunter-traces.js";
+import {marketTraceDefinition} from "../src/market-stock.js";
+import {targetedTraceDefinition} from "../src/targeted-search.js";
+import {historicalTraceQuantity} from "../src/trace-threshold-evidence.js";
+import {ServerState} from "../src/state.js";
+import {gameResponse} from "../src/game-routes.js";
 
-const profile = JSON.parse(fs.readFileSync(repositoryPath("config/profiles/current-e6.json"), "utf8"));
-function inspect(value: string) {
-  const child = spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "--eval", `
-    import {starterReference,starterInventory,recruitBirthRanks} from './src/bootstrap.ts';
-    import {itemReference,HUNTER_TRACE_ITEMS,libraryNavigationTraceItems} from './src/hunter-traces.ts';
-    console.log(JSON.stringify({refs:starterReference,inventory:starterInventory,birth:recruitBirthRanks,
-      reference:itemReference(),existing:HUNTER_TRACE_ITEMS,navigation:libraryNavigationTraceItems()}));`],
-    { cwd: repositoryPath(), encoding: "utf8", timeout: 20_000,
-      env: { ...process.env, ...profile.env, BLUSTONE_GACHA_CARD: "002", BLUSTONE_PARTY_SIZE: "1",
-        BLUSTONE_CARD_REFERENCE_PROFILE: value } });
-  assert.equal(child.status, 0, child.stderr);
-  return JSON.parse(child.stdout);
+const state = new ServerState("http://localhost");
+const inventory = state.registerGuest({device_id:"library-reference-only"}, {}).ret_data as {otp:string};
+const game = state.gameFor(state.accountFor(inventory, {}));
+const before = structuredClone(game);
+const {item,trace} = gameResponse(state,"/reference/GetItem",{}).ret_data as ReturnType<ServerState["itemReferenceDisplayRows"]>;
+const navigation = libraryNavigationTraceItems();
+const ordinary = new Set<string>(HUNTER_TRACE_ITEMS.map(row=>row.cardId));
+assert.equal(navigation.length, starterReference.filter(row => !ordinary.has(row.base.id)).length);
+assert.equal(new Set(item.map(row=>row.id)).size, item.length);
+for (const card of starterReference) {
+  const matches = item.filter(row=>row.use_type===3 && row.effect===card.base.id);
+  assert.equal(matches.length, 1, "native PostProcess associates one trace item with each Hunter");
+  const ref = matches[0];
+  const live = marketTraceDefinition(ref.id) ?? targetedTraceDefinition(ref.id);
+  assert.equal(ref.collect_qty, live?.collect_qty ?? historicalTraceQuantity(card.base.id) ?? 1);
+  if (!live && !ordinary.has(card.base.id)) assert.equal(trace.some(row=>row.item_id===ref.id), false);
+  assert.equal(ref.sell_price, 0);
 }
-const original = inspect("starter");
-const expanded = inspect("materials");
-assert.equal(original.navigation.length, 0, "default legacy profile has no added navigation metadata");
-assert.equal(expanded.navigation.length, 12, "14 published Hunters minus2 prior trace bindings");
-assert.deepEqual(expanded.existing, original.existing, "existing005/006 IDs, thresholds and reward semantics unchanged");
-assert.deepEqual(expanded.reference.item.slice(0, original.reference.item.length), original.reference.item,
-  "all prior item references remain unchanged and in the same order");
-assert.deepEqual(expanded.reference.trace, original.reference.trace,
-  "no new acquisition sources, drops, stage links or capsule links");
-assert.deepEqual(expanded.reference.global_item, original.reference.global_item, "no new shop offer");
-assert.deepEqual(expanded.inventory, original.inventory, "no owned Hunter grant");
-assert.deepEqual(expanded.birth, original.birth, "no recruitment change");
-assert.equal(new Set(expanded.reference.item.map((item: any) => item.id)).size, expanded.reference.item.length);
-for (const card of expanded.refs) {
-  const bindings = expanded.reference.item.filter((item: any) => item.use_type === 3 && item.effect === card.base.id);
-  assert.equal(bindings.length, 1, "one item PostProcess binding per exact Hunter reference");
-  assert.ok(bindings[0].collect_qty > 0, "native Library collect_qty filter admits each published Hunter");
-}
-for (const role of [1, 2, 3, 4]) {
-  const browsable = expanded.refs.filter((card: any) => card.base.role === role && card.base.is_source === 0 &&
-    expanded.reference.item.some((item: any) => item.use_type === 3 && item.effect === card.base.id && item.collect_qty > 0));
-  assert.ok(browsable.length > 0, `native Library role${role} cannot have an empty catalogue`);
-}
-for (const item of expanded.navigation) {
-  assert.equal(item.collect_qty, 1, "minimal positive gate is explicit local navigation policy");
-  assert.equal(item.thumbnail_id, "");
-  assert.equal(item.sell_price, 0);
-  assert.ok(!expanded.existing.some((existing: any) => existing.id === item.id), "exchange whitelist stays independent");
-  assert.ok(!expanded.reference.trace.some((trace: any) => trace.item_id === item.id), "no acquisition link");
-}
-console.log("Library navigation:14 positive item bindings/four role lists; legacy items, exchange whitelist, acquisition links, inventory and recruitment preserved.");
+for (const role of [1,2,3,4])
+  assert.ok(starterReference.some(card=>card.base.role===role && card.base.is_source===0 &&
+    item.some(row=>row.use_type===3 && row.effect===card.base.id && row.collect_qty>0)),
+  `native Library role ${role} requires a populated list`);
+assert.deepEqual(game, before);
+console.log("Canonical Library catalog has one positive trace binding per Hunter, all four roles, exact exchange denominators and no reference-read grants.");

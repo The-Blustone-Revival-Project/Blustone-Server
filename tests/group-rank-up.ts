@@ -27,7 +27,7 @@ assert.equal(plan.updates.length + plan.removedIds.length, 8, "No created hunter
 assert.deepEqual(plan.data.user, { gold: { cur: 2600 } });
 assert.deepEqual(plan.data.card.target_list[0], { inst_id: 1000001, rank: { cur: 2 }, rank_up_cnt: { cur: 0 }, exp: { cur: 0 } });
 assert.equal(JSON.stringify(hunters), before, "Planning must not destroy or alter an owned hunter");
-assert.deepEqual(groupRankUpTerms(2, 1), { sourceRank: 2, sourceCount: 5, targetRank: 3, targetCount: 1, price: 2200 });
+assert.deepEqual(groupRankUpTerms(2, 1), { sourceRank: 2, sourceCount: 5, targetRank: 3, targetCount: 1, price: 3400 });
 for (const bad of [{ price: "0" }, { src_cnt: "7" }, { target_rank: "3" }, { src_rank: "3" },
   { target_cnt: "0" }, { price: true }, { src_cnt: "8.0" }, { src_cnt: 0x100000000 }])
   assert.ok("error" in planGroupRankUp(hunters, { ...request, ...bad }, context));

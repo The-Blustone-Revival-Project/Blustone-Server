@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ServerState } from "./legacy-state-fixture.js";
+import { grantCouponHunters } from "../src/economy-exchange.js";
 import { gameResponse } from "../src/game-routes.js";
 import { rankUpRows, rankUpTransition } from "../src/training.js";
 
@@ -15,8 +16,9 @@ try {
   process.env.BLUSTONE_RECRUIT_CARD = "003";
   let state = new ServerState("http://localhost", filename);
   const auth = state.registerGuest({ device_id: "rank-up" }, {}).ret_data as { otp: string };
-  state.gachaPremium({ ...auth, cnt: "11" }, {});
   let game = state.gameFor(state.accountFor(auth, {}));
+  grantCouponHunters(game,11,3,"003");
+  game.gold=40000;
   game.recruited_cards.forEach((card) => { card.lock = 0; });
   const original = JSON.stringify(game.starter_cards);
   const [target, first, second, third, wrongGrade, locked] = game.recruited_cards;
@@ -60,7 +62,7 @@ try {
   assert.deepEqual(partial.card.target_inst.rank_up_cnt, { prev: 0, cur: 1 });
   assert.deepEqual(partial.card.target_inst.exp, { prev: 2900, cur: 2900 });
   assert.deepEqual(partial.card.removed_inst_list, [first.inst_id], "RankUp removals are bare IDs, unlike Raise");
-  assert.deepEqual(partial.user.gold, { prev: gold, cur: gold - 1000 });
+  assert.deepEqual(partial.user.gold, { prev: gold, cur: gold - 4000 });
   assert.equal(partial.user.deck.find((row: any) => row.type === 3).inst_id_1, 0);
   unchangedRefusal([first.inst_id]); // consumed-source retry cannot spend again
   unchangedRefusal([second.inst_id, third.inst_id, locked.inst_id]); // capacity overrun
@@ -78,7 +80,7 @@ try {
   assert.deepEqual(promotion.card.target_inst.rank, { prev: 3, cur: 4 });
   assert.deepEqual(promotion.card.target_inst.rank_up_cnt, { prev: 2, cur: 0 });
   assert.deepEqual(promotion.card.target_inst.exp, { prev: 2900, cur: 0 });
-  assert.equal(game.gold, gold - 3000);
+  assert.equal(game.gold, gold - 12000);
   assert.equal(persisted.skill_1_level, 7);
   assert.equal(persisted.skill_2_level, 3);
   assert.equal(persisted.skill_4_level, 0, "do not invent a skill unlock mutation ignored by native callback");
@@ -97,7 +99,7 @@ try {
   const batch = request(wholeBatch).ret_data as any;
   assert.deepEqual(batch.card.removed_inst_list, wholeBatch);
   assert.deepEqual(batch.card.target_inst.rank, { prev: 3, cur: 4 });
-  assert.equal(game.gold, beforeBatch - 3000, "whole batch charges each real source exactly once");
+  assert.equal(game.gold, beforeBatch - 12000, "whole batch charges each real source exactly once");
   const reload = new ServerState("http://localhost", filename);
   const final = reload.gameFor(reload.accountFor(auth, {}));
   assert.equal(final.recruited_cards.find((card) => card.inst_id === target.inst_id)!.rank, 4);

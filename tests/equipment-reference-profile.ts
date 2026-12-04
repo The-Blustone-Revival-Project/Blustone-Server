@@ -30,7 +30,7 @@ try {
   game.starter_cards[0].exp=610;game.gold=13600;
   state.setDeck({...auth,deck_info:[{type:1,list:[game.starter_cards[0].inst_id,0,0,0]}]},{});
   const saved=readFileSync(filename);
-  const profile=JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-materials.json"),"utf8"));
+  const profile=JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-materials.json"),"utf8"));
   const run=(config:string|undefined,patch:Record<string,string>={})=>{
     const env:NodeJS.ProcessEnv={...process.env,...profile.env,...patch};
     if(config===undefined) delete env.BLUSTONE_EQUIPMENT_REFERENCE_JSON;

@@ -8,3 +8,7 @@ export const ordinaryHunterLevels = [1, 2, 3, 4, 5].flatMap((rank) =>
     rank, level: index + 1, min_exp: 100 * index,
     upgrade_exp: 100 * (index + 1), sell_price: 0,
   })));
+
+/** The revival awakening curve preserves the ordinary max level and saved EXP. */
+export const awakenedHunterLevels = [1, 2, 3].flatMap((awk_step) =>
+  ordinaryHunterLevels.filter((row) => row.rank === 5).map((row) => ({ ...row, rank: awk_step, awk_step })));

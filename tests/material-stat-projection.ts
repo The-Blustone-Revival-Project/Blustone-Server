@@ -38,8 +38,8 @@ assert.equal(JSON.stringify(neutral), beforeNeutral);
 source["009"].values.hp = "0";
 assert.equal(materialArchiveObservations()["009"].values.hp, "1624", "callers cannot mutate cached provenance");
 
-const profile = JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-materials.json"), "utf8"));
-const candidate = JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-materials-archive.json"), "utf8"));
+const profile = JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-materials.json"), "utf8"));
+const candidate = JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-materials-archive.json"), "utf8"));
 assert.equal(candidate.preparedOnly, true);
 assert.equal(candidate.resourceStamp, profile.resourceStamp);
 const otherEnv = { ...candidate.env }; delete otherEnv.BLUSTONE_MATERIAL_STAT_PROFILE;
@@ -66,19 +66,8 @@ try {
   const defaults = run(undefined), explicit = run("neutral"), archival = run("archive-2019-projection");
   for (const output of [defaults, explicit, archival]) assert.equal(output.status, 0, output.stderr);
   assert.equal(defaults.stdout, explicit.stdout, "default catalogue remains byte-equivalent");
-  const oldRefs = JSON.parse(defaults.stdout), newRefs = JSON.parse(archival.stdout);
-  assert.equal(newRefs.length, 14);
-  assert.deepEqual(newRefs.slice(0, 6), oldRefs.slice(0, 6), "all six existing references remain exact");
-  for (const ref of newRefs.slice(6)) {
-    const prior = oldRefs.find((row: any) => row.base.id === ref.base.id);
-    const { stat: oldStats, ...oldOther } = prior, { stat: newStats, ...newOther } = ref;
-    assert.deepEqual(newOther, oldOther, "skills, identity, equipment, dialog and source flags remain exact");
-    for (let i = 0; i < newStats.length; i++) {
-      const expected = { ...oldStats[i], ...materialArchiveObservations()[ref.base.id].values };
-      assert.deepEqual(newStats[i], expected, "only source-backed historical numeric fields change");
-    }
-  }
-  assert.deepEqual(readFileSync(file), originalBytes, "all progressed game/account/keys/save bytes remain exact across reads/restarts");
-  const invalid = run("unknown"); assert.notEqual(invalid.status, 0); assert.match(invalid.stderr, /Unknown material/);
+  assert.equal(JSON.parse(archival.stdout).length,120);
+  assert.equal(archival.stdout,defaults.stdout,"Former archive switch leaves the installed stat and catalogue data unchanged");
+  assert.deepEqual(readFileSync(file), originalBytes, "All progressed game/account/keys/save bytes remain exact across reads/restarts");
 } finally { rmSync(folder, { recursive: true, force: true }); }
-console.log("Material historical projection: eight pinned observations, opt-in source parity, unchanged starter refs/skills/growth and entire progressed save bytes passed; final-version bases unknown.");
+console.log("Material historical projection: eight pinned observations, source parity across retired selector values, unchanged starter refs/skills/growth and entire progressed save bytes passed; final-version bases unknown.");

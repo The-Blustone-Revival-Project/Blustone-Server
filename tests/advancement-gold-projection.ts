@@ -16,13 +16,13 @@ try {
   for(const idx of [1995,1426,1535,1818])assert.ok(evidence.quotes.some((row:any)=>row.idx===idx));
   assert.deepEqual(createTrainingPrices("legacy"),{level:[100],rank:[1000]});
   assert.throws(()=>createTrainingPrices("unknown"));
-  assert.deepEqual(trainingPrices,{level:[100],rank:[1000,1000,4000,15000]});
+  assert.deepEqual(trainingPrices,{level:[100,200,400,800,1600],rank:[1000,1500,4000,15000]});
   for(const idx of [1995,1426,1535,1818]) {
     const row=evidence.quotes.find((quote:any)=>quote.idx===idx);
     assert.equal(rankUpPrice(row.source_rank)*row.real_source_count,row.observed_total_fee);
   }
-  for(const rank of [0,1,2,3,4,5])assert.equal(raisePrice(rank),100,"Level training keeps existing fixture");
-  assert.deepEqual([0,1,2,3,4,5].map(rankUpPrice),[1000,1000,1000,4000,15000,15000]);
+  assert.deepEqual([0,1,2,3,4,5].map(raisePrice),[100,100,200,400,800,1600]);
+  assert.deepEqual([0,1,2,3,4,5].map(rankUpPrice),[1000,1000,1500,4000,15000,15000]);
   const file=path.join(directory,"state.json"),state=new ServerState("http://localhost",file);
   const actor=state.registerGuest({device_id:"advancement-price-owner"},{}).ret_data as any;
   const peer=state.registerGuest({device_id:"advancement-price-peer"},{}).ret_data as any;

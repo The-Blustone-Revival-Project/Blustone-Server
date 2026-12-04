@@ -5,6 +5,7 @@ import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {spawnSync} from "node:child_process";
+import {checkFourthSkill,checkFifthSkill,checkRankThreeAura,checkOrdinarySkills} from "./helpers/ordinary-skills.js";
 import {repositoryPath} from "../src/paths.js";
 
 // Load an inactive reference profile only in this disposable process. No live
@@ -15,9 +16,9 @@ const realNow=Date.now,savedEnv={...process.env};Date.now=()=>1_800_000_000_000;
 let server:ReturnType<typeof createServer>|undefined;
 try {
   for(const key of Object.keys(process.env))if(key.startsWith("BLUSTONE_"))delete process.env[key];
-  const profilePath=repositoryPath("config/profiles/current-e6-materials-skills.json"),profileBytes=readFileSync(profilePath);
+  const profilePath=repositoryPath("tests/fixtures/historical-game-data/current-e6-materials-skills.json"),profileBytes=readFileSync(profilePath);
   const candidate=JSON.parse(profileBytes.toString("utf8"));
-  const baseline=JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-materials.json"),"utf8"));
+  const baseline=JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-materials.json"),"utf8"));
   const compiled=import.meta.url.endsWith(".js"),moduleRoot=compiled?"dist/":"",extension=compiled?"js":"ts";
   const seeded=spawnSync(process.execPath,[...(compiled?[]:["--import","tsx"]),"--input-type=module","--eval",`
     import {ServerState} from './${moduleRoot}src/state.${extension}';
@@ -75,23 +76,26 @@ try {
   // Auth/session setup is complete before measuring the read-only operation.
   const before=readFileSync(file);
   const reference=(await secure("/reference/GetCard",{})).decoded;assert.equal(reference.result_code,1);
-  const refs=reference.ret_data;assert.equal(refs.length,14);
+  const refs=reference.ret_data;checkOrdinarySkills(refs);assert.equal(refs.length,120);assert.deepEqual(refs,prior.refs);
   const sourcePath=repositoryPath("resources/reference/episodes/EPISODE_STAT_ACTORS.json"),sourceBytes=readFileSync(sourcePath);
   const original=JSON.parse(sourceBytes.toString("utf8"));
   const donorIds=new Set(MATERIAL_SKILL_DONORS.map(d=>d.refId));
   for(const row of refs) {
     const old=prior.refs.find((r:any)=>r.base.id===row.base.id);
     if(!donorIds.has(row.base.id)){assert.deepEqual(row,old);continue;}
-    assert.deepEqual({...row,skill:old.skill},old,"Only these exact eight skill vectors change");
+    assert.deepEqual({...row,skill:old.skill},old,"All non-skill metadata remains byte-equivalent");
     const selected=MATERIAL_SKILL_DONORS.find(d=>d.refId===row.base.id)!;
     for(const slot of row.skill) {
       assert.equal(slot.icon_id,`C${row.base.id}_SI${slot.type}`,"Encrypted reference retains the LOCAL exact AT binding");
       assert.equal(slot.name,old.skill[slot.type-1].name);assert.equal(slot.cut_in_id,old.skill[slot.type-1].cut_in_id);
       const native=original[selected.sourceIndex].skill.find((s:any)=>s.type===slot.type);
+      if(slot.type===3 && (!native || row.base.id==="040")){checkRankThreeAura(row);continue;}
+      if(slot.type===4 && !native){checkFourthSkill(row);continue;}
+      if(slot.type===5 && !native){checkFifthSkill(row);continue;}
       if(!native){assert.deepEqual(slot.effect,[]);continue;}
       assert.equal(slot.target_rank,native.target_rank);assert.equal(slot.cost,native.cost??0);
       assert.deepEqual(slot.effect,native.effect.map((effect:any,i:number)=>({...effect,
-        serial:(row.base.id==="049"||row.base.id==="040")&&slot.type===1?0:i+1,
+        serial:((row.base.id==="049"||row.base.id==="040")&&slot.type===1)||(row.base.id==="009"&&slot.type===2)?0:i+1,
         up_number:0,duration_up:0,value_calc:"",effect_desc:[]})));
     }
   }
@@ -110,4 +114,4 @@ try {
   for(const key of Object.keys(process.env))if(!Object.hasOwn(savedEnv,key))delete process.env[key];
   Object.assign(process.env,savedEnv);Date.now=realNow;rmSync(dir,{recursive:true,force:true});
 }
-console.log("Material skill encrypted HTTP: inactive139 profile/14 refs, eight exact source graphs with prior six/stat metadata unchanged, progressed neutral-save restoration, all owned skill keys/no grants, complete read-byte preservation and restart passed; native skill execution unverified.");
+console.log("Material skill encrypted HTTP: installed Hunter catalogue on the archived 139-package resource fixture, eight exact source graphs with prior six/stat metadata unchanged, progressed neutral-save restoration, all owned skill keys/no grants, complete read-byte preservation and restart passed; native skill execution unverified.");

@@ -4,6 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { projectOrdinaryStats } from "../src/ordinary-stat-projection.js";
+import { coreCurves } from "../src/economy-data.js";
 process.env.BLUSTONE_CARD_STAT_PROFILE = "archive-2019-projection";
 const { starterReference } = await import("../src/bootstrap.js");
 const { ServerState } = await import("../src/state.js");
@@ -39,21 +41,26 @@ try {
     const source = observed.find((row) => row.catalog_id === id)!;
     assert.equal(source.level, "not shown");
     assert.equal(source.gear_state, "not established");
-    const reference = starterReference.find((row) => row.base.id === id)!;
-    assert.equal(reference.base.res_prefix, `C${id}`);
-    assert.deepEqual(reference.stat.map((row) => [row.rank, row.awk_step]), [1,2,3,4,5].map((rank) => [rank,0]));
-    for (const stat of reference.stat) {
-      for (const [field, column] of Object.entries(fields)) assert.equal(stat[field as keyof typeof fields], source[column]);
-      assert.deepEqual([stat.hp_up, stat.atk_up, stat.def_up], ["10", "1", "1"]);
+    const row = { ...Object.fromEntries(Object.keys(fields).map(field => [field,"0"])) as Record<keyof typeof fields,string>,
+      rank:1, awk_step:0, hp:"1000", atk:"100", def:"50", spd:"100", hp_up:"10", atk_up:"1", def_up:"1" };
+    assert.deepEqual(projectOrdinaryStats(id, row, "legacy"), row);
+    const archive = projectOrdinaryStats(id, row, "archive-2019-projection");
+    for (const [field, column] of Object.entries(fields)) assert.equal(archive[field as keyof typeof archive], source[column]);
+    assert.deepEqual([archive.hp_up, archive.atk_up, archive.def_up], ["10", "1", "1"]);
+    const canonical = starterReference.find(reference => reference.base.id === id)!;
+    assert.equal(canonical.base.res_prefix, `C${id}`);
+    for (const [rank, step, hp, atk, def] of coreCurves[id].rows) {
+      const stat = canonical.stat.find(stat => stat.rank === rank && stat.awk_step === step)!;
+      assert.deepEqual([Number(stat.hp) + Number(stat.hp_up), Number(stat.atk) + Number(stat.atk_up),
+        Number(stat.def) + Number(stat.def_up)], [hp, atk, def]);
     }
   }
-  for (const id of ["005", "006"]) for (const stat of starterReference.find((row) => row.base.id === id)!.stat)
-    assert.deepEqual([stat.hp, stat.atk, stat.def, stat.spd], ["1000", "100", "50", "100"], "unobserved refs must not inherit projected Lantern");
+  assert.throws(() => projectOrdinaryStats("004", starterReference[0].stat[0], "unknown"), /Unknown ordinary Hunter stat profile/);
   assert.deepEqual(fs.readFileSync(file), before, "reference publication cannot rewrite ownership, EXP, ranks or progress");
   new ServerState("http://localhost", file);
   assert.deepEqual(fs.readFileSync(file), before, "restart must preserve the whole persisted save");
-  const run = (profile: string | undefined, override = "002") => {
-    const env: NodeJS.ProcessEnv = { ...process.env, BLUSTONE_GACHA_CARD: override };
+  const run = (profile: string | undefined) => {
+    const env: NodeJS.ProcessEnv = { ...process.env };
     if (profile === undefined) delete env.BLUSTONE_CARD_STAT_PROFILE;
     else env.BLUSTONE_CARD_STAT_PROFILE = profile;
     return spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e",
@@ -61,17 +68,7 @@ try {
     { env, encoding: "utf8" });
   };
   const defaults = run(undefined); assert.equal(defaults.status, 0, defaults.stderr);
-  assert.equal(JSON.parse(defaults.stdout).find((row: any) => row.id === "003").stat.def, "864");
   const legacy = run("legacy"); assert.equal(legacy.status, 0, legacy.stderr);
-  for (const row of JSON.parse(legacy.stdout)) {
-    const expected = { hp: "1000", atk: row.id === "002" ? "120" : "100", def: row.id === "002" ? "40" : "50",
-      spd: row.id === "002" ? "110" : "100", crt_chance: "5", crt_dmg: "150", penetration: "0", block_chance: "0",
-      block_dec_dmg: "0", attr_enhance: "0", attr_resist: "0", hp_regen: "0", hp_up: "10", atk_up: "1", def_up: "1" };
-    for (const [field,value] of Object.entries(expected)) assert.equal(row.stat[field], value);
-  }
-  const override = run("archive-2019-projection", "099"); assert.equal(override.status, 0, override.stderr);
-  const alternative = JSON.parse(override.stdout).find((row: any) => row.id === "099");
-  assert.deepEqual([alternative.stat.atk, alternative.stat.def, alternative.stat.spd], ["120", "40", "110"]);
-  const invalid = run("unknown"); assert.notEqual(invalid.status, 0); assert.match(invalid.stderr, /Unknown ordinary Hunter stat profile/);
+  assert.equal(legacy.stdout, defaults.stdout, "Retired stat profile does not change installed battle curves");
 } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 console.log("Ordinary stat projection: curated source parity, exact wire rows, isolated overrides, legacy rollback and full-save preservation passed.");

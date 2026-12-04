@@ -1,55 +1,32 @@
-import { CARD_REFERENCE_PROFILE, starterReference, starterStages } from "./bootstrap.js";
+import { hunterTraceSprite } from "./economy-data.js";
+import { CARD_REFERENCE_PROFILE, campaignSourceThumbnail, starterReference, starterStages } from "./bootstrap.js";
 import { fuelItemReference } from "./shop-fuel.js";
 import { SEARCH_CAPSULE_ID, searchCapsuleReference } from "./search-capsules.js";
 import { ARENA_HONOR_DISPLAY_REFERENCE } from "./arena-honor-reference.js";
 import {historicalTraceQuantity} from "./trace-threshold-evidence.js";
+import { campaignMaterialSources, revivalMaterialItemReferences } from "./revival-services.js";
+import { jewelPolishMaterialReference } from "./jewel-mine.js";
 
-/** Import-time opt-in only. Historical threshold evidence does not recover
- * original trace item IDs, drops or final-version economic authority. */
-export const TRACE_THRESHOLD_PROFILE=process.env.BLUSTONE_TRACE_THRESHOLD_PROFILE??"local-fixture";
-if(!["local-fixture","archive-images-2017-2018"].includes(TRACE_THRESHOLD_PROFILE))
-  throw new TypeError("Unknown trace threshold profile");
-/** Native use_type3 binds item.effect (Hunter ID) to CardInfo's trace item ID.
- * These IDs remain LOCAL. Default20/10 is the existing revival fixture;
- * opt-in40/20 projects exact historical named image observations. No grant or
- * drop rate is inferred. Freeze both levels so all consumers share one policy.
- * Evidence: docs/trace-threshold-image-projection-2026-10-16.md. */
+/** Native use_type 3 binds item.effect to the Hunter ID. The ordinary
+ * Gerard and Sylvester quantities come from the named historical screenshots. */
 export const HUNTER_TRACE_ITEMS = Object.freeze([
   Object.freeze({ id: "local_gerard_trace", cardId: "005", rank: 2, name: "Gerard Traces",
-    collect_qty: TRACE_THRESHOLD_PROFILE==="archive-images-2017-2018"?historicalTraceQuantity("005")!:20 } as const),
+    collect_qty: historicalTraceQuantity("005")! } as const),
   Object.freeze({ id: "local_sylvester_trace", cardId: "006", rank: 1, name: "Sylvester Traces",
-    collect_qty: TRACE_THRESHOLD_PROFILE==="archive-images-2017-2018"?historicalTraceQuantity("006")!:10 } as const),
+    collect_qty: historicalTraceQuantity("006")! } as const),
 ] as const);
 export const HUNTER_TRACE_STAGE = "n_01_07";
 
-// Reuse the published library binding only when the operator enables the
-// historical threshold and explicitly opts into local Mowgli settlement.
 export const MOWGLI_TRACE_ID = "local_library_trace_002";
-export const LOCAL_MOWGLI_TRACE_EXCHANGE = process.env.BLUSTONE_LOCAL_MOWGLI_TRACE_EXCHANGE === "1";
-if (LOCAL_MOWGLI_TRACE_EXCHANGE &&
-    (CARD_REFERENCE_PROFILE !== "materials" || TRACE_THRESHOLD_PROFILE !== "archive-images-2017-2018"))
-  throw new TypeError("Local Mowgli trace exchange requires materials and historical trace thresholds");
-
 export const RIKO_TRACE_ID = "local_library_trace_024";
-export const LOCAL_RIKO_TRACE_EXCHANGE = process.env.BLUSTONE_LOCAL_RIKO_TRACE_EXCHANGE === "1";
-if (LOCAL_RIKO_TRACE_EXCHANGE &&
-    (CARD_REFERENCE_PROFILE !== "materials" || TRACE_THRESHOLD_PROFILE !== "archive-images-2017-2018" ||
-      !starterReference.some(row => row.base.id === "024" && row.base.is_main === 0 && row.stat[0]?.rank === 2)))
-  throw new TypeError("Local Riko trace exchange requires the historical threshold and a published rank-2 Riko");
-
 export const AKASHA_TRACE_ID = "local_library_trace_008";
-export const LOCAL_AKASHA_TRACE_EXCHANGE = process.env.BLUSTONE_LOCAL_AKASHA_TRACE_EXCHANGE === "1";
-if (LOCAL_AKASHA_TRACE_EXCHANGE &&
-    (CARD_REFERENCE_PROFILE !== "materials" || TRACE_THRESHOLD_PROFILE !== "archive-images-2017-2018" ||
-      !starterReference.some(row => row.base.id === "008" && row.base.is_main === 0 && row.stat[0]?.rank === 3)))
-  throw new TypeError("Local Akasha trace exchange requires the historical threshold and a published rank-3 Akasha");
 
 export function exchangeableHunterTrace(refId: string | undefined) {
-  if (LOCAL_AKASHA_TRACE_EXCHANGE && refId === AKASHA_TRACE_ID)
+  if (refId === AKASHA_TRACE_ID)
     return { cardId: "008", collect_qty: historicalTraceQuantity("008")!, birthRank: 3 };
-  if (LOCAL_RIKO_TRACE_EXCHANGE && refId === RIKO_TRACE_ID)
+  if (refId === RIKO_TRACE_ID)
     return { cardId: "024", collect_qty: historicalTraceQuantity("024")!, birthRank: 2 };
-  if (LOCAL_MOWGLI_TRACE_EXCHANGE && refId === MOWGLI_TRACE_ID)
+  if (refId === MOWGLI_TRACE_ID)
     return { cardId: "002", collect_qty: historicalTraceQuantity("002")! };
   return HUNTER_TRACE_ITEMS.find((row) => row.id === refId);
 }
@@ -65,11 +42,13 @@ export function exchangeableHunterTrace(refId: string | undefined) {
 export function libraryNavigationTraceItems() {
   if (CARD_REFERENCE_PROFILE !== "materials") return [];
   const priorBindings = new Set<string>(HUNTER_TRACE_ITEMS.map((row) => row.cardId));
+  const packs = new Set((process.env.BLUSTONE_PACKAGE_NAMES ?? "").split(","));
   return starterReference.filter((card) => !priorBindings.has(card.base.id)).map((card) => ({
     id: `local_library_trace_${card.base.id}`, name: `${card.base.name} Traces`,
-    rank: Math.min(...card.stat.map((row) => row.rank)),
-    use_type: 3, effect: card.base.id, collect_qty: TRACE_THRESHOLD_PROFILE==="archive-images-2017-2018"?historicalTraceQuantity(card.base.id)??1:1,
-    thumbnail_id: "", sell_price: 0,
+    // Native card minimum rank reads the first row. Later entries include legacy ownership fallbacks.
+    rank: card.stat[0].rank,
+    use_type: 3, effect: card.base.id, collect_qty: historicalTraceQuantity(card.base.id) ?? 1,
+    thumbnail_id: hunterTraceSprite(card.base.id, packs) ?? "", sell_price: 0,
     desc: "Original trace acquisition and exchange remain unreconstructed.",
   }));
 }
@@ -121,19 +100,31 @@ export const EPISODE_COUPON_DISPLAY_REFERENCES = Object.freeze([
   ...row, desc: "", rank: 1, use_type: 0, effect: "", sell_price: 0, collect_qty: 0,
 })));
 
+function campaignMaterialTraces(initial: {item_id: string; order: number}[]) {
+  const orders = new Map(initial.map(row => [row.item_id, row.order]));
+  return starterStages.stage.flatMap(stage => {
+    const thumb_id = campaignSourceThumbnail(stage.id);
+    return campaignMaterialSources(stage.id).map(item_id => {
+      const order = (orders.get(item_id) ?? 0) + 1;
+      orders.set(item_id, order);
+      return {item_id, order, type: 3, source_id: stage.id, thumb_id};
+    });
+  });
+}
+
 export function itemReference() {
   const fuel = fuelItemReference();
   const available = HUNTER_TRACE_ITEMS.filter((item) => starterReference.some((card) => card.base.id === item.cardId));
+  const openingSources = starterStages.stage.some(stage => stage.id === HUNTER_TRACE_STAGE)
+    ? [...available.map(item => item.id), SEARCH_CAPSULE_ID].map(item_id => ({
+      item_id, order: 1, type: 3, source_id: HUNTER_TRACE_STAGE, thumb_id: "",
+    })) : [];
   return { ...fuel, item: [...fuel.item, searchCapsuleReference, GOLD_DISPLAY_REFERENCE, { ...VETERAN_EXP_DISPLAY_REFERENCE }, { ...ARENA_HONOR_DISPLAY_REFERENCE }, ...available.map(({ cardId, ...item }) => ({ ...item,
     use_type: 3, sell_price: 0, thumbnail_id: "", effect: cardId,
     desc: cardId === "006" ? "Collect Sylvester traces in Hunter Search to recruit a hunter." :
-      "Gerard traces. Acquisition is not available yet." })), ...libraryNavigationTraceItems()],
+      "Collect Gerard traces in Hunter Search and Expedition." })), ...libraryNavigationTraceItems(),
+    ...revivalMaterialItemReferences(), jewelPolishMaterialReference()],
     // IsActivatedTrace(type3) requires actual stars on THIS source_id. No
     // uncleared-stage alias or synthetic unlock; normal UI can navigate its map.
-    trace: starterStages.stage.some((stage) => stage.id === HUNTER_TRACE_STAGE) ? [...available.map((item) => ({
-      item_id: item.id, order: 1, type: 3, source_id: HUNTER_TRACE_STAGE, thumb_id: "",
-    })),
-    // Native capsule+ opens ItemDetail(AIRSHIP_TICKET), not a shop. This
-    // acquisition link names a stage whose actual victory earned a capsule.
-    { item_id: SEARCH_CAPSULE_ID, order: 1, type: 3, source_id: HUNTER_TRACE_STAGE, thumb_id: "" }] : [] };
+    trace: [...openingSources, ...campaignMaterialTraces(openingSources)] };
 }

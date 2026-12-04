@@ -4,6 +4,7 @@ import { gameResponse } from "../src/game-routes.js";
 import { starterReference, starterStages } from "../src/bootstrap.js";
 import { hunterSearchInstances, hunterSearchReference } from "../src/hunter-search.js";
 import { searchStageReference } from "../src/search-stage.js";
+import { TARGETED_SEARCH_TIERS } from "../src/targeted-search.js";
 
 const state = new ServerState("http://localhost");
 const auth = state.registerGuest({ device_id: "hunter-search-entry" }, {}).ret_data as { otp: string };
@@ -18,7 +19,7 @@ for (const row of ref.ref) {
   assert.equal(row.type, 1, "Normal filters exact type1");
   assert.ok(row.id.length > 0);
   assert.ok(starterReference.some((card) => card.base.id === row.target_card_id));
-  assert.ok([...starterStages.stage, searchStageReference()].some((stage) => stage.id === row.target_stage_id));
+  assert.ok([...starterStages.stage, searchStageReference(), ...TARGETED_SEARCH_TIERS.map(id => searchStageReference(id))].some((stage) => stage.id === row.target_stage_id));
   for (const key of ["serial", "max_join_cnt", "max_play_cnt", "max_retry_cnt", "period", "cost"] as const)
     assert.ok(Number.isSafeInteger(row[key]) && row[key] > 0);
 }

@@ -48,14 +48,14 @@ try {
   const one=gameResponse(state,"/gym/SkillUp",single) as any;
   assert.equal(one.result_code,1);
   assert.deepEqual(one.ret_data.consumed_inst_list,[{inst_id:firstId,qty:2},{inst_id:secondId,qty:1}],"Duplicate recipe slots aggregate and split by ascending full instance ID");
-  assert.deepEqual(one.ret_data.user.gold,{prev:10000,cur:9800});
+  assert.deepEqual(one.ret_data.user.gold,{prev:10000,cur:9900});
   assert.equal(target.skill_1_level,2);
   assert.equal(game.items.find(item=>item.inst_id===firstId)?.qty,0,"Native quantity setters retain exhausted stack identity");
   assert.equal(game.items.find(item=>item.inst_id===secondId)?.qty,19);
   const two=gameResponse(state,"/gym/MultiSkillUp",multi) as any;
   assert.equal(two.result_code,1);
   assert.deepEqual(two.ret_data.consumed_inst_list,[{inst_id:secondId,remain:12}],"Across-level and across-skill costs aggregate; multi receipt is absolute remain, never qty");
-  assert.deepEqual(two.ret_data.user.gold,{prev:9800,cur:8600});
+  assert.deepEqual(two.ret_data.user.gold,{prev:9900,cur:9500});
   assert.deepEqual(two.ret_data.target_inst,{inst_id:2,skill_1_level:{cur:4},skill_2_level:{cur:3}});
   assert.equal(game.items.find(item=>item.inst_id===1)?.qty,999,"Locked stock cannot fund recipes");
   assert.deepEqual(game.items.find(item=>item.inst_id===42),seeded.items[3]);

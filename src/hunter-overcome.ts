@@ -24,7 +24,7 @@ function numericId(value:string):unknown {
   const codec=JSON as typeof JSON&{rawJSON?:(raw:string)=>unknown};
   if(!codec.rawJSON)throw new TypeError("Exact numeric material identity serialization unavailable");return codec.rawJSON(value);
 }
-function sourceIds(raw:unknown):number[] {
+export function overcomeSourceIds(raw:unknown):number[] {
   let ids=raw;
   if(typeof ids==="string")try{ids=JSON.parse(ids);}catch{throw new TypeError("Invalid native src_inst_id_list");}
   if(!Array.isArray(ids)||Array.from({length:ids.length},(_,i)=>!Object.hasOwn(ids,i)).some(Boolean)||
@@ -41,13 +41,17 @@ export function planHunterOvercome(payload:Record<string,unknown>,game:LocalGame
     referenceRows:readonly Reference[],protectedIds:ReadonlySet<number>) {
   if(["target_cnt","overcome_cnt","awk_overcome","rank","exp","price","gold","item_list","removed_card","removed_item","effect"].some(key=>Object.hasOwn(payload,key)))
     throw new TypeError("Unsupported ordinary Overcome fields");
-  const targetId=cardId(payload.target_inst_id),ids=sourceIds(payload.src_inst_id_list);
+  const targetId=cardId(payload.target_inst_id),ids=overcomeSourceIds(payload.src_inst_id_list);
   const owned=[...game.starter_cards,...game.recruited_cards],seen=new Set<number>();
   for(const card of owned){const id=cardId(card.inst_id);if(seen.has(id))throw new TypeError("Duplicate owned Hunter identity");seen.add(id);}
   const target=owned.find(card=>card.inst_id===targetId);
   if(!target)throw new TypeError("Owned Overcome target required");
   const rank=uint(target.rank),previousCount=uint(target.overcome_cnt);
-  if(rank<3||rank>5||target.awk_step!==0||target.awk_overcome!==0||previousCount>=rank-2)
+  const step = uint(target.awk_step);
+  if (step > 0 && (rank !== 5 || !referenceRows.some(row => row.base.id === target.ref_id + "_1" &&
+      row.stat.some(stat => stat.rank === 5 && stat.awk_step === step))))
+    throw new TypeError("Ordinary transcendence requires a published Hunter Awakening step");
+  if(rank<3||rank>5||target.awk_overcome!==0||previousCount>=rank-2)
     throw new TypeError("Target must be ordinary and below its rank-minus-two Overcome cap");
   const refs=referenceRows.filter(row=>row.base.id===target.ref_id);
   if(refs.length!==1||refs[0].base.is_source!==0||!refs[0].stat.length||refs[0].stat[0].awk_step!==0||

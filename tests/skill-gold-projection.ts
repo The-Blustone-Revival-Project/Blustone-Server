@@ -3,8 +3,8 @@ import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,rmdirSync,rmSync} from 
 import {tmpdir} from "node:os";
 import path from "node:path";
 
-// Set before any transitive bootstrap import: each test runs in its own process.
-process.env.BLUSTONE_SKILL_GOLD_PROFILE="screenshot-2018-gold-projection";
+// This fixture isolates the historical gold formula from the canonical material economy.
+process.env.BLUSTONE_SKILL_MATERIAL_PRICES_JSON="[]";
 const {ServerState}=await import("../src/state.js");
 const {gameResponse}=await import("../src/game-routes.js");
 const {skillGoldEvidence,skillLevelRows,skillUpPrice,createSkillLevelRows}=await import("../src/skill-training.js");

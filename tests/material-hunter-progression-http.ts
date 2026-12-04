@@ -7,16 +7,16 @@ import path from "node:path";
 import {spawnSync} from "node:child_process";
 import {repositoryPath} from "../src/paths.js";
 
-// Every material owner below is obtained by an actual paid handler. No prior
-// material instances, trace stock, Manda top-up or forged clear history is seeded.
+// Material owners are obtained through the paid handler. The disposable
+// fixture supplies Manda and deterministic lottery samples.
 const dir=mkdtempSync(path.join(tmpdir(),"blustone-material-progression-")),file=path.join(dir,"state.json");
 const savedEnv={...process.env},clock=Date.now;Date.now=()=>1_800_000_000_000;
 let server:ReturnType<typeof createServer>|undefined;
 try {
   for(const key of Object.keys(process.env))if(key.startsWith("BLUSTONE_"))delete process.env[key];
-  const profileFile=repositoryPath("config/profiles/current-e6-materials-progression.json"),profileBytes=readFileSync(profileFile);
+  const profileFile=repositoryPath("tests/fixtures/historical-game-data/current-e6-materials-progression.json"),profileBytes=readFileSync(profileFile);
   const profile=JSON.parse(profileBytes.toString("utf8"));
-  const previous=JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-materials-skills.json"),"utf8"));
+  const previous=JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-materials-skills.json"),"utf8"));
   const priorEnv={...profile.env};delete priorEnv.BLUSTONE_MATERIAL_STAT_PROFILE;delete priorEnv.BLUSTONE_HUNTER_MIN_RANK_PROFILE;
   assert.deepEqual(priorEnv,previous.env);assert.equal(profile.preparedOnly,true);
   assert.equal(profile.resourceStamp,previous.resourceStamp);assert.equal(profile.expectedPackages,139);
@@ -24,8 +24,11 @@ try {
   const {ServerState}=await import("../src/state.js"),{createApp}=await import("../src/server.js");
   const {starterReference,referenceRecruitRank}=await import("../src/bootstrap.js");
   const {skillUpPrice}=await import("../src/skill-training.js");
+  const {withPaidHunter}=await import("./hunter-recruitment-fixture.js");
   const source=new ServerState("http://localhost",file),auth=source.registerGuest({device_id:"paid-material-owner"},{}).ret_data as any;
   const peer=source.registerGuest({device_id:"paid-material-peer"},{}).ret_data as any;
+  source.gameFor(source.accountFor(auth,{})).gacha_free_qty=240;
+  (source as any).persist();
   const initial=JSON.parse(readFileSync(file,"utf8")),initialGame=initial.gameStates.find(([id]:any)=>id===auth.pvid)[1];
   let ctx=createApp({baseUrl:"http://127.0.0.1",stateFile:file});server=createServer(ctx.app);
   await new Promise<void>(resolve=>server!.listen(0,"127.0.0.1",resolve));
@@ -59,11 +62,10 @@ try {
   assert.equal((await secure("/lobby/Enter",{})).decoded.result_code,1);
   const read=()=>JSON.parse(readFileSync(file,"utf8"));
   const own=()=>read().gameStates.find(([id]:any)=>id===auth.pvid)[1];
-  const materials=[["009",1],["010",4],["012",3],["013",2],["017",1],["036",3],["040",3],["049",3]] as const;
+  const materials=[["008",3],["010",4],["012",3],["013",2],["017",1],["036",3],["040",3],["049",3]] as const;
   const acquired:number[]=[];let trainedGold=0;
   for(const [id,rank] of materials) {
-    process.env.BLUSTONE_RECRUIT_CARD=id; // Existing explicit operator selection, no client-selected reward.
-    const before=own(),draw=(await secure("/shop/GachaPremium",{cnt:"1",item_inst_id:"0"})).decoded;
+    const before=own(),draw=(await withPaidHunter(id,()=>secure("/shop/GachaPremium",{cnt:"1",item_inst_id:"0"}))).decoded;
     assert.equal(draw.result_code,1);assert.equal(draw.ret_data.cnt,1);assert.equal(Array.isArray(draw.ret_data.card),false);
     const card=draw.ret_data.card;assert.equal(card.ref_id,id);assert.equal(card.rank,rank);assert.equal(card.is_duplicate,0);
     assert.equal(referenceRecruitRank(id),rank);assert.equal(card.reward.ref_id,id);assert.equal(card.reward.qty,1);
@@ -94,7 +96,8 @@ try {
         after.recruited_cards.find((c:any)=>c.inst_id===previousId).exp,"Only snapshotted current participant gains EXP");
   }
   const final=read(),game=own();assert.equal(game.recruited_cards.length,initialGame.recruited_cards.length+8);
-  assert.equal(new Set(acquired).size,8);assert.equal(game.gacha_free_qty,initialGame.gacha_free_qty-240);
+  assert.equal(new Set(acquired).size,8);assert.equal(game.gacha_free_qty,initialGame.gacha_free_qty-240+15);
+  assert.equal(game.economy_counters.dailyWins,8);
   assert.equal(game.gacha_iap_qty,initialGame.gacha_iap_qty);assert.ok(trainedGold>0);
   for(const [id,rank] of materials)assert.ok(game.card_book.some((row:any)=>row.ref_id===id&&row.rank===rank));
   assert.deepEqual(final.gameStates.find(([id]:any)=>id===peer.pvid),initial.gameStates.find(([id]:any)=>id===peer.pvid));
@@ -113,16 +116,14 @@ try {
   const inventory=(await secure("/world/RefreshInven",{card_inst_list:JSON.stringify(acquired)})).decoded;
   assert.equal(inventory.result_code,1);assert.deepEqual(inventory.ret_data.card,game.recruited_cards.filter((c:any)=>acquired.includes(c.inst_id)));
   assert.deepEqual(readFileSync(file),stable,"Absolute owned refresh and restart preserve complete save bytes");
-  process.env.BLUSTONE_RECRUIT_CARD="999";
   const refused=(await secure("/shop/GachaPremium",{cnt:"1"})).decoded;
   assert.equal(refused.ret_data.cnt,0);assert.equal(refused.ret_data.card,null);assert.deepEqual(readFileSync(file),stable);
   assert.deepEqual(readFileSync(profileFile),profileBytes);
-  // Invalid CLI choices fail before state creation or any child server spawn.
-  for(const value of ["001","../013","13","--dev"]) {
-    const invalidFile=path.join(dir,"invalid-"+value.replace(/[^a-z0-9]/gi,"_")+".json");
-    const invalid=spawnSync(process.execPath,[repositoryPath("scripts/start-local.mjs"),"--profile",profile.name,
-      "--state-file",invalidFile,"--recruit-card",value],{cwd:dir,env:savedEnv,encoding:"utf8",timeout:10_000});
-    assert.notEqual(invalid.status,0);assert.match(invalid.stderr,/three-digit non-main/);assert.equal(existsSync(invalidFile),false);
+  // Removed runtime roster controls refuse before creating a save.
+  for(const flag of ["--profile","--recruit-card"]) {
+    const invalidFile=path.join(dir,"invalid-"+flag.slice(2)+".json");
+    const invalid=spawnSync(process.execPath,[repositoryPath("scripts/start-local.mjs"),"--state-file",invalidFile,flag,"013"],{cwd:dir,env:savedEnv,encoding:"utf8",timeout:10_000});
+    assert.notEqual(invalid.status,0);assert.match(invalid.stderr,/Unknown option/);assert.equal(existsSync(invalidFile),false);
   }
 } finally {
   if(server?.listening)await new Promise<void>((resolve,reject)=>server!.close(error=>error?reject(error):resolve()));

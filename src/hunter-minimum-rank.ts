@@ -2,7 +2,7 @@ import {characterIdentities} from "./character-materials.js";
 import {MATERIAL_ARCHIVE_IDS} from "./material-stat-projection.js";
 import {EXPANDED_MATERIAL_SKILL_DONORS} from "./material-skill-expansion.js";
 
-export const HUNTER_MIN_RANK_PROFILE=process.env.BLUSTONE_HUNTER_MIN_RANK_PROFILE??"legacy";
+export const HUNTER_MIN_RANK_PROFILE:string = "expanded-material-catalogue-birth-rank-projection";
 export const LAB_SELECTION_BIRTH_PROFILE = "lab-selection-birth-rank-projection";
 const fightChipBirthProfile = "fight-chip-catalogue-birth-rank-projection";
 const profiles=["legacy","catalogue-birth-rank-projection","material-catalogue-birth-rank-projection","expanded-material-catalogue-birth-rank-projection",LAB_SELECTION_BIRTH_PROFILE,fightChipBirthProfile];

@@ -40,12 +40,12 @@ try {
   const prices=(await secure("/reference/GetLevel",{})).ret_data.skill;
   assert.ok(prices.filter((row:any)=>row.level===2).every((row:any)=>row.source_1_ref_id==="AIRSHIP_TICKET"&&row.source_1_qty===2));
   const single=await secure("/gym/SkillUp",{target_inst_id:String(target.inst_id),skill_idx:"1"});assert.equal(single.result_code,1);
-  assert.deepEqual(single.ret_data.consumed_inst_list,[{inst_id:first,qty:2}]);assert.deepEqual(single.ret_data.user.gold,{prev:10000,cur:9800});
+  assert.deepEqual(single.ret_data.consumed_inst_list,[{inst_id:first,qty:2}]);assert.deepEqual(single.ret_data.user.gold,{prev:10000,cur:9900});
   const multi=await secure("/gym/MultiSkillUp",{target_inst_id:String(target.inst_id),mulit_skill_up_count:"[1,0,0,0,0]"});assert.equal(multi.result_code,1);
-  assert.deepEqual(multi.ret_data.consumed_inst_list,[{inst_id:second,remain:2}]);assert.deepEqual(multi.ret_data.user.gold,{prev:9800,cur:9500});
+  assert.deepEqual(multi.ret_data.consumed_inst_list,[{inst_id:second,remain:2}]);assert.deepEqual(multi.ret_data.user.gold,{prev:9900,cur:9800});
   const inv=(await secure("/lobby/GetItemInven",{})).ret_data.item;assert.equal(inv.find((row:any)=>row.inst_id===first).qty,0);assert.equal(inv.find((row:any)=>row.inst_id===second).qty,2);assert.equal(inv.find((row:any)=>row.inst_id===9).qty,8);
   const before=readFileSync(file),restart=new ServerState(base,file),actor=(restart as any).gameByPvid.get(auth.pvid);
-  assert.equal(actor.starter_cards[0].skill_1_level,3);assert.equal(actor.gold,9500);assert.deepEqual(actor.items,inv);assert.deepEqual(readFileSync(file),before);
+  assert.equal(actor.starter_cards[0].skill_1_level,3);assert.equal(actor.gold,9800);assert.deepEqual(actor.items,inv);assert.deepEqual(readFileSync(file),before);
   assert.deepEqual(JSON.parse(before.toString()).gameStates[1],saved.gameStates[1]);
 }finally{if(server?.listening)await new Promise<void>((resolve,reject)=>server!.close(error=>error?reject(error):resolve()));Date.now=realNow;rmSync(dir,{recursive:true,force:true});}
 console.log("Configured skill materials encrypted HTTP: independent signed P384/AES exchange, shared role prices, single full64 qty delta and multi full64 absolute remain, zero/locked inventory, gold/skill debit, restart and peer preservation passed; authored recipes only, no original material mapping/native UI claim.");

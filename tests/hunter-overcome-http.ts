@@ -30,7 +30,7 @@ const policy={effect:[1,2,3].map(cnt=>({cnt,hp_percent:cnt*3,atk_percent:cnt*4,d
   items:[{id:"local_overcome_stone",name:"Authored stone",desc:"Local fixture",use_type:0,effect:"",thumbnail_id:"",rank:1,sell_price:0,collect_qty:0}]};
 let child:ChildProcess|undefined;
 const stop=async()=>{if(child&&child.exitCode===null&&child.signalCode===null){const exited=once(child,"exit");child.kill();await exited;}child=undefined;};
-const launch=async(mode="local-configured",supplied:typeof policy|undefined=policy,expectRefusal=false)=>{
+const launch=async(mode="local-configured",supplied:typeof policy|undefined=policy,expectRefusal=false,installed=false)=>{
   const env:NodeJS.ProcessEnv={...process.env,BLUSTONE_PORT:String(port),BLUSTONE_BIND_HOST:"127.0.0.1",BLUSTONE_BASE_URL:base,BLUSTONE_STATE_FILE:file,
     BLUSTONE_PACKAGE_DIR:repositoryPath("resources/test-fixtures/base-packages"),BLUSTONE_PACKAGE_NAMES:"E_NEW.jet",
     BLUSTONE_RESOURCE_SHOP_MODE:"disabled",
@@ -40,7 +40,9 @@ const launch=async(mode="local-configured",supplied:typeof policy|undefined=poli
     BLUSTONE_DISPATCH_MODE:"disabled",BLUSTONE_QUEST_MODE:"disabled"};
   delete env.BLUSTONE_RESOURCE_AP_DAILY_LIMIT;delete env.BLUSTONE_RESOURCE_BP_DAILY_LIMIT;
   if(mode==="disabled")delete env.BLUSTONE_HUNTER_OVERCOME_POLICY_JSON;
-  child=spawn(process.execPath,[repositoryPath("dist/src/server.js")],{cwd:directory,env,stdio:["ignore","pipe","pipe"]});
+  // The executable always loads installed game data. Import its server factory to replay this historical fixture.
+  child=spawn(process.execPath,installed ? [repositoryPath("dist/src/server.js")] : ["--input-type=module","--eval",
+    `const {startServer}=await import(${JSON.stringify(compiled("server"))});startServer();`],{cwd:directory,env,stdio:["ignore","pipe","pipe"]});
   let log="";child.stdout!.on("data",bytes=>{log+=bytes;});child.stderr!.on("data",bytes=>{log+=bytes;});
   for(let count=0;count<100;count++) {
     if(child.exitCode!==null||child.signalCode!==null){if(expectRefusal){assert.notEqual(child.exitCode,0);assert.match(log,/Configured transcendence policy differs from captured earned policy/);return;}throw new Error("Compiled Overcome server exited: "+log.slice(-1500));}
@@ -107,7 +109,10 @@ try {
   const beforeAwakening=readFileSync(file);
   const awakeningReference=(await secure("/reference/GetCardAwaken")).body;
   assert.equal(awakeningReference.result_code,1);
-  assert.deepEqual(awakeningReference.ret_data,{base:[],overcome:[],overcome_src_list:[]});
+  assert.equal(awakeningReference.ret_data.base.length,45);
+  assert.equal(awakeningReference.ret_data.base.find((row:any)=>row.card_ref_id==="009"&&row.awk_step===1).res_prefix,"C009");
+  assert.deepEqual(awakeningReference.ret_data.overcome.map((row:any)=>row.hp_percent),[5,10,15]);
+  assert.equal(awakeningReference.ret_data.overcome_src_list.length,45);
   assert.deepEqual(readFileSync(file),beforeAwakening);
   for (const [route, fields] of [
     ["/gym/Awaken", {target_inst_id:String(targetId), target_step:"1"}],
@@ -115,7 +120,7 @@ try {
   ] as const) {
     const {body}=await secure(route, {app_code:"_SR", app_ver:"28010", market:"GOOGLE", ...fields});
     assert.equal(body.result_code,2001,route);
-    assert.equal(body.ret_data,null,route);
+    if (route === "/gym/AwakenOvercome") assert.equal(body.ret_data,null,route);
     assert.deepEqual(readFileSync(file),beforeAwakening,route);
   }
   assert.equal((await secure("/mission/Start",{stage_id:"n_01_01"})).body.result_code,1);
@@ -151,5 +156,59 @@ try {
   assert.deepEqual(read().gameStates.find(([pvid]:any)=>pvid===peer.pvid)[1],peerBefore);
   await stop();const immutable=readFileSync(file),changed=structuredClone(policy);changed.effect[0].hp_percent+=1;
   await launch("local-configured",changed,true);assert.deepEqual(readFileSync(file),immutable,"A changed effect cannot silently retune captured ownership");
+
+  // Independently seed late-game resources, then use the two real Gym actions.
+  // The previous test instance already stopped after the expected startup refusal.
+  const late=JSON.parse(beforeAwakening.toString()), veteran=late.gameStates.find(([id]:any)=>id===actor.pvid)[1];
+  const vincent={...cardInstance(1000200,"010",5),exp:2900,overcome_cnt:3};
+  const copies=[1000201,1000202,1000203].map(id=>({...cardInstance(id,"010",4),lock:0}));
+  veteran.recruited_cards.push(vincent,...copies);
+  veteran.next_card_inst_id=1000204;
+  veteran.card_book.push({ref_id:"010",rank:5});
+  veteran.gold=60000;
+  veteran.items.push({inst_id:"9007199254740995",ref_id:"local_metron_crystal",qty:60,lock:0},
+    {inst_id:9951,ref_id:"local_burning_heart",qty:3,lock:0});
+  const awakeRef=awakeningReference.ret_data.base.find((row:any)=>row.card_ref_id==="010" && row.awk_step===1);
+  veteran.items.at(-1).ref_id=awakeRef.src_list.item_list[1].ref_id;
+  writeFileSync(file,JSON.stringify(late));
+  await launch("disabled",undefined,false,true);
+  const awakeResult=await secure("/gym/Awaken",{target_inst_id:String(vincent.inst_id),target_step:"1"});
+  assert.equal(awakeResult.body.result_code,1);
+  assert.deepEqual(awakeResult.body.ret_data.card.awaken,{inst_id:vincent.inst_id,step:1,exp:2900});
+  for (const [index,copy] of copies.entries()) {
+    const cnt=index+1;
+    const fields={target_inst_id:String(vincent.inst_id),target_cnt:String(cnt),src_inst_id_list:JSON.stringify([copy.inst_id])};
+    const refuse=async(extra:Record<string,string>)=>{
+      const bytes=readFileSync(file);
+      assert.equal((await secure("/gym/AwakenOvercome",{...fields,...extra})).body.result_code,2001);
+      assert.deepEqual(readFileSync(file),bytes);
+    };
+    await refuse({src_inst_id_list:"null"});
+    await refuse({src_inst_id_list:JSON.stringify([targetId])});
+    await refuse({src_inst_id_list:JSON.stringify([vincent.inst_id])});
+    await refuse({src_inst_id_list:JSON.stringify([copy.inst_id,copy.inst_id])});
+    if(index===0){
+      await secure("/card_handler/ToggleLock",{target_inst_id:String(copy.inst_id)});
+      await refuse({});
+      await secure("/card_handler/ToggleLock",{target_inst_id:String(copy.inst_id)});
+    }
+    const before=owned();
+    const result=await secure("/gym/AwakenOvercome",fields);
+    assert.equal(result.body.result_code,1);
+    const receipt=result.body.ret_data;
+    assert.deepEqual(receipt.user,{gold:{prev:before.gold,cur:before.gold-5000*cnt},deck:decks});
+    assert.ok(result.text.includes('"inst_id":9007199254740995,"qty":'+(5*cnt)));
+    assert.equal(receipt.removed_item.length,1);
+    assert.deepEqual([receipt.dailyquest_min_stage,receipt.daily_quest,receipt.linear_quest,receipt.achievement],["",[],[],[]]);
+    await refuse({});
+    await stop();await launch("disabled",undefined,false,true);
+    const inventory=(await secure("/lobby/GetCardInven")).body.ret_data;
+    assert.deepEqual(inventory.find((row:any)=>row.inst_id===vincent.inst_id),{...vincent,awk_step:1,awk_overcome:cnt});
+    assert.ok(!inventory.some((row:any)=>row.inst_id===copy.inst_id));
+  }
+  assert.equal(owned().gold,0);
+  assert.equal(owned().items.find((row:any)=>row.ref_id==="local_metron_crystal").qty,0);
+  assert.deepEqual(read().gameStates.find(([id]:any)=>id===peer.pvid)[1],peerBefore);
+  assert.equal((await secure("/gym/AwakenOvercome",{target_inst_id:String(vincent.inst_id),target_cnt:"4",src_inst_id_list:"null"})).body.result_code,2001);
 }finally{await stop();rmSync(directory,{recursive:true,force:true});}
-console.log("Compiled Hunter Overcome encrypted HTTP: authored complete policy, actual busy refusal, gold17/material delta3/same-Hunter source removal, scalar count1 without rank/EXP/skill changes, schema11 capture, mode-off retained tables/absolute repair and changed-policy startup refusal passed; no original recipe or native UI claim.");
+console.log("Compiled Hunter Overcome encrypted HTTP: authored complete policy, actual busy refusal, gold17/material delta3/same-Hunter source removal, scalar count1 without rank/EXP/skill changes, schema11 capture, mode-off retained tables/absolute repair and changed-policy startup refusal passed; installed game also settled Awakening and all three Awakened Transcendence tiers across cold restarts.");

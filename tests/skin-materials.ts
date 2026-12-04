@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { repositoryPath } from "../src/paths.js";
 import { SKIN_NATIVE_EVIDENCE, STARTER_SKIN_MATERIALS, starterDefaultSkinIdentity, starterSkinAvailability, ingestOwnedSkinInstances } from "../src/skin-materials.js";
 
-const profile = JSON.parse(fs.readFileSync(repositoryPath("config/profiles/current-e6.json"), "utf8"));
+const profile = JSON.parse(fs.readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6.json"), "utf8"));
 const availability = starterSkinAvailability(profile.env.BLUSTONE_PACKAGE_NAMES.split(","));
 assert.equal(availability.length, 11);
 assert.equal(availability.filter(row => row.defaultBody).length, 4);
@@ -47,7 +47,10 @@ const state = new ServerState("http://localhost");
 const auth = state.registerGuest({ device_id: "native-default-skin-only" }, {}).ret_data as any;
 const game = state.gameFor(state.accountFor(auth, {}));
 const beforeRead = JSON.stringify(game);
-assert.deepEqual((gameResponse(state, "/reference/GetSkinRef", auth) as any).ret_data, { skin: [], bonus: [] });
+const catalogue = (gameResponse(state, "/reference/GetSkinRef", auth) as any).ret_data;
+assert.equal(new Set(catalogue.skin.map((row:any)=>row.ref_id)).size,50);
+assert.ok(catalogue.bonus.length>0);
+assert.ok(catalogue.bonus.every((row:any)=>row.atk==="0" && row.hp==="0"));
 assert.deepEqual((gameResponse(state, "/lobby/GetSkinInst", auth) as any).ret_data, { skin: [] });
 for (const route of ["/skin/Seen", "/skin/PutOn", "/skin/Buy", "/skin/Gacha"])
   assert.equal((gameResponse(state, route, auth) as any).result_code, 2001);

@@ -2,7 +2,7 @@ import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {repositoryPath} from "./paths.js";
 
-export const ADVANCEMENT_GOLD_PROFILE=process.env.BLUSTONE_ADVANCEMENT_GOLD_PROFILE??"legacy";
+export const ADVANCEMENT_GOLD_PROFILE:string = "screenshot-effective-quote-projection";
 export const ADVANCEMENT_GOLD_EVIDENCE={path:"resources/reference/advancement-screen-quotes.json",sha256:"05778a93c35d63b2bfd02200e79c445c3c56850ed1e4f9c744f946fcfd40c424"} as const;
 export function advancementGoldEvidence() {
   const bytes=readFileSync(repositoryPath(ADVANCEMENT_GOLD_EVIDENCE.path));

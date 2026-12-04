@@ -48,26 +48,26 @@ try {
     Date.now = realNow;
   }
   assert.deepEqual(result, { skill_idx: 1, target_inst: { inst_id: 2, skill_1_level: { prev: 1, cur: 2 } },
-    user: { gold: { prev: initialGold, cur: initialGold - 200 } }, consumed_inst_list: [] });
+    user: { gold: { prev: initialGold, cur: initialGold - 100 } }, consumed_inst_list: [] });
   assert.equal(target.skill_1_level, 2, "inventory lock must not forbid improvement");
   // Native request has no expected-level/nonce; repeated accepted calls remain
   // distinct intended upgrades. This does not promise transport exactly-once.
   assert.equal(gameResponse(state, "/gym/SkillUp", request).result_code, 1);
   assert.equal(target.skill_1_level, 3);
-  assert.equal(game.gold, initialGold - 500);
+  assert.equal(game.gold, initialGold - 200);
   assert.equal(game.starter_cards.length, count);
   assert.equal(JSON.stringify(game.items), items);
   assert.equal(target.skill_2_level, 0);
   assert.notEqual(gameResponse(state, "/gym/MultiSkillUp", { ...auth, target_inst_id: 2,
     mulit_skill_up_count: "[2,1,0,0,0]" }).result_code, 1, "a locked slot refuses the WHOLE batch");
   assert.equal(target.skill_1_level, 3);
-  assert.equal(game.gold, initialGold - 500);
+  assert.equal(game.gold, initialGold - 200);
   const restored = new ServerState("http://localhost", filename);
   const restoredGame = restored.gameFor(restored.accountFor(auth, {}));
   const restoredTarget = restoredGame.starter_cards.find((card) => card.inst_id === 2)!;
   assert.equal(restoredTarget.skill_1_level, 3);
-  assert.equal(restoredGame.gold, initialGold - 500);
-  assert.equal(restored.partyProfileSnapshot(account.pvid).skill_1_level_1, 3);
+  assert.equal(restoredGame.gold, initialGold - 200);
+  assert.equal(restored.partyProfileSnapshot(account.pvid).skill_1_level_2, 3);
   const other = restored.registerGuest({ device_id: "skill-other" }, {}).ret_data as { otp: string };
   assert.equal(restored.gameFor(restored.accountFor({ otp: other.otp }, {})).starter_cards[1].skill_1_level, 1);
   for (const bad of [{ target_inst_id: 999, skill_idx: 1 }, { target_inst_id: 2, skill_idx: 0 },
@@ -113,7 +113,7 @@ try {
   const batch = { ...auth, target_inst_id: 2, mulit_skill_up_count: "[2,0,0,0,0]" };
   assert.deepEqual(gameResponse(restored, "/gym/MultiSkillUp", batch).ret_data, {
     target_inst: { inst_id: 2, skill_1_level: { cur: 5 } },
-    user: { gold: { prev: 2000, cur: 1100 } }, consumed_inst_list: [],
+    user: { gold: { prev: 2000, cur: 1800 } }, consumed_inst_list: [],
   });
   const sparseCounts = new Array<number>(5);
   sparseCounts[0] = 1;
@@ -125,10 +125,10 @@ try {
   const batchRestart = new ServerState("http://localhost", filename);
   const batchGame = batchRestart.gameFor(batchRestart.accountFor(auth, {}));
   assert.equal(batchGame.starter_cards.find((card) => card.inst_id === 2)?.skill_1_level, 5);
-  assert.equal(batchGame.gold, 1100);
+  assert.equal(batchGame.gold, 1800);
   for (const invalid of ["[0,0,0,0,0]", "[1,0]", "[1,-1,0,0,0]", "[1,true,0,0,0]", "[100,0,0,0,0]", "no-json"]) {
     assert.notEqual(batchRestart.trainSkills({ ...batch, mulit_skill_up_count: invalid }, {}).result_code, 1);
-    assert.equal(batchGame.gold, 1100);
+    assert.equal(batchGame.gold, 1800);
     assert.equal(batchGame.starter_cards.find((card) => card.inst_id === 2)?.skill_1_level, 5);
   }
   assert.notEqual(batchRestart.trainSkills({ ...auth, target_inst_id: 2, multi_skill_up_count: "[1,0,0,0,0]" }, {}).result_code, 1,
@@ -138,11 +138,11 @@ try {
   assert.equal(promoted.skill_2_level, 0);
   const initialization = batchRestart.trainSkill({ ...auth, target_inst_id: 2, skill_idx: 2 }, {}).ret_data as any;
   assert.deepEqual(initialization.target_inst.skill_2_level, { prev: 0, cur: 1 });
-  assert.deepEqual(initialization.user.gold, { prev: 1100, cur: 1000 }, "zero→one uses destination row1");
+  assert.deepEqual(initialization.user.gold, { prev: 1800, cur: 1700 }, "zero→one uses destination row1");
   promoted.skill_2_level = 0;
   const batchZero = batchRestart.trainSkills({ ...auth, target_inst_id: 2, mulit_skill_up_count: "[0,2,0,0,0]" }, {}).ret_data as any;
   assert.deepEqual(batchZero.target_inst.skill_2_level, { cur: 2 });
-  assert.deepEqual(batchZero.user.gold, { prev: 1000, cur: 700 }, "batch prices destination rows1+2");
+  assert.deepEqual(batchZero.user.gold, { prev: 1700, cur: 1500 }, "batch prices destination rows1+2");
   const beforeLocked = JSON.stringify(promoted);
   assert.notEqual(batchRestart.trainSkill({ ...auth, target_inst_id: 2, skill_idx: 3 }, {}).result_code, 1);
   assert.equal(JSON.stringify(promoted), beforeLocked, "rank-locked zero stays refused");

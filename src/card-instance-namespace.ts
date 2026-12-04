@@ -104,6 +104,16 @@ export function migrateCardInstanceNamespace(game: LocalGameState): LocalGameSta
   const map = (id: number): number => migrated || id === 0 ? id : CARD_INSTANCE_BASE + id;
   for (const row of [...copy.starter_cards, ...copy.recruited_cards]) row.inst_id = map(row.inst_id);
   copy.leader_inst_id = map(copy.leader_inst_id);
+  if (copy.opening_recruit !== undefined && copy.opening_recruit > 0) {
+    checkId(copy.opening_recruit);
+    copy.opening_recruit = map(copy.opening_recruit);
+  }
+  for (const key of ["gym_training_partner_id","gym_advancement_partner_id"] as const) {
+    if (copy[key] !== undefined) {
+      checkId(copy[key]);
+      copy[key] = map(copy[key]);
+    }
+  }
   for (const deck of copy.decks) deck.list = deck.list.map(map);
   if (copy.active_battle) copy.active_battle.deck_inst_ids = copy.active_battle.deck_inst_ids.map(map);
   if (copy.arena.active) copy.arena.active.deck_inst_ids = copy.arena.active.deck_inst_ids.map(map);

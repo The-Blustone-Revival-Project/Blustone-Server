@@ -1,11 +1,7 @@
-/** Optional revival rules. Observations and modeling choices are documented in
+/** Revival balance rules. Observations and modeling choices are documented in
  * docs/revival-balance-2026-12-01.md. Only ordinary Hunter reference rows use
  * these stats. The native base term includes one growth increment at level 1. */
 import { balanceArchiveObservations } from "./material-stat-projection.js";
-
-const mode = process.env.BLUSTONE_REVIVAL_BALANCE ?? "off";
-if (!["off", "blustone-2"].includes(mode)) throw new Error("Unknown revival balance mode");
-export const revivalBalanceEnabled = mode === "blustone-2";
 
 type Core = readonly [number, number, number];
 type StatRow = { rank: number; awk_step: number };
@@ -32,7 +28,6 @@ const roleShape: Record<number, Core> = {
 const roleDonor = ["", "002", "003", "001", "004"] as const;
 
 export function balanceOrdinaryHunters<T extends Hunter>(hunters: T[]): T[] {
-  if (!revivalBalanceEnabled) return hunters;
   const archive = balanceArchiveObservations();
   const akashaArchive = archive["008"].values;
   return hunters.map(hunter => {
@@ -43,10 +38,14 @@ export function balanceOrdinaryHunters<T extends Hunter>(hunters: T[]): T[] {
     const hermes = id === "023" && !is_main;
     const roleStats = archive[roleDonor[role]].values;
     const observed = is_main ? undefined : archive[id]?.values;
+    const openingActor = process.env.BLUSTONE_SNOWFIELD_STARTERS === "1";
+    const captain = is_main || (openingActor && id === "009");
+    const scar = openingActor && id === "032";
     const shape = fields.map((field, i) => {
       if (akasha) return 1;
       if (hermes) return hermesPanel[i] / akashaPanel[i];
-      if (is_main && field === "hp") return 173 / rankTargets[0][0];
+      if (scar && field === "hp") return 298 / rankTargets[1][0];
+      if (captain && field === "hp") return 173 / rankTargets[0][0];
       // Historical display ratios supply limited Hunter-specific variation.
       // Do not assign the catalogue Lantern observation to the main avatar.
       if (observed) return Math.min(1.35, Math.max(0.80, Number(observed[field]) / Number(akashaArchive[field])));
@@ -65,9 +64,10 @@ export function balanceOrdinaryHunters<T extends Hunter>(hunters: T[]): T[] {
         let growth = Math.min(maxGrowth, Math.max(1, Math.round(lvlOne[i] * 0.02)));
         // Same two-Hunter party in three consecutive 2019 battles.
         if (field === "hp" && row.rank === 1) {
-          if (is_main) growth = 2;
+          if (captain) growth = 2;
           else if (id === "004") growth = 1;
         }
+        if (scar && field === "hp" && row.rank === 2) growth = 2;
         core[field] = String(lvlOne[i] - growth);
         core[field + "_up"] = String(growth);
       }

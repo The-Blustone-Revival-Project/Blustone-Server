@@ -21,7 +21,7 @@ try {
   const exchange = (fields: Record<string, unknown>) => req("/shop/PieceExchange", fields);
   // Earn every trace through the real campaign/costed Search service in this
   // disposable account; no live account changes or trace-prefill shortcuts.
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 40; i++) {
     state.startMission({ ...auth, stage_id: "n_01_01" }, {});
     state.completeMission({ ...auth, stage_id: "n_01_01", play_info: '{"clear":1}' }, {});
     const begin = req("/explore/Begin", { owner: "0", type: "1", ref_id: "017", inst_id: "0",
@@ -32,7 +32,7 @@ try {
     now += 86_400_000;
   }
   const trace = game.items.find((row) => row.ref_id === "local_sylvester_trace")!;
-  assert.equal(trace.qty, 20);
+  assert.equal(trace.qty, 40);
   assert.equal(state.startMission({ ...auth, stage_id: "n_01_01" }, {}).result_code, 1);
   const duringCombat = JSON.stringify(game);
   assert.notEqual(exchange({ item_inst_id: trace.inst_id, cnt: 1 }).result_code, 1);
@@ -40,7 +40,7 @@ try {
   state.completeMission({ ...auth, stage_id: "n_01_01", play_info: '{"clear":1}' }, {});
   const before = JSON.stringify(game);
   for (const fields of [{}, { item_inst_id: trace.inst_id, cnt: 0 }, { item_inst_id: trace.inst_id, cnt: 3 },
-    { item_inst_id: trace.inst_id, cnt: 1.1 }, { item_inst_id: "006", cnt: 1 },
+    { item_inst_id: trace.inst_id, cnt: 1.1 }, { item_inst_id: "000", cnt: 1 },
     { item_inst_id: trace.inst_id, cnt: Number.MAX_SAFE_INTEGER }, { item_inst_id: 999, cnt: 1 }]) {
     assert.notEqual(exchange(fields).result_code, 1);
     assert.equal(JSON.stringify(game), before, "invalid identity/count/quantity refuses atomically");
@@ -59,10 +59,10 @@ try {
   const balance = [game.gold, game.exp, game.ap, game.bp, game.gacha_free_qty, game.gacha_iap_qty];
   const party = JSON.stringify([game.decks, game.tutorial, game.stage_achievements, game.starter_cards]);
   const previous = game.recruited_cards.length;
-  const success = exchange({ item_inst_id: String(trace.inst_id), cnt: "2" });
+  const success = exchange({ item_inst_id: "00" + String(trace.inst_id), cnt: "2" });
   assert.equal(success.result_code, 1);
   assert.equal(success.ret_data.card.length, 2, "cnt means hunters, not spent traces");
-  assert.deepEqual(success.ret_data.consumed_inst_list, [{ inst_id: trace.inst_id, qty: 20 }]);
+  assert.deepEqual(success.ret_data.consumed_inst_list, [{ inst_id: trace.inst_id, qty: 40 }]);
   assert.equal(success.ret_data.dailyquest_min_stage, "");
   assert.deepEqual(success.ret_data.daily_quest, []);
   assert.deepEqual(success.ret_data.linear_quest, []);
@@ -86,7 +86,7 @@ try {
   assert.notEqual(gameResponse(state, "/shop/PieceExchange", { ...other, item_inst_id: trace.inst_id, cnt: 1 }).result_code, 1);
   // Capacity refusal exercises a separate disposable synthetic fixture.
   const otherGame = state.gameFor(state.accountFor(other, {}));
-  otherGame.items.push({ inst_id: 100, ref_id: "local_sylvester_trace", qty: 10, lock: 0 });
+  otherGame.items.push({ inst_id: 100, ref_id: "local_sylvester_trace", qty: 20, lock: 0 });
   while (otherGame.starter_cards.length + otherGame.recruited_cards.length < LOCAL_CARD_CAPACITY)
     otherGame.recruited_cards.push(cardInstance(1000 + otherGame.recruited_cards.length, "006", 1));
   const full = JSON.stringify(otherGame);

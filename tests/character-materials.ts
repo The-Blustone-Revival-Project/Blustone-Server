@@ -6,9 +6,10 @@ import { characterIdentities, characterMaterialCoverage, additionalMaterialRefer
 import { starterReference } from "../src/bootstrap.js";
 import { fixtureSkillSlots } from "../src/skills.js";
 
-const profile = JSON.parse(fs.readFileSync(repositoryPath("config/profiles/current-e6.json"), "utf8"));
+const profile = JSON.parse(fs.readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6.json"), "utf8"));
 const names: string[] = profile.env.BLUSTONE_PACKAGE_NAMES.split(",");
-const published = starterReference.map((row) => row.id);
+const published = ["001", "002", "003", "004", "005", "006"];
+assert.ok(starterReference.length > characterIdentities.length);
 const coverage = characterMaterialCoverage(names, published);
 const candidates = coverage.filter((row) => row.referenceCandidate);
 assert.equal(characterIdentities.length, 113);
@@ -57,34 +58,19 @@ function bootstrapProfile(value: string | undefined, packages = names) {
     { cwd: repositoryPath(), env, encoding: "utf8", timeout: 20_000 });
 }
 const defaultProcess = bootstrapProfile(undefined);
-const starterProcess = bootstrapProfile("starter");
-const expandedProcess = bootstrapProfile("materials");
-for (const child of [defaultProcess, starterProcess, expandedProcess]) assert.equal(child.status, 0, child.stderr);
-assert.equal(defaultProcess.stdout, starterProcess.stdout, "default starter output is byte-identical to explicit starter");
-const original = JSON.parse(starterProcess.stdout);
-const expanded = JSON.parse(expandedProcess.stdout);
-assert.equal(original.refs.length, 6);
-assert.equal(expanded.refs.length, 14);
-assert.equal(JSON.stringify(expanded.refs.slice(0, 6)), JSON.stringify(original.refs),
-  "original references including current projected stats/actives remain byte-exact");
-assert.deepEqual(expanded.inventory, original.inventory, "additional references never add owned Hunters");
-assert.deepEqual(expanded.birth, original.birth, "birth/recruitment rules unchanged");
-assert.deepEqual(expanded.gacha, original.gacha, "gacha selection unchanged");
-for (const row of expanded.refs.slice(6)) {
-  assert.equal(row.is_main, 0, "main flag is explicit local policy");
-  assert.deepEqual(row.stat.map((stat: any) => stat.rank), [1, 2, 3, 4, 5]);
-  assert.ok(row.stat.every((stat: any) => stat.hp === "1000" && stat.atk === "100" && stat.def === "50"),
-    "new rows retain documented legacy fixture numerals, not historical observations or stronger Episode stats");
-  assert.deepEqual(row.skill, fixtureSkillSlots(row.id), "new ordinary skill slots remain neutral fixtures");
+const canonical = JSON.parse(defaultProcess.stdout);
+assert.equal(defaultProcess.status, 0, defaultProcess.stderr);
+assert.equal(canonical.refs.length, 120);
+assert.equal(new Set(canonical.refs.map((row: any) => row.base.id)).size, 120);
+for (const choice of ["starter", "materials", "guess-everything"]) {
+  const child = bootstrapProfile(choice);
+  assert.equal(child.status, 0, child.stderr);
+  assert.equal(child.stdout, defaultProcess.stdout, "Retired roster selector leaves publication and inventory exact");
 }
-const partialProcess = bootstrapProfile("materials", names.filter((name) => name !== "C036_Q.jet"));
-assert.equal(partialProcess.status, 0, partialProcess.stderr);
-assert.equal(JSON.parse(partialProcess.stdout).refs.length, 13, "partial material list cannot publish missing-portrait Hunter");
-const noMaterialProcess = bootstrapProfile("materials", []);
-assert.equal(noMaterialProcess.status, 0, noMaterialProcess.stderr);
-assert.equal(JSON.parse(noMaterialProcess.stdout).refs.length, 6, "explicit opt-in still requires selected original materials");
-const invalidProcess = bootstrapProfile("guess-everything");
-assert.notEqual(invalidProcess.status, 0);
-assert.match(invalidProcess.stderr, /Unknown ordinary card reference profile/);
+for (const candidate of candidates) {
+  const published = canonical.refs.find((row: any) => row.base.id === candidate.id);
+  assert.ok(published, candidate.id);
+  assert.equal(published.base.res_prefix, `C${candidate.id}`);
+}
 console.log(`Character registry: 113 exact identities, ${candidates.length} additional material-backed ordinary candidates; original claims preserved, no balance or ownership grants.`);
 console.log(candidates.map((row) => `${row.id} ${row.name}`).join(", "));

@@ -3,10 +3,10 @@ import {createHash} from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import {repositoryPath} from "./paths.js";
 import {MATERIAL_SKILL_SOURCE_PINS,selectMaterialEpisodeGraph} from "./material-skill-evidence.js";
-import {validateExpandedMaterialSkillSources} from "./material-skill-expansion.js";
+import {validateExpandedMaterialSkillSources,validateIndexedMaterialSkillSources} from "./material-skill-expansion.js";
 import {validateLaterMaterialSkillSources} from "./later-material-skills.js";
 
-export const MATERIAL_SKILL_PROFILE=process.env.BLUSTONE_MATERIAL_SKILL_PROFILE??"neutral";
+export const MATERIAL_SKILL_PROFILE:string = "episode-indexed-later-projection";
 if(!["neutral","episode-indexed-projection","episode-indexed-expanded-projection","episode-indexed-later-projection"].includes(MATERIAL_SKILL_PROFILE))
   throw new TypeError("Unknown material skill profile");
 
@@ -84,18 +84,19 @@ export function validateMaterialSkillSources(episodeBytes:Buffer,symbolicBytes:B
   });
 }
 
-const selected=MATERIAL_SKILL_PROFILE!=="neutral"
-  ?validateMaterialSkillSources(readFileSync(repositoryPath(MATERIAL_SKILL_SOURCE_PINS.episode.path)),
-    readFileSync(repositoryPath("resources/reference/episodes/SKILL_REF.json"))):[];
-if(["episode-indexed-expanded-projection","episode-indexed-later-projection"].includes(MATERIAL_SKILL_PROFILE))
-  selected.push(...validateExpandedMaterialSkillSources(readFileSync(repositoryPath(MATERIAL_SKILL_SOURCE_PINS.episode.path)),
-    readFileSync(repositoryPath("resources/reference/episodes/SKILL_REF.json"))));
-if(MATERIAL_SKILL_PROFILE==="episode-indexed-later-projection")
-  selected.push(...validateLaterMaterialSkillSources(readFileSync(repositoryPath(MATERIAL_SKILL_SOURCE_PINS.episode.path)),
-    readFileSync(repositoryPath("resources/reference/episodes/SKILL_REF.json"))));
+const episodeBytes=readFileSync(repositoryPath(MATERIAL_SKILL_SOURCE_PINS.episode.path));
+const symbolicBytes=readFileSync(repositoryPath("resources/reference/episodes/SKILL_REF.json"));
+const selected=[
+  ...validateMaterialSkillSources(episodeBytes,symbolicBytes),
+  ...validateExpandedMaterialSkillSources(episodeBytes,symbolicBytes),
+  ...validateLaterMaterialSkillSources(episodeBytes,symbolicBytes),
+  ...validateIndexedMaterialSkillSources(episodeBytes,symbolicBytes,[
+    {refId:"032",sourceIndex:6,actorId:"EVCB0201_032",role:1,attr:2,ordinaryRageCost:3},
+  ]),
+];
 
-/** Ordinary wire wrappers are LOCAL: sequential serials except the pinned Bright
- * and Bibi active display joins (serial0), no growth, unresolved
+/** Ordinary wire wrappers use sequential serials except the recovered text joins
+ * for Bright, Bibi, Captain and Scar. No growth, unresolved
  * formula/display/cinematic bindings empty, absent numeric metadata zero.
  * Raw source selectors, coefficients, rank gates and timing stay unchanged. */
 export function projectMaterialSkillSlots(refId:string,neutral:MaterialWireSkill[]):MaterialWireSkill[] {
@@ -110,10 +111,12 @@ export function projectMaterialSkillSlots(refId:string,neutral:MaterialWireSkill
     // An icon does not supply an absent skill graph or an original server join.
     const icon_id=`C${refId}_SI${slot.type}`;
     if(!source)return {...slot,icon_id,effect:[]};
+    const zeroBased = refId==="032" || (refId==="009" && source.type===2) ||
+      ((refId==="049" || refId==="040") && source.type===1);
     return {...slot,icon_id,type:source.type,target_rank:source.target_rank,
       cost:source.cost??0,cool_time:source.cool_time??0,crt_chance:source.crt_chance??0,
       effect:source.effect.map((effect,index)=>({...effect,
-        serial:(refId==="049"||refId==="040")&&source.type===1&&source.effect.length===1?0:index+1,
+        serial:zeroBased?index:index+1,
         up_number:0,duration_up:0,value_calc:"",effect_desc:[]}))};
   });
 }

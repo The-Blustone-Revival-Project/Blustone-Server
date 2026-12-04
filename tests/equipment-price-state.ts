@@ -25,8 +25,8 @@ try {
   assert.equal(read("/reference/GetCardEquipmentLevelUpPrice").ret_data[0].price,17);
   for(const route of ["/card_handler/LevelUpEquipment","/card_handler/RankUpEquipment"]) {
     assert.throws(()=>read(route,{}),/authenticated account required/);
-    assert.equal(read(route,{...auth,inst_id:"1000001",part:"1",price_type:"2",source_inst_ids:"[]"}).result_code,2001,
-      "Quote publication must not imply implemented equipment settlement");
+    assert.equal(read(route,{...auth,inst_id:"999999999",part:"1",price_type:"2",source_inst_ids:"[]"}).result_code,2001,
+      "A quote must not authorize an upgrade on an unowned instance");
   }
   assert.deepEqual(readFileSync(file),before,"all accounts/games/items/owned ranks and keys must stay byte-identical");
   const restarted=new ServerState("http://localhost",file,{equipmentLevelPrices:[{...level[0],price:17}],equipmentRankPrices:rank});

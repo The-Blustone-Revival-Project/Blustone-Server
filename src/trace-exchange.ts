@@ -6,6 +6,8 @@ import { mergeCardBook, type LocalGameState } from "./game.js";
 import { exchangeableHunterTrace } from "./hunter-traces.js";
 import { SEARCH_HELPER_SERIAL } from "./search-helpers.js";
 import { CARD_INSTANCE_LIMIT } from "./card-instance-namespace.js";
+import { marketTraceDefinition } from "./market-stock.js";
+import { targetedTraceDefinition } from "./targeted-search.js";
 
 // Compatibility export for the unchanged LOCAL initial capacity.
 export const LOCAL_CARD_CAPACITY = 100;
@@ -17,7 +19,7 @@ const integer = (raw: unknown) => typeof raw === "number" ? raw :
  * projection; birth stats and original final economics remain incomplete.
  * No request nonce exists: a repeated valid request is another paid exchange. */
 export function exchangeHunterTraces(payload: Record<string, unknown>, game: LocalGameState,
-    persist: () => void): { data: Record<string, unknown> } | { error: string; code?: number } {
+    persist: () => void, guided = false): { data: Record<string, unknown> } | { error: string; code?: number } {
   const count = integer(payload.cnt);
   if (!Number.isSafeInteger(count) || count < 1 || count > 0xffffffff)
     return { error: "Invalid trace instance or hunter count" };
@@ -31,9 +33,13 @@ export function exchangeHunterTraces(payload: Record<string, unknown>, game: Loc
   const matches = game.items.filter((row) => String(row.inst_id) === id);
   if (matches.length > 1) return { error: "Trace instance identity is duplicated" };
   const item = matches[0];
-  const trace = exchangeableHunterTrace(item?.ref_id);
+  const modeled = item && !guided ?
+    marketTraceDefinition(item.ref_id) ?? targetedTraceDefinition(item.ref_id) : undefined;
+  // The tutorial routes through an independently earned guided receipt.
+  const trace = guided && item?.ref_id === "local_sylvester_trace" ? { cardId: "006", collect_qty: 10 } :
+    modeled ?? exchangeableHunterTrace(item?.ref_id);
   if (!item || item.lock !== 0 || !trace) return { error: "Owned unlocked hunter traces required" };
-  const reference = starterReference.find((row) => row.base.id === trace.cardId && row.base.is_main === 0);
+  const reference = starterReference.find((row) => row.base.id === trace.cardId && row.base.is_main === 0 && row.base.is_source === 0);
   const rank = "birthRank" in trace ? trace.birthRank : recruitBirthRanks[trace.cardId];
   if (!reference || !Number.isSafeInteger(rank) || !reference.stat.some((row) => row.rank === rank) ||
       !Number.isSafeInteger(trace.collect_qty) || trace.collect_qty < 1)

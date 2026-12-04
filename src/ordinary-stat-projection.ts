@@ -3,7 +3,7 @@
  * bases, repeated rank rows and retained growth increments as local policy.
  * Provenance: analysis/research/base-stats-visual-hunt/
  * archived-hunter-database-2019.tsv and hunter-native-stat-growth.md. */
-export const ORDINARY_STAT_PROFILE = process.env.BLUSTONE_CARD_STAT_PROFILE ?? "archive-2019-projection";
+export const ORDINARY_STAT_PROFILE:string = "archive-2019-projection";
 if (!["legacy", "archive-2019-projection"].includes(ORDINARY_STAT_PROFILE))
   throw new Error("Unknown ordinary Hunter stat profile");
 

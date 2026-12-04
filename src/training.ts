@@ -1,10 +1,10 @@
 import { starterLevels } from "./bootstrap.js";
 import type { LocalCardInstance } from "./game.js";
-import {ADVANCEMENT_GOLD_PROFILE,createTrainingPrices} from "./advancement-gold.js";
+import { economy } from "./economy-data.js";
 
-/** Native vector grammar; numeric prices are local fixtures or explicitly
+/** Native vector grammar; numeric prices are revival estimates or
  * selected historical screen-effective fee projections, not original bases. */
-export const trainingPrices = createTrainingPrices(ADVANCEMENT_GOLD_PROFILE);
+export const trainingPrices = { level: economy.gym.trainingFeePerPartnerByRank, rank: economy.gym.promotionFeePerRealPartnerByRank };
 
 /** Native rank/src_cnt/stat_bonus fields. Counts follow historical community
  * same-grade material rules;5percent per credited material is a local fixture. */
@@ -39,8 +39,10 @@ export function rankUpTransition(card: LocalCardInstance, sourceCount: number) {
  * These helpers follow that arithmetic over the current fixture rows, without
  * fabricating a production curve from unrelated LEVELING.jet battle tuning. */
 export function trainingCurve(card: LocalCardInstance) {
-  if (Number(card.awk_step) > 0) return null; // awake curve not reconstructed
-  const rows = starterLevels.card.filter((row) => row.rank === Number(card.rank));
+  const step = Number(card.awk_step);
+  const rows = step > 0
+    ? starterLevels.card_awk.filter((row) => row.awk_step === step)
+    : starterLevels.card.filter((row) => row.rank === Number(card.rank));
   if (rows.length === 0) return null;
   const exp = Number(card.exp);
   const next = rows.find((row) => row.min_exp > exp);

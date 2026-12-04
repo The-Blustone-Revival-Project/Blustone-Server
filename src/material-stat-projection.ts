@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { repositoryPath } from "./paths.js";
 
-export const MATERIAL_STAT_PROFILE = process.env.BLUSTONE_MATERIAL_STAT_PROFILE ?? "neutral";
+export const MATERIAL_STAT_PROFILE:string = "archive-2019-expanded-projection";
 const supported = ["neutral", "archive-2019-projection", "archive-2019-expanded-projection"];
 if (!supported.includes(MATERIAL_STAT_PROFILE)) throw new Error("Unknown material Hunter stat profile");
 export const MATERIAL_ARCHIVE_IDS = ["009", "010", "012", "013", "017", "036", "040", "049"] as const;

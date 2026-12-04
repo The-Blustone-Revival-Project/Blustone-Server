@@ -4,6 +4,8 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {ServerState} from "../src/state.js";
 import {cardInstance} from "../src/bootstrap.js";
+import {mergeCardBook} from "../src/game.js";
+import {ordinaryTranscendenceCandidate} from "../src/hunter-progression.js";
 
 // Authored LOCAL recipes and stock: no historical balance or issuance claim.
 const policy={effect:[1,2,3].map(cnt=>({cnt,hp_percent:cnt*3,atk_percent:cnt*4,def_percent:cnt*5})),
@@ -17,6 +19,7 @@ try {
   const peer=state.registerGuest({device_id:"overcome-peer"},{}).ret_data as any;
   let game=(state as any).gameByPvid.get(actor.pvid);
   game.recruited_cards=[{...cardInstance(1000100,"003",5),exp:123,overcome_cnt:0},...[1,2,3].map(i=>({...cardInstance(1000100+i,"003",3),lock:0}))];
+  game.card_book=mergeCardBook(game.card_book,game.recruited_cards);
   game.next_card_inst_id=1000104;game.gold=100;
   game.items=[{inst_id:42,ref_id:"local_overcome_stone",qty:2,lock:0},{inst_id:"9007199254740993",ref_id:"local_overcome_stone",qty:8,lock:0},
     {inst_id:44,ref_id:"local_overcome_stone",qty:100,lock:1}];
@@ -57,6 +60,8 @@ try {
   // Legitimate later removal of the last upgraded Hunter must retain its ledger.
   game.recruited_cards=[];(state as any).persist();new ServerState("http://localhost",file);
   writeFileSync(file,JSON.stringify(saved));
+  const captured=new ServerState("http://localhost",file);
+  assert.deepEqual(captured.hunterOvercomeReference(),{effect:policy.effect,src:policy.src});
   const reordered=structuredClone(policy);reordered.src.reverse();reordered.effect.reverse();
   new ServerState("http://localhost",file,{...options,hunterOvercomePolicy:reordered});
   for(const alter of [(p:typeof policy)=>p.effect[0].hp_percent++, (p:typeof policy)=>p.src[0].gold++, (p:typeof policy)=>p.items[0].name+=" changed"]){
@@ -66,6 +71,27 @@ try {
     assert.throws(()=>new ServerState("http://localhost",file),/schema11|Unsupported or malformed/);assert.deepEqual(readFileSync(file),original);}
   const missing=structuredClone(saved);delete missing.hunterOvercomePolicy;writeFileSync(file,JSON.stringify(missing));assert.throws(()=>new ServerState("http://localhost",file),/Schema11/);
   const legacy=structuredClone(saved);legacy.version=10;delete legacy.hunterOvercomePolicy;writeFileSync(file,JSON.stringify(legacy));const original=readFileSync(file);
-  new ServerState("http://localhost",file);assert.throws(()=>new ServerState("http://localhost",file,options),/no bound effect policy/);assert.deepEqual(readFileSync(file),original);
-  console.log("Hunter Overcome state: first/later write+rename rollback, exact combined settlement, cap, schema11 compatibility, immutable policy and disabled retention passed");
+  assert.throws(()=>new ServerState("http://localhost",file,options),/no bound effect policy/);
+  new ServerState("http://localhost",file,{hunterOvercomeMode:"disabled"});
+  assert.deepEqual(readFileSync(file),original);
+  mkdirSync(file+".tmp");
+  try { assert.throws(()=>new ServerState("http://localhost",file),/EISDIR|EPERM|EACCES|illegal operation/); }
+  finally { rmdirSync(file+".tmp"); }
+  assert.deepEqual(readFileSync(file),original);
+  const malformed=structuredClone(legacy);
+  malformed.gameStates.find(([pvid]:[number])=>pvid===actor.pvid)[1].recruited_cards[0].overcome_cnt=4;
+  writeFileSync(file,JSON.stringify(malformed));
+  const malformedBytes=readFileSync(file);
+  assert.throws(()=>new ServerState("http://localhost",file),/Unsupported captured ordinary transcendence count/);
+  assert.deepEqual(readFileSync(file),malformedBytes);
+  writeFileSync(file,original);
+  const canonical=ordinaryTranscendenceCandidate();
+  const adopted=new ServerState("http://localhost",file);
+  assert.deepEqual(adopted.hunterOvercomeReference(),{effect:canonical.effect,src:canonical.src});
+  const migratedBytes=readFileSync(file),adoptedSave=JSON.parse(migratedBytes.toString("utf8"));
+  assert.deepEqual(adoptedSave,{...legacy,version:11,hunterOvercomePolicy:canonical});
+  assert.throws(()=>new ServerState("http://localhost",file,options),/differs from captured/);
+  new ServerState("http://localhost",file);
+  assert.deepEqual(readFileSync(file),migratedBytes);
+  console.log("Hunter Overcome state: atomic settlement, caps, immutable policy, disabled retention and unbound history migration passed");
 } finally {rmSync(folder,{recursive:true,force:true});}

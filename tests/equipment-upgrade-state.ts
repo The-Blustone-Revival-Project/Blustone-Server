@@ -4,10 +4,10 @@ import path from "node:path";
 import {tmpdir} from "node:os";
 import {repositoryPath} from "../src/paths.js";
 import {GEM_STAT_KEYS} from "../src/gem-combinations.js";
-const profile=JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-materials.json"),"utf8"));
+const profile=JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-materials.json"),"utf8"));
 Object.assign(process.env,profile.env);
 const row={id:"AUTHORED_WEAPON1",type:1,rank:1,awk_step:0,...Object.fromEntries(GEM_STAT_KEYS.map(key=>[key,"0"])),atk:"10000",atk_up:"2000"};
-process.env.BLUSTONE_EQUIPMENT_REFERENCE_JSON=JSON.stringify({"001":[row,{...row,id:"AUTHORED_WEAPON2",rank:2,atk:"40000"},
+process.env.BLUSTONE_EQUIPMENT_REFERENCE_JSON=JSON.stringify({"009":[row,{...row,id:"AUTHORED_WEAPON2",rank:2,atk:"40000"},
   {...row,id:"AUTHORED_ARMOR",type:2},{...row,id:"AUTHORED_ACCESSORY",type:3}]});
 const {ServerState}=await import("../src/state.js");
 const {SEARCH_CAPSULE_ID}=await import("../src/search-capsules.js");
@@ -15,14 +15,14 @@ const directory=mkdtempSync(path.join(tmpdir(),"blustone-equipment-upgrade-"));
 const level=(n:number,price:number)=>({level:n,price_type:2,price,item1_qty:1,item1_ref_id:SEARCH_CAPSULE_ID,
   item2_qty:0,item2_ref_id:"",item3_qty:0,item3_ref_id:"",item4_qty:0,item4_ref_id:""});
 const options={equipmentLevelPrices:[level(2,17),level(3,19),level(11,29)],
-  equipmentRankPrices:[{rank:2,attr:1,price_type:2,price:23,item_qty:1,item_ref_id:SEARCH_CAPSULE_ID,card_qty:0}]};
+  equipmentRankPrices:[{rank:2,attr:3,price_type:2,price:23,item_qty:1,item_ref_id:SEARCH_CAPSULE_ID,card_qty:0}]};
 try {
   const filename=path.join(directory,"state.json");
   const state=new ServerState("http://localhost",filename,options);
   const auth=state.registerGuest({device_id:"equipment-upgrade-owner"},{}).ret_data as any;
   const peer=state.registerGuest({device_id:"equipment-upgrade-peer"},{}).ret_data as any;
   const game=state.gameFor(state.accountFor(auth,{})),other=state.gameFor(state.accountFor(peer,{}));
-  const target=game.starter_cards.find(card=>card.ref_id==="001")!;
+  const target=game.starter_cards.find(card=>card.ref_id==="009")!;
   target.weapon_rank=1;target.weapon_level=1;target.lock=1;game.gold=100;
   const wide = "9007199254740993";
   game.items=[{inst_id:1,ref_id:SEARCH_CAPSULE_ID,qty:1,lock:0},{inst_id:wide as unknown as number,ref_id:SEARCH_CAPSULE_ID,qty:8,lock:0}];
@@ -72,11 +72,11 @@ try {
   assert.equal(JSON.stringify(game.decks),decksBefore);
   const final=readFileSync(filename),restarted=new ServerState("http://localhost",filename,options);
   const restored=restarted.gameFor(restarted.accountFor(auth,{}));
-  assert.equal(restored.gold,12);assert.equal(restored.starter_cards.find(card=>card.ref_id==="001")!.weapon_rank,2);
-  assert.equal(restored.starter_cards.find(card=>card.ref_id==="001")!.weapon_level,11);
+  assert.equal(restored.gold,12);assert.equal(restored.starter_cards.find(card=>card.ref_id==="009")!.weapon_rank,2);
+  assert.equal(restored.starter_cards.find(card=>card.ref_id==="009")!.weapon_level,11);
   assert.deepEqual(restored.items, game.items);
   assert.deepEqual(readFileSync(filename),final);
-  restored.starter_cards.find(card=>card.ref_id==="001")!.weapon_level=10;restored.gold=100;
+  restored.starter_cards.find(card=>card.ref_id==="009")!.weapon_level=10;restored.gold=100;
   (restarted as any).persist();
   const beforeGuild=JSON.stringify(restored),guildBytes=readFileSync(filename);
   (restarted as any).guildAction=()=>({result_code:1,ret_data:{my_guild:{guild_id:42}}});
@@ -88,7 +88,7 @@ try {
     const receipt=restarted.equipmentReferenceAction("/card_handler/LevelUpEquipment",{...body,part}, {}) as any;
     assert.equal(receipt.result_code,1);assert.equal(receipt.ret_data.user.card[0][`${field}_level`],2);
     assert.equal(restored.gold,gold);
-    assert.equal(restored.starter_cards.find(card=>card.ref_id==="001")!.weapon_level,10,"unselected weapon field stays exact");
+    assert.equal(restored.starter_cards.find(card=>card.ref_id==="009")!.weapon_level,10,"unselected weapon field stays exact");
   }
 } finally {rmSync(directory,{recursive:true,force:true});}
 console.log("Equipment upgrades: configured no-Guild gold/material transactions, null/no-source rank cap, absolute receipts, auth/commitments/missing prices, rollback, restart and unrelated history preservation passed; original economy unknown.");

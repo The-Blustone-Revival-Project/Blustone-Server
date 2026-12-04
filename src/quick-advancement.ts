@@ -6,7 +6,7 @@ export function quickAdvancementMode(raw:unknown):"disabled"|"local-owned-ticket
   if(raw!=="disabled"&&raw!=="local-owned-tickets")throw new TypeError("Unknown quick advancement mode");return raw;
 }
 export function quickAdvancementReferences() {
-  return {item:["SU1","SU2"].map(id=>({id,name:"Advancement Ticket",desc:"Advances an eligible Hunter.",rank:1,use_type:0,effect:"",thumbnail_id:"",sell_price:0,collect_qty:0})),global_item:[]};
+  return {item:["SU1","SU2"].map(id=>({id,name:"Advancement Ticket",desc:"Advances an eligible Hunter.",rank:1,use_type:0,effect:"",thumbnail_id:"IT_RANBOX",sell_price:0,collect_qty:0})),global_item:[]};
 }
 function id(raw:unknown):string {
   const value=typeof raw==="number"&&Number.isSafeInteger(raw)&&raw>0?String(raw):typeof raw==="string"?raw:"";

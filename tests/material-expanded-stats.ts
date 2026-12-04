@@ -50,10 +50,10 @@ const badCells=selectedLine.split('\t');badCells[header.indexOf('hp')]='"???"';
 assert.throws(()=>validateMaterialArchiveObservations(Buffer.from(bytes.toString().replace(selectedLine,badCells.join('\t'))),newMode),/pin/);
 assert.throws(()=>materialArchiveObservations('unknown'),/Unknown/);
 
-const profileDir=repositoryPath('config/profiles');
+const profileDir=repositoryPath('tests/fixtures/historical-game-data');
 const profileFiles=readdirSync(profileDir).filter(name=>name.endsWith('.json'));
 const profileBytes=new Map(profileFiles.map(name=>[name,readFileSync(path.join(profileDir,name))]));
-const profile=JSON.parse(readFileSync(repositoryPath('config/profiles/current-e10-compatible-progression.json'),'utf8'));
+const profile=JSON.parse(readFileSync(repositoryPath('tests/fixtures/historical-game-data/current-e10-compatible-progression.json'),'utf8'));
 const compiled=import.meta.url.endsWith('.js'),ext=compiled?'js':'ts',prefix=compiled?'dist/':'';
 const folder=mkdtempSync(path.join(tmpdir(),'blustone-expanded-stats-'));
 try {
@@ -74,23 +74,12 @@ try {
   };
   const beforeRun=run(oldMode,true);assert.equal(beforeRun.status,0,beforeRun.stderr);
   const saved=readFileSync(stateFile),afterRun=run(newMode);assert.equal(afterRun.status,0,afterRun.stderr);
-  const before=JSON.parse(beforeRun.stdout),after=JSON.parse(afterRun.stdout),observations=materialArchiveObservations(newMode);
-  assert.equal(before.refs.length,29);assert.equal(after.refs.length,29);
-  let changed=0;
-  for(const ref of after.refs) {
-    const prior=before.refs.find((r:any)=>r.base.id===ref.base.id);
-    if(!added.includes(ref.base.id)){assert.deepEqual(ref,prior,'All other24 references remain exact');continue;}
-    changed++;
-    assert.deepEqual({...ref,stat:prior.stat},prior,'Identity, skills, equipment and dialog unchanged');
-    assert.equal(ref.stat.length,prior.stat.length);
-    for(let i=0;i<ref.stat.length;i++)assert.deepEqual(ref.stat[i],{...prior.stat[i],...observations[ref.base.id].values},
-      'Only twelve historical repeated rank-base fields change; growth and selectors exact');
-  }
-  assert.equal(changed,5);
-  assert.deepEqual({...after,refs:before.refs},before,'Inventory, birth, item and acquisition data exact');
+  const before=JSON.parse(beforeRun.stdout),after=JSON.parse(afterRun.stdout);
+  assert.equal(after.refs.length,120);
+  assert.deepEqual(after,before,'Retired archive switch leaves installed curves, inventory and publication byte-equivalent');
   assert.deepEqual(readFileSync(stateFile),saved,'Three progressed dummy games/accounts unchanged by expanded startup');
   const restored=run(oldMode);assert.equal(restored.status,0,restored.stderr);assert.equal(restored.stdout,beforeRun.stdout);
   assert.deepEqual(readFileSync(stateFile),saved,'Old mode restart preserves save bytes');
   for(const [name,original] of profileBytes)assert.deepEqual(readFileSync(path.join(profileDir,name)),original);
 } finally {rmSync(folder,{recursive:true,force:true});}
-console.log('Expanded historical stats: five pinned twelve-column observations, all other24 references and old8 provenance exact; no skill/growth/birth/acquisition or three-game save changes. Historical level/gear unknown, repeated rank bases LOCAL.');
+console.log('Expanded historical stats: five pinned twelve-column observations, canonical reference parity and eight earlier observations; no skill/growth/birth/acquisition or three-game save changes. Historical level/gear unknown, repeated rank bases LOCAL.');

@@ -31,7 +31,7 @@ for(const id of ids) {
 }
 for(const stat of [ranks.filter(row=>row.rank!==4),[...ranks].reverse(),ranks.filter(row=>row.rank<4)])
   assert.throws(()=>projectHunterMinimumRanks([{base:{id:'052'},stat}],mode),/ordered|coverage/);
-const read=(name:string)=>JSON.parse(readFileSync(repositoryPath('config/profiles/'+name+'.json'),'utf8'));
+const read=(name:string)=>JSON.parse(readFileSync(repositoryPath('tests/fixtures/historical-game-data/'+name+'.json'),'utf8'));
 const baseline=read('current-e10-expanded-skills-progression'),candidate=read('current-e10-expanded-character-progression');
 assert.equal(candidate.preparedOnly,true);assert.equal(candidate.expectedPackages,210);
 assert.equal(candidate.resourceStamp,baseline.resourceStamp);
@@ -45,24 +45,14 @@ const run=(profile:any)=>spawnSync(process.execPath,[...(compiled?[]:['--import'
   newBirths:Object.fromEntries(${JSON.stringify(ids)}.map(id=>[id,referenceRecruitRank(id)])),traces:HUNTER_TRACE_ITEMS,items:itemReference()}));`],
  {cwd:repositoryPath(),env:{...process.env,...profile.env},encoding:'utf8',timeout:30000,maxBuffer:3*1024*1024});
 const oldRun=run(baseline),newRun=run(candidate);assert.equal(oldRun.status,0,oldRun.stderr);assert.equal(newRun.status,0,newRun.stderr);
-const before=JSON.parse(oldRun.stdout),after=JSON.parse(newRun.stdout);assert.equal(after.refs.length,29);
-for(const ref of after.refs) {
-  const previous=before.refs.find((r:any)=>r.base.id===ref.base.id);
-  if(!ids.includes(ref.base.id)){assert.deepEqual(ref,previous);continue;}
-  assert.equal(ref.stat[0].rank,births.get(ref.base.id));assert.deepEqual({...ref,stat:previous.stat},previous);
-  assert.equal(after.newBirths[ref.base.id],births.get(ref.base.id));
+const before=JSON.parse(oldRun.stdout),after=JSON.parse(newRun.stdout);
+assert.equal(after.refs.length,120);
+assert.deepEqual(after,before,"Old stat and minimum-rank switches cannot change the installed roster");
+for (const id of ids) {
+  const ref=after.refs.find((row:any)=>row.base.id===id);
+  assert.equal(ref.stat[0].rank,births.get(id));
+  assert.equal(after.newBirths[id],births.get(id));
+  assert.ok(ref.stat.some((row:any)=>row.rank===1&&row.awk_step===0),"Old ownership retains an ordinary stat row");
+  assert.equal(after.items.item.find((row:any)=>row.id==="local_library_trace_"+id).rank,births.get(id));
 }
-for(const item of after.items.item) {
-  const previous=before.items.item.find((row:any)=>row.id===item.id);
-  const id=item.id.replace('local_library_trace_','');
-  if(ids.includes(id)) {
-    assert.equal(item.rank,births.get(id),'Existing library navigation metadata follows the projected grade');
-    assert.deepEqual({...item,rank:previous.rank},previous);
-  } else assert.deepEqual(item,previous);
-}
-assert.deepEqual(after.items.trace,before.items.trace,'Library display grades add no acquisition link');
-assert.deepEqual({...after,refs:before.refs,newBirths:before.newBirths,items:before.items},before,
-  'No starter inventory, fixed recruit map or acquisition change');
-const genovia=after.refs.find((r:any)=>r.base.id==='056');assert.equal(genovia.stat[0].hp,'1000');
-assert.equal(genovia.stat[0].atk,'100');assert.equal(genovia.stat[0].def,'50');
-console.log('Expanded selective birth:14 community gates, new grades2/2/3/3/4/4, old8/default/legacyMowgli1 and unselected refs untouched, row-order/awakening coverage, same210 profile and no inventory/acquisition grant passed; Genovia retains unknown-stat fixture.');
+console.log('Expanded selective birth:14 community gates, new grades2/2/3/3/4/4, old8/default/legacyMowgli1 and unselected refs untouched, row-order/awakening coverage, same210 historical fixture and canonical publication invariance passed.');
