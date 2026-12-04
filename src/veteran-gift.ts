@@ -27,7 +27,7 @@ export function configuredVeteranGift(mode:unknown,rawPoints:unknown):VeteranGif
 export function veteranGiftItem(policy:VeteranGiftPolicy) {
   policyValid(policy);
   return {id:"GC6",name:"Veteran Ticket",desc:`Give this ticket to another captain to award ${policy.pointsPerTicket} Veteran Points.`,
-    rank:1,use_type:0,thumbnail_id:"",effect:"",sell_price:0,collect_qty:0};
+    rank:1,use_type:0,thumbnail_id:"IT_RANBOX",effect:"",sell_price:0,collect_qty:0};
 }
 function numericIdentity(id:string):number|unknown {
   if(BigInt(id)<=BigInt(Number.MAX_SAFE_INTEGER))return Number(id);

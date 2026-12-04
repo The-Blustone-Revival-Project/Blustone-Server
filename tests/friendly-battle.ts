@@ -63,7 +63,7 @@ refusal(g=>{g.recruited_cards[0].skill_1_level=0x1_0000_0000;});
 refusal(g=>{g.recruited_cards[0].skin_ref_id="\ud800";});
 refusal(g=>{g.recruited_cards[0].lock=2;});
 refusal(g=>{delete (g.recruited_cards[0] as any).armor_rank;});
-refusal(g=>{g.recruited_cards[0].weapon_level=2;});
+refusal(g=>{g.recruited_cards[0].weapon_level=11;});
 refusal(g=>{g.leader_inst_id=999999;});
 refusal(g=>{g.arena.win=0x1_0000_0000;});
 refusal(g=>{g.exp=-1;});
@@ -98,5 +98,5 @@ assert.throws(()=>friendlyBattleRival(peer,gems,known,new Set([String(FRIENDLY_G
 const actor=fresh();const actorNoDeck=structuredClone(actor);assert.throws(()=>friendlyBattleAttackReady(actor,known),/deck4/);assert.deepEqual(actor,actorNoDeck);
 actor.decks.push({type:4,list:[1000101,0,1000102,0,1000105]});const actorBefore=structuredClone(actor);friendlyBattleAttackReady(actor,known);assert.deepEqual(actor,actorBefore);
 actor.owned_gems=structuredClone(gems.owned_gems);assert.throws(()=>friendlyBattleAttackReady(actor,known),/Gem reference/);friendlyBattleAttackReady(actor,known,[gemRef]);
-actor.recruited_cards[0].armor_level=2;assert.throws(()=>friendlyBattleAttackReady(actor,known,[gemRef]),/equipment/);
+actor.recruited_cards[0].armor_level=11;assert.throws(()=>friendlyBattleAttackReady(actor,known,[gemRef]),/equipment/);
 console.log("Friendly rival pure model: exact target parser, explicit five-slot defense/attack readiness, detached whitelisted owned cards, collision-checked card/Gem mirrors and mounted effects, no private fields, neutral effects, grade/gear/counter refusals and input preservation passed.");

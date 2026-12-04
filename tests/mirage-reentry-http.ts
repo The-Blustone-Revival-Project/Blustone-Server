@@ -13,7 +13,7 @@ import {repositoryPath} from '../src/paths.js';
 // Actual compiled child server and encrypted game RPCs. All content and gold
 // are authored LOCAL fixtures; this test makes no native combat/UI claim.
 const directory=mkdtempSync(path.join(tmpdir(),'blustone-mirage-reentry-http-')),file=path.join(directory,'state.json');
-const profileFile=repositoryPath('config/profiles/current-e6-mirage.json'),baselineFile=repositoryPath('config/profiles/current-e6-materials.json');
+const profileFile=repositoryPath('tests/fixtures/historical-game-data/current-e6-mirage.json'),baselineFile=repositoryPath('tests/fixtures/historical-game-data/current-e6-materials.json');
 const profileBytes=readFileSync(profileFile),baselineBytes=readFileSync(baselineFile),profile=JSON.parse(profileBytes.toString('utf8'));
 const previous=new Map(Object.entries(process.env).filter(([key])=>key.startsWith('BLUSTONE_')));
 const compiled=(name:string)=>pathToFileURL(repositoryPath('dist/src/'+name+'.js')).href;

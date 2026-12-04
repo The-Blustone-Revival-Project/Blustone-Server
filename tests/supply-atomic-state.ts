@@ -5,7 +5,7 @@ import path from "node:path";
 import {ServerState} from "../src/state.js";
 import {gameResponse} from "../src/game-routes.js";
 import {earnSpecialSupply,SPECIAL_CLEAR_GOLD} from "../src/special-supply.js";
-import {FIXTURE_FUEL_ID,FIXTURE_FUEL_AP,fuelCycle} from "../src/supply.js";
+import {FIXTURE_FUEL_ID,FIXTURE_FUEL_AP,SECOND_FUEL_ID,fuelCycle} from "../src/supply.js";
 
 const dir=mkdtempSync(path.join(tmpdir(),"blustone-supply-atomic-")),realNow=Date.now;
 const epoch=Date.parse("2026-10-23T12:00:00Z");let now=epoch;Date.now=()=>now;
@@ -15,8 +15,7 @@ function fixture(name:string) {
     const row=state.registerGuest({device_id:`${name}-${i}`},{}).ret_data as any;return {pvid:row.pvid,otp:row.otp};
   });
   const auth=owners[0],game=(state as any).gameByPvid.get(auth.pvid);
-  // Authored already-earned local first-clear records. No native battle or
-  // original economy is asserted; use the same row producer as actual clears.
+  // Imported already-earned local first-clear records precede daily parcels.
   for(const stage of ["n_01_01","n_01_02","n_01_03"])earnSpecialSupply(game.special_supply,stage);
   game.special_supply.rows[0].claimed=true;
   game.ap=10;game.bp=2;game.ap_updated_at=epoch-3_650_000;game.bp_updated_at=epoch-3_650_000;
@@ -27,7 +26,7 @@ function fixture(name:string) {
 type Fixture=ReturnType<typeof fixture>;
 function references(game:any) {
   return {game,special:game.special_supply,rows:game.special_supply.rows,rowRefs:[...game.special_supply.rows],
-    items:game.items,cards:game.starter_cards,recruits:game.recruited_cards,decks:game.decks,login:game.login_bonus};
+    items:game.items,cards:game.starter_cards,recruits:game.recruited_cards,decks:game.decks,login:game.login_bonus,counters:game.economy_counters};
 }
 function unchangedRefs(game:any,refs:ReturnType<typeof references>) {
   assert.equal(game,refs.game);assert.equal(game.special_supply,refs.special);assert.equal(game.special_supply.rows,refs.rows);
@@ -45,6 +44,7 @@ function failedPersistence(f:Fixture,operation:()=>unknown) {
     finally{(f.state as any).stateFile=f.file;rmdirSync(block);if(existsSync(destination+".tmp"))rmSync(destination+".tmp");}
     assert.deepEqual(readFileSync(f.file),bytes);assert.deepEqual(games(f.state),before,"failed claims must not leak rewards, flags, regeneration or anchors into memory");
     unchangedRefs(f.game,refs);
+    assert.equal(f.game.economy_counters,refs.counters);
   }
 }
 function refusedWithoutMutation(f:Fixture,operation:()=>unknown) {
@@ -98,10 +98,11 @@ try {
   failedPersistence(f,claim);
   const success=claim();assert.equal(success.result_code,1);
   const anchor=epoch-50_000,expected=structuredClone(initial);
-  // 3650 elapsed seconds =12 AP periods of300 and2 BP periods of1800.
-  expected.ap=10+12+FIXTURE_FUEL_AP;expected.bp=2+2;expected.ap_updated_at=anchor;expected.bp_updated_at=anchor;
+  // 3650 elapsed seconds =10 AP periods of360 and2 BP periods of1800.
+  expected.ap=10+10+FIXTURE_FUEL_AP;expected.bp=2+2;expected.ap_updated_at=anchor;expected.bp_updated_at=anchor;
   expected.supply_fuel_claim_day=fuelCycle(epoch).day;
-  assert.deepEqual(success.ret_data,{target_inst:{id:FIXTURE_FUEL_ID,status:2},user:{ap:{cur:32,ap_charge_time:Math.ceil(anchor/1000)+300}}});
+  expected.economy_counters={activityTimestamp:epoch};
+  assert.deepEqual(success.ret_data,{target_inst:{id:FIXTURE_FUEL_ID,status:2},user:{ap:{cur:expected.ap,ap_charge_time:Math.ceil(anchor/1000)+360}}});
   assert.deepEqual(f.game,expected);unchangedRefs(f.game,refs);
   assert.deepEqual([f.game.gacha_free_qty,f.game.gacha_iap_qty],[456,123]);
   const settled=readFileSync(f.file),saved=JSON.parse(settled.toString());
@@ -112,6 +113,16 @@ try {
   now=epoch-86_400_000;refusedWithoutMutation(f,claim);now=epoch;
   const cold=new ServerState("http://localhost",f.file);assert.deepEqual((cold as any).gameByPvid.get(f.auth.pvid),expected);
   assert.notEqual(f.call("/supply/ActivityReward",{id:FIXTURE_FUEL_ID},cold).result_code,1);assert.deepEqual(readFileSync(f.file),settled);
+  const second=()=>f.call("/supply/ActivityReward",{id:SECOND_FUEL_ID});
+  now=epoch+6*3_600_000-1;refusedWithoutMutation(f,second);
+  now++;failedPersistence(f,second);
+  const secondSuccess=second();assert.equal(secondSuccess.result_code,1);
+  assert.equal(f.game.economy_counters.activityTimestamp,now);
+  assert.equal(f.game.economy_counters.secondActivityDay,fuelCycle(now).day);
+  refusedWithoutMutation(f,second);
+  now=epoch+86_400_000;
+  refusedWithoutMutation(f,second);
+  assert.equal(claim().result_code,1);
   const boundary=fixture("activity-u32-boundary");boundary.game.ap=0xffff_ffff-FIXTURE_FUEL_AP;
   (boundary.state as any).persist();
   const lastValid=boundary.call("/supply/ActivityReward",{id:FIXTURE_FUEL_ID});

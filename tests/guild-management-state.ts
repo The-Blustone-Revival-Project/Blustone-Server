@@ -4,7 +4,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {repositoryPath} from "../src/paths.js";
 import {guildInfo} from "../src/guild-lobby.js";
-Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-guild.json"),"utf8")).env);
+Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-guild.json"),"utf8")).env);
 const {ServerState}=await import("../src/state.js"),{gameResponse}=await import("../src/game-routes.js");
 const dir=mkdtempSync(path.join(tmpdir(),"blustone-guild-management-"));
 try {

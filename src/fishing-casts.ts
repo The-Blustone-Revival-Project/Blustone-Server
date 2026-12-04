@@ -31,6 +31,7 @@ interface Cast {
   bait:{inst_id:number|string; qty:number}[];
   state:"pending"|"won"|"lost";
   item_inst_id:number|null;
+  settlement?:{on_win:FishingCastPolicy["on_win"]; reference_hash:string};
 }
 export interface FishingCastJournal {
   policy:FishingCastPolicy;
@@ -132,8 +133,19 @@ export function normalizeFishingCasts(raw:unknown,items:readonly Readonly<Fishin
   const base_bindings=[...fishingSaleBindings({"1":row.base_bindings},fishIds)["1"]].map(b=>({...b}));
   const usedIds=new Set(base_bindings.map(b=>String(b.inst_id))),contextUses=new Map<number,number>();
   const input=array(row.casts);
+  let alternateHash: string | undefined;
   const casts=input.map((rawCast,index):Cast=>{
-    const c=object(rawCast,["log_id","context_index","outcome_index","bait","state","item_inst_id"]);
+    const hasSettlement = rawCast !== null && typeof rawCast === "object" && Object.hasOwn(rawCast,"settlement");
+    const c=object(rawCast,["log_id","context_index","outcome_index","bait","state","item_inst_id",...(hasSettlement?["settlement"]:[])]);
+    let settlement: Cast["settlement"];
+    if (hasSettlement) {
+      const terms = object(c.settlement, ["on_win","reference_hash"]);
+      const alternate = policy.on_win === "keep" ? "sell" : "keep";
+      alternateHash ??= fishingReferenceHash(configuredFishingCasts({...policy,on_win:alternate},items,catalogue),items,catalogue);
+      if (terms.on_win !== alternate || terms.reference_hash !== alternateHash)
+        throw new TypeError("Captured fishing settlement differs from its definitions");
+      settlement = {on_win:alternate, reference_hash:alternateHash};
+    }
     const log_id=uint(c.log_id,1),context_index=uint(c.context_index,0,policy.contexts.length-1),context=policy.contexts[context_index];
     const count=contextUses.get(context_index)??0,outcome_index=uint(c.outcome_index,0,context.outcomes.length-1);
     if(log_id!==index+1 || outcome_index!==count%context.outcomes.length)throw new TypeError("Fishing cast log/cycle history is inconsistent");
@@ -151,7 +163,7 @@ export function normalizeFishingCasts(raw:unknown,items:readonly Readonly<Fishin
       item_inst_id=uint(c.item_inst_id,1,Number.MAX_SAFE_INTEGER-1);
       if(usedIds.has(String(item_inst_id)))throw new TypeError("Fishing catch stack identity was reused");usedIds.add(String(item_inst_id));
     }else if(c.item_inst_id!==null)throw new TypeError("Unwon cast cannot own a catch stack");
-    return {log_id,context_index,outcome_index,bait,state:c.state as Cast["state"],item_inst_id};
+    return {log_id,context_index,outcome_index,bait,state:c.state as Cast["state"],item_inst_id,...(settlement ? {settlement} : {})};
   });
   if(!casts.length)throw new TypeError("Fishing journal must contain a real cast");
   return {policy,reference_hash:String(row.reference_hash),base_bindings,casts};
@@ -222,7 +234,9 @@ export function planFishingBegin(game:LocalGameState,pvid:number,policy:FishingC
   if(remaining)throw new TypeError("Insufficient unlocked owned bait for configured cast");
   const outcome_index=journal.casts.filter(c=>c.context_index===context_index).length%policy.contexts[context_index].outcomes.length;
   const log_id=journal.casts.length+1;
-  journal.casts.push({log_id,context_index,outcome_index,bait,state:"pending",item_inst_id:null});
+  // Pending retries above keep the terms accepted on the original Begin.
+  const settlement = policy.on_win !== journal.policy.on_win ? {on_win:policy.on_win,reference_hash} : undefined;
+  journal.casts.push({log_id,context_index,outcome_index,bait,state:"pending",item_inst_id:null,...(settlement ? {settlement} : {})});
   return {journal,changed:true,receipt:{log_id,...structuredClone(policy.contexts[context_index].tuning)}};
 }
 
@@ -265,7 +279,7 @@ export function planFishingEnd(game:LocalGameState,pvid:number,prior:FishingCast
     fish[key]=uint(fish[key]+1,0,key==="g_cnt"?0xffff_ffff:I32);
     // ParseEnd Gb2a9ca retains ret_data in fp; additions are outside user.
     Object.assign(receipt,outcome,{item:[{inst_id,ref_id:outcome.fish_id,added:1}]});
-    if(journal.policy.on_win==="sell") {
+    if((cast.settlement?.on_win ?? journal.policy.on_win)==="sell") {
       const sale=planFishingSale({...game,items,owned_fish,gold},pvid,{[String(pvid)]:fishingCastBindings(journal)},catalogue,fishIds,
         {fish_id:outcome.fish_id,grade:outcome.grade,qty:1},inst_id);
       // AddItem/grade increment run before optional ParseSell removals and

@@ -5,10 +5,11 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {createApp} from '../src/server.js';
 import {ServerState} from '../src/state.js';
-import {FIXTURE_FUEL_ID,FIXTURE_FUEL_AP} from '../src/supply.js';
+import {FIXTURE_FUEL_ID,FIXTURE_FUEL_AP,SECOND_FUEL_ID} from '../src/supply.js';
+import {earnSpecialSupply} from '../src/special-supply.js';
 
 const directory=mkdtempSync(path.join(tmpdir(),'blustone-supply-atomic-http-')),file=path.join(directory,'state.json');
-const clock=Date.now;Date.now=()=>1_800_000_000_999;
+const clock=Date.now;let now=1_800_000_000_999;Date.now=()=>now;
 const context=createApp({baseUrl:'http://127.0.0.1',stateFile:file});
 const listener=context.app.listen(0,'127.0.0.1');
 try {
@@ -38,17 +39,12 @@ try {
   const auth={pvid:String(registered.body.pvid),otp:registered.body.ret_data.otp};
   const entered = await secure('/lobby/Enter', auth);
   assert.equal(entered.body.result_code, 1);
-  assert.equal(entered.body.ret_data.user.ap_charge_time, 1_800_000_301);
+  assert.equal(entered.body.ret_data.user.ap_charge_time, 1_800_000_361);
   assert.equal(entered.body.ret_data.user.bp_charge_time, 1_800_001_801);
-  // Real accepted fixture mission completions earn the two existing LOCAL bonuses.
-  for(const stage_id of ['n_01_01','n_01_02']) {
-    assert.equal((await secure('/mission/Start',{...auth,stage_id})).body.result_code,1);
-    assert.equal((await secure('/mission/Complete',{...auth,stage_id,play_info:'{"clear":1}'})).body.result_code,1);
-  }
   const state=context.state as any,game=state.gameByPvid.get(Number(auth.pvid));
-  assert.equal(game.special_supply.rows.length,2);
+  // A pending first-clear award from an existing calendar must coexist with a new parcel.
+  earnSpecialSupply(game.special_supply,'n_01_01');
   game.gacha_free_qty=17;game.gacha_iap_qty=13;state.persist();
-  const ids=game.special_supply.rows.map((r:any)=>r.id);
   const request=(route:string,extra:Record<string,string>)=>secure(route,{...auth,...extra});
   const failBoth=async(route:string,extra:Record<string,string>)=>{
     for(const kind of ['write','rename']) {
@@ -72,9 +68,14 @@ try {
   const special='/supply/SpecialListReward',activity='/supply/ActivityReward';
   const calendar = '/lobby/V2_GetSupplyInst';
   const loginReward = '/supply/LoginBonusReward';
+  await failBoth('/supply/RefreshSpecialList', {});
+  await failBoth(calendar, {});
   const activityRefresh = await request('/supply/Refresh', {});
   assert.equal(activityRefresh.body.result_code, 1);
   assert.equal(activityRefresh.body.ret_data.login_bonus, undefined);
+  assert.deepEqual(activityRefresh.body.ret_data.special.map((row:any)=>row.gold), [10,500]);
+  assert.deepEqual(activityRefresh.body.ret_data.activity,[{id:FIXTURE_FUEL_ID,status:1},{id:SECOND_FUEL_ID,status:0}]);
+  const ids=game.special_supply.rows.map((r:any)=>r.id);
   assert.equal(game.login_bonus.eligible, 0);
   await failBoth(calendar, {});
   assert.notEqual((await request(loginReward, {target_cnt: '1'})).body.result_code, 1);
@@ -100,13 +101,13 @@ try {
   } finally {
     state.persist = persist;
   }
-  assert.deepEqual(committed, [[7, 2, 1]], 'overlapping visits and due recovery share one commit');
+  assert.deepEqual(committed, [[6, 2, 1]], 'overlapping visits and due recovery share one commit');
   for (const visit of visits) {
     assert.equal(visit.status, 200);
     assert.equal(visit.body.result_code, 1);
     assert.deepEqual(visit.body.ret_data.login_bonus, {cur_value: 1, cycle: 1, cycle_log: []});
   }
-  assert.equal(game.ap, 7);
+  assert.equal(game.ap, 6);
   assert.equal(game.bp, 2);
 
   await failBoth(loginReward, {target_cnt: '1'});
@@ -122,6 +123,7 @@ try {
   assert.deepEqual(game.login_bonus.claimed, [1]);
   assert.deepEqual(bonus.body.ret_data.reward.user, {
     gold: {cur: bonusGold + 100}, vip_exp: {prev: 0, cur: 20},
+    iap: {paid: {prev: 13, cur: 13}, free: {prev: 17, cur: 22}},
   });
   assert.deepEqual(bonus.body.ret_data.inst, {cur_value: 1, cycle: 1, cycle_log: [1]});
   assert.notEqual((await request(loginReward, {target_cnt: '1'})).body.result_code, 1);
@@ -130,10 +132,10 @@ try {
   const firstGold=game.gold;
   const first=await request(special,{id_list:JSON.stringify([ids[0]])});assert.equal(first.body.result_code,1);
   assert.deepEqual(first.body.ret_data,{target_inst_id:[ids[0]],user:{gold:{prev:firstGold,cur:firstGold+10}}});
-  assert.equal(game.gacha_free_qty,17);assert.equal(game.gacha_iap_qty,13);
+  assert.equal(game.gacha_free_qty,22);assert.equal(game.gacha_iap_qty,13);
   await failBoth(special,{id_list:JSON.stringify(ids)});
   const second=await request(special,{id_list:JSON.stringify(ids)});assert.equal(second.body.result_code,1);
-  assert.equal(second.body.ret_data.user.gold.cur,firstGold+20);
+  assert.equal(second.body.ret_data.user.gold.cur,firstGold+510);
   const settled=readFileSync(file);mkdirSync(file+'.tmp');
   try {assert.deepEqual((await request(special,{id_list:JSON.stringify(ids)})).body.ret_data,{target_inst_id:ids});}
   finally {rmdirSync(file+'.tmp');}
@@ -143,15 +145,32 @@ try {
   const reward=await request(activity,{id:FIXTURE_FUEL_ID});assert.equal(reward.body.result_code,1);
   assert.deepEqual(reward.body.ret_data.target_inst,{id:FIXTURE_FUEL_ID,status:2});
   assert.equal(reward.body.ret_data.user.ap.cur,game.max_ap+FIXTURE_FUEL_AP);assert.equal(game.bp,game.max_bp);
-  assert.equal(reward.body.ret_data.user.ap.ap_charge_time,1_800_000_301);
+  assert.equal(reward.body.ret_data.user.ap.ap_charge_time,1_800_000_361);
   assert.equal(reward.body.ret_data.user.ap.prev,undefined,'Native Activity AP branch reads only cur/time');
-  assert.equal(game.gacha_free_qty,17);assert.equal(game.gacha_iap_qty,13);
+  assert.equal(game.gacha_free_qty,22);assert.equal(game.gacha_iap_qty,13);
+  assert.notEqual((await request(activity,{id:SECOND_FUEL_ID})).body.result_code,1);
+  now += 6*3_600_000 - 1;
+  assert.notEqual((await request(activity,{id:SECOND_FUEL_ID})).body.result_code,1);
+  now++;
+  await failBoth(activity,{id:SECOND_FUEL_ID});
+  const secondFuel=await request(activity,{id:SECOND_FUEL_ID});
+  assert.deepEqual(secondFuel.body.ret_data.target_inst,{id:SECOND_FUEL_ID,status:2});
+  assert.equal(secondFuel.body.ret_data.user.ap.cur,game.max_ap+2*FIXTURE_FUEL_AP);
+  assert.notEqual((await request(activity,{id:SECOND_FUEL_ID})).body.result_code,1);
   const final=readFileSync(file);assert.notEqual((await request(activity,{id:FIXTURE_FUEL_ID})).body.result_code,1);
   new ServerState(base,file);assert.deepEqual(readFileSync(file),final);
   const cold=new ServerState(base,file);
   assert.notEqual(cold.claimActivitySupply({...auth,id:FIXTURE_FUEL_ID},{}).result_code,1);
+  assert.notEqual(cold.claimActivitySupply({...auth,id:SECOND_FUEL_ID},{}).result_code,1);
   assert.notEqual(cold.claimLoginBonus({...auth,target_cnt:'1'},{}).result_code,1);
   assert.deepEqual(readFileSync(file),final);
+  now += 86_400_000;
+  await failBoth(calendar, {});
+  const next=(await request(calendar, {})).body.ret_data;
+  assert.deepEqual(next.activity,[{id:FIXTURE_FUEL_ID,status:1},{id:SECOND_FUEL_ID,status:0}]);
+  assert.deepEqual(next.special.map((row:any)=>row.gold),[500]);
+  assert.ok(next.special[0].id>ids[1]);
+  assert.equal(next.login_bonus.cur_value,2);
 } finally {
   await new Promise<void>((resolve,reject)=>listener.close(error=>error?reject(error):resolve()));Date.now=clock;
   assert.ok(path.resolve(directory).startsWith(path.resolve(tmpdir())+path.sep));rmSync(directory,{recursive:true,force:true});

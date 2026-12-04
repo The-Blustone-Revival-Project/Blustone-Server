@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { ServerState } from "./legacy-state-fixture.js";
 import { gameResponse } from "../src/game-routes.js";
-import { LOGIN_BONUS_DAYS, LOGIN_BONUS_GOLD, LOGIN_BONUS_VIP_EXP, loginBonusReference, normalizeLoginBonus } from "../src/login-bonus.js";
+import { LOGIN_BONUS_DAYS, LOGIN_BONUS_GOLD, LOGIN_BONUS_VIP_EXP, loginBonusInstance, loginBonusReference, normalizeLoginBonus, observeLoginBonus } from "../src/login-bonus.js";
 import { normalizeLocalGameState } from "../src/game.js";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "blustone-login-bonus-"));
@@ -22,9 +22,11 @@ try {
   const reference = loginBonusReference();
   assert.equal(reference.length, LOGIN_BONUS_DAYS);
   assert.deepEqual(reference.map((row) => row.target_cnt), Array.from({ length: 28 }, (_, i) => i + 1));
-  assert.ok(reference.every((row) => row.gold === LOGIN_BONUS_GOLD && row.item_list === "[]" && row.card_list === "[]"));
+  assert.ok(reference.every((row) => row.gold === LOGIN_BONUS_GOLD && row.card_list === "[]"));
+  assert.deepEqual(reference.slice(0, 7).map(row => row.free_iap), [5, 5, 5, 5, 5, 5, 30]);
+  assert.deepEqual(reference.filter(row => row.item_list !== "[]").map(row => row.target_cnt), [4, 11, 18, 25]);
   const stable = JSON.stringify([game.starter_cards, game.recruited_cards, game.items, game.decks, game.tutorial, game.stage_achievements]);
-  const gold = game.gold;
+  const gold = game.gold, startFree = game.gacha_free_qty, startPaid = game.gacha_iap_qty;
   assert.equal(game.vip_exp, 0, "old profiles start at zero without retroactive claim awards");
   assert.equal(normalizeLocalGameState({}).vip_exp, 0);
   for (const vip_exp of [-1, 0x100000000, 0.5, "20"]) {
@@ -56,6 +58,7 @@ try {
   assert.equal(receipt.ret_data.reward.user.gold.cur, gold + LOGIN_BONUS_GOLD);
   assert.deepEqual(receipt.ret_data.reward.user.vip_exp, { prev: 0, cur: LOGIN_BONUS_VIP_EXP });
   assert.equal(game.vip_exp, LOGIN_BONUS_VIP_EXP);
+  assert.deepEqual(receipt.ret_data.reward.user.iap, { paid: { prev: startPaid, cur: startPaid }, free: { prev: startFree, cur: startFree + 5 } });
   assert.equal(receipt.ret_data.user, undefined, "LoginBonus nested reward parent differs from legacy AttendReward");
   assert.deepEqual(receipt.ret_data.inst, { cur_value: 1, cycle: 1, cycle_log: [1] });
   assert.equal(receipt.ret_data.dailyquest_min_stage, "");
@@ -92,18 +95,55 @@ try {
   (state as any).persist = originalPersist;
   assert.equal(claim(2).result_code, 1);
   assert.equal(game.vip_exp, 2 * LOGIN_BONUS_VIP_EXP);
-  for (let i = 0; i < 35; i++) { now += 86_400_000; read(); }
-  assert.equal(read().cur_value, LOGIN_BONUS_DAYS, "local one-time calendar caps, no invented new cycle");
-  assert.equal(game.gold, gold + 2 * LOGIN_BONUS_GOLD, "unclaimed visits do not pay");
-  assert.equal(game.vip_exp, 2 * LOGIN_BONUS_VIP_EXP, "visits and rejected claims cannot award Veteran EXP");
-  assert.equal(JSON.stringify([game.starter_cards, game.recruited_cards, game.items, game.decks, game.tutorial, game.stage_achievements]), stable);
+  assert.equal(game.gacha_free_qty, startFree + 10);
+  for (let day = 3; day <= 4; day++) { now += 86_400_000; assert.equal(read().cur_value, day); }
+  const beforeCoupon = JSON.stringify(game), couponItems = game.items;
+  (state as any).persist = () => { throw new Error("simulated coupon commit failure"); };
+  assert.throws(() => claim(4), /simulated coupon commit failure/);
+  assert.equal(JSON.stringify(game), beforeCoupon);
+  assert.equal(game.items, couponItems);
+  (state as any).persist = originalPersist;
+  game.gacha_free_qty = 0xffffffff;
+  assert.notEqual(claim(4).result_code, 1);
+  assert.equal(game.items, couponItems);
+  game.gacha_free_qty = startFree + 10;
+  const coupon = claim(4);
+  assert.equal(coupon.result_code, 1);
+  const [granted] = coupon.ret_data.reward.item;
+  assert.deepEqual(granted, { inst_id: game.items.find(item => item.ref_id === "local_ap_coupon")!.inst_id, ref_id: "local_ap_coupon", added: 1 });
+  assert.notEqual(claim(4).result_code, 1);
+  for (let day = 5; day <= 7; day++) { now += 86_400_000; read(); }
+  assert.equal(claim(7).result_code, 1);
+  assert.equal(game.gacha_free_qty, startFree + 45);
+  for (let day = 8; day <= 28; day++) { now += 86_400_000; read(); }
+  assert.equal(read().cur_value, LOGIN_BONUS_DAYS, "the native page contains four weeks");
+  assert.equal(game.gold, gold + 4 * LOGIN_BONUS_GOLD, "unclaimed visits do not pay");
+  assert.equal(game.vip_exp, 4 * LOGIN_BONUS_VIP_EXP);
+  assert.equal(JSON.stringify([game.starter_cards, game.recruited_cards, couponItems, game.decks, game.tutorial, game.stage_achievements]), stable);
   game.gold = 0xffffffff - LOGIN_BONUS_GOLD;
   const maxReceipt = claim(LOGIN_BONUS_DAYS);
   assert.equal(maxReceipt.result_code, 1);
   assert.equal(maxReceipt.ret_data.reward.user.gold.cur, 0xffffffff);
+  const oldClaims = game.login_bonus.claimed, page = JSON.stringify(game.login_bonus);
+  now += 86_400_000;
+  (state as any).persist = () => { throw new Error("simulated calendar rollover failure"); };
+  assert.throws(read, /simulated calendar rollover failure/);
+  assert.equal(JSON.stringify(game.login_bonus), page);
+  assert.equal(game.login_bonus.claimed, oldClaims);
+  (state as any).persist = originalPersist;
+  assert.deepEqual(read(), { cur_value: 1, cycle: 2, cycle_log: [] });
+  state = new ServerState("http://localhost", file);
+  assert.deepEqual(read(), { cur_value: 1, cycle: 2, cycle_log: [] });
+  assert.notEqual(claim(LOGIN_BONUS_DAYS).result_code, 1);
+  const legacy = normalizeLoginBonus({ last_visit_day: 1, eligible: 28, claimed: [1, 7] });
+  assert.equal(observeLoginBonus(legacy, 3 * 86_400_000), true);
+  assert.deepEqual(loginBonusInstance(legacy), { cur_value: 28, cycle: 1, cycle_log: [1, 7] });
+  legacy.claimed.push(28);
+  assert.equal(observeLoginBonus(legacy, 4 * 86_400_000), true);
+  assert.deepEqual(loginBonusInstance(legacy), { cur_value: 1, cycle: 2, cycle_log: [] });
   const other = state.registerGuest({ device_id: "other-calendar" }, {}).ret_data as { otp: string };
   assert.notEqual(gameResponse(state, "/supply/LoginBonusReward", { ...other, target_cnt: 28 }).result_code, 1);
   assert.throws(() => normalizeLoginBonus({ last_visit_day: 1, eligible: 0, claimed: [] }), /Malformed/);
   assert.throws(() => normalizeLoginBonus({ last_visit_day: 1, eligible: 2, claimed: [1, 1] }), /Malformed/);
-  console.log("Login bonus: native reference strings/receipt parents, actual visits, bounded calendar, exact claims, restart/rollback/capacity/isolation and no auto-grants passed; native UI pending.");
+  console.log("Login bonus: native reference strings/receipt parents, actual visits, weekly Manda and Coupon awards, page rollover, exact claims, restart/rollback/capacity/isolation and no auto-grants passed; native UI pending.");
 } finally { Date.now = realNow; rmSync(dir, { recursive: true, force: true }); }

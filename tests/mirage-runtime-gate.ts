@@ -6,7 +6,7 @@ import {createApp} from "../src/server.js";
 import {repositoryPath} from "../src/paths.js";
 
 const directory=mkdtempSync(path.join(tmpdir(),"blustone-mirage-gate-")),file=path.join(directory,"state.json");
-const previous={...process.env},profile=JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-mirage.json"),"utf8"));
+const previous={...process.env},profile=JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-mirage.json"),"utf8"));
 const enemy={ref_id:"003",hp_percent:10000,rank:3,rank_up_cnt:0,overcome_cnt:0,exp:0,
   skill_1_level:1,skill_2_level:1,skill_3_level:1,skill_4_level:0,skill_5_level:0};
 const policy={enrollment:"rank-exp-id-projection",floor:1,bg_res:"MIRAGE_BG_G",dlg_begin:"",dlg_end:"",res_prefix:"MRG",res_postfix_list:["002"],

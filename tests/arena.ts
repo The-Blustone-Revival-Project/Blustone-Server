@@ -100,21 +100,19 @@ try {
   try {
     delete process.env.BLUSTONE_LAB_ARENA_WEEKLY_PREVIEW;
     assert.deepEqual(battleReference(new ServerState("http://localhost")).weekly_reward, [
-      { min_ranking: 1, max_ranking: 999999, user_exp: 0, gold: 0, honor: 0, free_iap: 0, item_list: [] },
+      { min_ranking: 1, max_ranking: 1, user_exp: 0, gold: 0, honor: 200, free_iap: 30, item_list: [] },
     ]);
     process.env.BLUSTONE_LAB_ARENA_WEEKLY_PREVIEW = "1";
     const previewState = new ServerState("http://localhost");
     const items = (gameResponse(previewState, "/reference/GetItem", {})?.ret_data as {
       item: { id: string; thumbnail_id: string }[];
     }).item;
-    assert.deepEqual(items.filter(row => row.id === "FMD1").map(row => row.thumbnail_id), ["IT_FMD"]);
+    assert.deepEqual(items.filter(row => row.id === "FMD1").map(row => row.thumbnail_id), ["IT_FMD_S"]);
     delete process.env.BLUSTONE_LAB_ARENA_WEEKLY_PREVIEW;
     const rows = battleReference(previewState).weekly_reward;
     assert.deepEqual(rows.map(({ min_ranking, max_ranking, honor, free_iap }) =>
       [min_ranking, max_ranking, honor, free_iap]), [
-      [11, 20, 2100, 500], [21, 30, 2000, 475],
-      [31, 50, 1900, 450], [51, 70, 1800, 425], [71, 100, 1700, 400],
-      [101, 130, 1600, 375], [131, 180, 1500, 350],
+      [1, 1, 200, 30],
     ]);
     assert.ok(rows.every(row => row.item_list.length === 0));
     assert.equal((action("Enter").ret_data as { user: { is_weekly_reward: number } }).user.is_weekly_reward, 0);
@@ -124,7 +122,9 @@ try {
     else process.env.BLUSTONE_LAB_ARENA_WEEKLY_PREVIEW = previewFlag;
   }
   assert.equal(state.setDeck({ ...auth, deck_info: [{ type: 4, list: [2, 0, 0, 0, 0] }] }, {}).result_code, 1);
-  const start = { target_pvid: ARENA_RIVAL_PVID, bid: "0", is_revenge: "0", is_friendship: "0" };
+  const peer = state.registerGuest({device_id:"arena-registered-defender"},{}).ret_data as {pvid:number;otp:string};
+  assert.equal(state.arenaAction("/arena/Enter",peer,{}).result_code,1);
+  const start = { target_pvid: peer.pvid, bid: "0", is_revenge: "0", is_friendship: "0" };
   for (const invalid of [{ target_pvid: 999 }, { bid: 1 }, { is_friendship: 1 }, { is_revenge: 1 }, { bid: true }]) {
     const before = JSON.stringify(game);
     assert.notEqual(action("BattleStart", { ...start, ...invalid }).result_code, 1);
@@ -138,7 +138,7 @@ try {
   const firstDeadline = Date.parse("2026-10-04T12:30:01Z") / 1000;
   assert.equal(first.user.bp_charge_time, firstDeadline);
   assert.equal(first.user.bp.cur, undefined, "native Start consumes scalar resources");
-  assert.equal(first.arena.combat_info.battle.pvid, ARENA_RIVAL_PVID);
+  assert.equal(first.arena.combat_info.battle.pvid, peer.pvid);
   assert.deepEqual(game.arena.active?.deck_inst_ids, [2]);
   assert.equal(action("BattleStart", start).result_code, 1);
   assert.equal(game.bp, bp - 1, "active start replay costs once");
@@ -161,14 +161,14 @@ try {
   state.toggleCardLock({ ...auth, target_inst_id: 2 }, {});
   const metrics = { is_win: 1, clear_time: 2, dead_cnt: 0, player_total_hp: 100,
     player_total_hp_max: 100, enemy_total_hp: 0, enemy_total_hp_max: 300, atk_max: 181, atk_total: 300, atk_cnt: 2 };
-  const complete = { target_pvid: ARENA_RIVAL_PVID, is_revenge: 0, play_info: JSON.stringify(metrics) };
+  const complete = { target_pvid: peer.pvid, is_revenge: 0, play_info: JSON.stringify(metrics) };
   const beforeBad = JSON.stringify(game);
   assert.notEqual(action("BattleComplete", { ...complete, play_info: { ...metrics, is_win: 2 } }).result_code, 1);
   assert.equal(JSON.stringify(game), beforeBad);
   const honor = game.honor, xp = Number(game.starter_cards.find((row) => row.inst_id === 2)!.exp);
   const receipt = action("BattleComplete", complete).ret_data as any;
   assert.deepEqual(receipt.user.battle.win, { prev: 0, cur: 1 });
-  assert.deepEqual(receipt.user.honor, { prev: honor, cur: honor + 10 });
+  assert.deepEqual(receipt.user.honor, { prev: honor, cur: honor + 25 });
   assert.deepEqual(receipt.card, { "2": { prev: xp, cur: xp } }, "case4 snapshot, no invented XP reward");
   assert.equal(receipt.user.ap, undefined); assert.equal(receipt.user.bp, undefined);
   assert.equal(game.arena.active, null); assert.equal(game.ap, ap);
@@ -177,7 +177,7 @@ try {
   assert.deepEqual(action("BattleComplete", complete).ret_data, receipt, "lost response retry retains original deltas");
   assert.equal(JSON.stringify(game), settled, "repeated settled Complete has no reward");
   state = new ServerState("http://localhost", filename); game = state.gameFor(state.accountFor(auth, {}));
-  assert.equal(game.arena.win, 1); assert.equal(game.honor, honor + 10);
+  assert.equal(game.arena.win, 1); assert.equal(game.honor, honor + 25);
   assert.deepEqual(action("BattleComplete", complete).ret_data, receipt, "receipt survives restart");
   const lobby = state.lobbyEnter(auth, {}).ret_data as any;
   assert.equal(lobby.battle.win, 1); assert.equal(lobby.battle.rating_point, game.arena.rating_point);
@@ -190,7 +190,7 @@ try {
     "spending below cap preserves the partially elapsed interval");
   const loss = action("BattleComplete", { ...complete, play_info: { ...metrics, is_win: 0, enemy_total_hp: 200 } }).ret_data as any;
   assert.deepEqual(loss.user.battle.lose, { prev: 0, cur: 1 });
-  assert.deepEqual(loss.user.honor, { prev: honor + 10, cur: honor + 10 });
+  assert.deepEqual(loss.user.honor, { prev: honor + 25, cur: honor + 25 });
   assert.equal(game.arena.win, 1);
   assert.equal(action("BattleStart", start).result_code, 1);
   for (let i = 0; i < 5; i++) {

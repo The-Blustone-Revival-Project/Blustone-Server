@@ -4,7 +4,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {repositoryPath} from "../src/paths.js";
 import {BADWORD_SOURCE,originalBadwordLocale,originalBadwordMatcher} from "../src/badword-source.js";
-Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-guild.json"),"utf8")).env);
+Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-guild.json"),"utf8")).env);
 const {ServerState}=await import("../src/state.js");const {gameResponse}=await import("../src/game-routes.js");
 const corpus=readFileSync(repositoryPath(BADWORD_SOURCE.path));
 // Select from the pinned corpus without copying or printing its contents.

@@ -4,7 +4,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {repositoryPath} from "../src/paths.js";
 import {GEM_STAT_KEYS} from "../src/gem-combinations.js";
-Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-materials.json"),"utf8")).env);
+Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-materials.json"),"utf8")).env);
 const equipment={id:"AUTHORED_WEAPON",type:1,rank:1,awk_step:0,...Object.fromEntries(GEM_STAT_KEYS.map(key=>[key,"0"])),atk:"10000",atk_up:"2000"};
 process.env.BLUSTONE_EQUIPMENT_REFERENCE_JSON=JSON.stringify({"001":[equipment,{...equipment,id:"AUTHORED_ARMOR",type:2},{...equipment,id:"AUTHORED_ACCESSORY",type:3}]});
 const {ServerState}=await import("../src/state.js"),{gameResponse}=await import("../src/game-routes.js");

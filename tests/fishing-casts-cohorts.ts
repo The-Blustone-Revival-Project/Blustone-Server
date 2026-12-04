@@ -1,3 +1,4 @@
+import {mergeCardBook} from "../src/game.js";
 import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -21,7 +22,7 @@ try{
  const peerRaw=initial.registerGuest({device_id:'cohort-peer'},{}).ret_data as any,peer={pvid:peerRaw.pvid,otp:peerRaw.otp};
  const game=(initial as any).gameByPvid.get(actor.pvid);
  game.starter_cards=[cardInstance(1000001,'003',rank)];game.recruited_cards=[];game.leader_inst_id=1000001;game.next_card_inst_id=1000002;game.decks=[{type:1,list:[1000001,0,0,0,0]}];
- game.card_book=[...game.card_book.filter((row:any)=>row.ref_id!=='003'),{ref_id:'003',rank}];game.gacha_free_qty=20;game.gacha_iap_qty=10;
+ game.card_book=mergeCardBook(game.card_book,[{ref_id:'003',rank}]);game.gacha_free_qty=20;game.gacha_iap_qty=10;
  const baitId=4_294_967_321;game.items=[{inst_id:baitId,ref_id:'LU003',qty:12,lock:0}];game.next_item_inst_id=baitId+1;
  game.ap=1;game.bp=1;game.ap_updated_at=Date.now()-86400000;game.bp_updated_at=game.ap_updated_at;(initial as any).persist();
  const mirage=(suffix:string,extra:object={})=>initial.mirageAction('/mirage/'+suffix,{...actor,...extra},{}) as any;

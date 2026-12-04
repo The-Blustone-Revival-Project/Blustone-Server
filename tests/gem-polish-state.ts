@@ -3,7 +3,7 @@ import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,rmdirSync,rmSync} from 
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {repositoryPath} from "../src/paths.js";
-Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-gems.json"),"utf8")).env);
+Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-gems.json"),"utf8")).env);
 const {ServerState}=await import("../src/state.js"),{gameResponse}=await import("../src/game-routes.js");
 const {configuredGemPolish,planGemPolish}=await import("../src/gem-polish.js");
 const {parseStateWithGemIds}=await import("../src/gem-wire.js");

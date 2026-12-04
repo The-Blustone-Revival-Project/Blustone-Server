@@ -256,8 +256,41 @@ try {
   assert.deepEqual(zeroWon.ret_data.sell.item,[{inst_id:baitId+1,qty:1}]);
   assert.deepEqual(zeroWon.ret_data.sell.sell_result,{fish_id:castFish.id,b_cnt:0,s_cnt:0,g_cnt:0});
   assert.equal(JSON.parse(readFileSync(zeroSaleFile,"utf8")).gameStates[0][1].items.at(-1).qty,0);
-  // A lab may switch to an unused guest without retuning the inactive journal.
-  assert.throws(()=>new ServerState("http://localhost",saleFile,options),/differs from captured casts/);
+  // Both directions preserve the terms of an already accepted cast through a restart.
+  const mixedFile=path.join(dir,"mixed-cast-terms.json");
+  writeFileSync(mixedFile,autoPending);
+  const mixed=(terms:"keep"|"sell") => new ServerState("http://localhost",mixedFile,castOptions(terms));
+  const casting=(owner:ServerState,suffix:string,args:Record<string,unknown>) =>
+    gameResponse(owner,"/fishing/"+suffix,{...auth,...args}) as any;
+  const switchedToKeep=mixed("keep");
+  assert.equal(casting(switchedToKeep,"Begin",castContext).ret_data.log_id,1);
+  assert.deepEqual(readFileSync(mixedFile),autoPending);
+  assert.equal(casting(switchedToKeep,"EndWithSell",{log_id:1,is_win:1}).ret_data.sell.user.gold.cur,10011);
+  assert.equal(casting(switchedToKeep,"Begin",castContext).ret_data.log_id,2);
+  const switchedBack=mixed("sell");
+  const keptAfterRestart=casting(switchedBack,"EndWithSell",{log_id:2,is_win:1});
+  assert.equal(keptAfterRestart.result_code,1);
+  assert.equal(keptAfterRestart.ret_data.sell,undefined);
+  assert.equal(casting(switchedBack,"Begin",castContext).ret_data.log_id,3);
+  assert.ok(casting(switchedBack,"EndWithSell",{log_id:3,is_win:1}).ret_data.sell);
+  const mixedSave=JSON.parse(readFileSync(mixedFile,"utf8"));
+  assert.equal(mixedSave.gameStates[0][1].items.find((item:any)=>item.inst_id===baitId+2).qty,1);
+  mixedSave.fishingCasts[0][1].casts[1].settlement.reference_hash="invalid";
+  writeFileSync(mixedFile,JSON.stringify(mixedSave));
+  assert.throws(()=>mixed("sell"),/Captured fishing settlement/);
+  writeFileSync(mixedFile,pendingBytes);
+  const newSale=mixed("sell");
+  assert.equal(casting(newSale,"EndWithSell",{log_id:1,is_win:1}).ret_data.sell,undefined);
+  assert.equal(casting(newSale,"Begin",castContext).ret_data.log_id,2);
+  const changedPrices=castOptions("sell");
+  changedPrices.fishingCatalogue.prices[0].s_price++;
+  assert.throws(()=>new ServerState("http://localhost",mixedFile,changedPrices),/Captured fishing settlement/);
+  const saleAfterRestart=casting(mixed("keep"),"EndWithSell",{log_id:2,is_win:1});
+  assert.equal(saleAfterRestart.result_code,1);
+  assert.deepEqual(saleAfterRestart.ret_data.sell.item,[{inst_id:baitId+2,qty:1}]);
+  assert.equal(JSON.parse(readFileSync(mixedFile,"utf8")).gameStates[0][1].items.find((item:any)=>item.inst_id===baitId+1).qty,1);
+
+  // The lab owner restriction still isolates another guest's inventory.
   const preservedAuto=JSON.parse(readFileSync(saleFile,"utf8"));
   try {
     process.env.BLUSTONE_LAB_FISHING_CAST_PVID=String(peer.pvid);

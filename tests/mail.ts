@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { ServerState } from "./legacy-state-fixture.js";
 import { gameResponse } from "../src/game-routes.js";
-import { LOCAL_MAIL_SENDER, mailboxRequest, normalizeMail } from "../src/mail.js";
+import { deliverPlayerMail, deliverSocialCoupon, emptyMail, LOCAL_MAIL_SENDER, mailboxRequest, normalizeMail } from "../src/mail.js";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "blustone-mail-"));
 const file = path.join(dir, "state.json");
@@ -60,7 +60,7 @@ try {
   const other = state.registerGuest({ device_id: "other-mail" }, {}).ret_data as { otp: string };
   assert.notEqual(gameResponse(state, "/message/Read", { ...other, target_list: String(row.id) }).result_code, 1);
   assert.equal(req("TakeAttachment", { target_list: String(row.id) }).result_code === 1, false, "no false attachment success");
-  assert.notEqual(req("Send", { receiver_pvid: 1, content: "unused" }).result_code, 1, "outbound transport remains disabled");
+  assert.notEqual(req("Send", { receiver_pvid: 1, content: "unused" }).result_code, 1, "the system notice identity cannot receive player mail");
   assert.deepEqual(req("Read", { target_list: String(row.id) }).ret_data, { unread_count: 0, target_list: [row.id] });
   const readState = JSON.stringify(game);
   req("Read", { target_list: String(row.id) }); assert.equal(JSON.stringify(game), readState);
@@ -110,5 +110,23 @@ try {
   assert.equal(writes, 1);
   assert.deepEqual(req("GetSentList", page).ret_data, { unread_count: 0, list: [] });
   assert.throws(() => normalizeMail({ next_id: 1, victory_notice_sent: false, received: [{ id: 1 }] }), /Malformed/);
+  const textSend=(content:string)=>deliverPlayerMail({pvid:2,nickname:"Sender"},{pvid:3,nickname:"Recipient"},
+    emptyMail(),emptyMail(),content,0);
+  for (const text of ["雪".repeat(400),"🌙".repeat(200)]) {
+    const sent=textSend(text);
+    assert.equal(sent.inbox.received[0].content,text);
+    assert.deepEqual(normalizeMail(sent.outbox),sent.outbox);
+    assert.throws(()=>textSend(text+"a"),/Invalid mail text/);
+  }
+  assert.throws(()=>textSend("\ud800"),/Invalid mail text/);
+  let backlog = emptyMail();
+  for (let week=0; week<101; week++) backlog=deliverSocialCoupon(backlog,week*7*86400_000);
+  const savedBacklog=normalizeMail(backlog);
+  assert.equal(savedBacklog.received.length,101);
+  const listPage=(start:number)=>mailboxRequest("/message/GetReceivedList",{start,length:100},savedBacklog,1,"Fixture",()=>{});
+  const first=listPage(0), last=listPage(100);
+  assert.ok("data" in first && Array.isArray(first.data.list) && first.data.list.length===100);
+  assert.ok("data" in last && Array.isArray(last.data.list) && last.data.list[0].id===1);
+  assert.throws(()=>normalizeMail({...savedBacklog,received:[{...savedBacklog.received[0],is_archived:1}]}),/Malformed/);
   console.log("Mail: earned notice, native receipts, read/archive/delete restart/replay, atomic deletion validation and account isolation passed; native UI pending.");
 } finally { rmSync(dir, { recursive: true, force: true }); }

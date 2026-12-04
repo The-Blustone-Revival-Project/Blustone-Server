@@ -3,11 +3,11 @@ import {readFileSync,writeFileSync,mkdtempSync,mkdirSync,rmdirSync,rmSync} from 
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {repositoryPath} from "../src/paths.js";
-Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-guild.json"),"utf8")).env);
+Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-guild.json"),"utf8")).env);
 const {ServerState}=await import("../src/state.js"),{gameResponse}=await import("../src/game-routes.js");
 const {cardInstance}=await import("../src/bootstrap.js"),{trainingPrices,trainingCurve}=await import("../src/training.js");
 // Authored price/benefit probes; original numerical tables remain unknown.
-trainingPrices.level[0]=101;trainingPrices.rank[0]=1001;
+trainingPrices.level[0]=101;trainingPrices.rank[1]=1001;
 const dir=mkdtempSync(path.join(tmpdir(),"blustone-guild-training-"));
 try{
   const file=path.join(dir,"state.json"),initial=new ServerState("http://localhost",file);

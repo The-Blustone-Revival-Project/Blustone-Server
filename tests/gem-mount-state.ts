@@ -4,7 +4,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {repositoryPath} from "../src/paths.js";
 import {parseGemMountRequest} from "../src/gem-mount.js";
-const profile=JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-gems.json"),"utf8"));Object.assign(process.env,profile.env);
+const profile=JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-gems.json"),"utf8"));Object.assign(process.env,profile.env);
 const {ServerState}=await import("../src/state.js");
 const ref={id:"AUTHORED_GEM",name:"Authored",desc:"",res_id:"G_1_001_R1",set_effect_id:1,rank:1,target:1};
 const gem={ref_id:ref.id,inst_id:"9007199254740993",rank:1,level:1,position:0,target_inst_id:"0",ability:"opaque",abilities:null};

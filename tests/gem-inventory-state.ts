@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {repositoryPath} from "../src/paths.js";
 import {GEM_STAT_KEYS} from "../src/gem-combinations.js";
 import {parseStateWithGemIds} from "../src/gem-wire.js";
-const profile=JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-gems.json"),"utf8"));
+const profile=JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-gems.json"),"utf8"));
 Object.assign(process.env,profile.env);
 const {ServerState}=await import("../src/state.js");
 const {cardInstance}=await import("../src/bootstrap.js");

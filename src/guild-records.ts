@@ -13,7 +13,7 @@ export function establishedGuildRecords(raw:unknown,accounts:ReadonlyMap<number,
   const knownAccounts=new Set(accounts.keys()),knownEmblems=new Set<string>(GUILD_SPRITE_EMBLEMS);
   const guildIds=new Set<number>(),memberIds=new Set<number>();
   const keys=new Set(["id","name","type","fc_point_limit","contribution","region","emblem_id","desc","rank","gvg_win_cnt","gvg_inf_win_cnt","members","member_cnt","banished","invited_guests"]);
-  const memberKeys=new Set(["pvid","contribution","newbie","role","fc_point"]);
+  const memberKeys=new Set(["pvid","contribution","newbie","role","fc_point","blitzAutoAt"]);
   return raw.map(value=>{
     if(!value||typeof value!=="object"||Array.isArray(value)||Object.keys(value).some(key=>!keys.has(key)))
       throw new TypeError("Malformed or unsupported established Guild record");
@@ -32,6 +32,14 @@ export function establishedGuildRecords(raw:unknown,accounts:ReadonlyMap<number,
       if(memberIds.has(member.pvid)) throw new TypeError("Account has conflicting Guild memberships");
       memberIds.add(member.pvid);
     }
-    return info;
+    // Keep the schedule in the saved membership. guildInfo intentionally projects public fields only.
+    const members=info.members.map((member,i)=>{
+      const at=source.members[i].blitzAutoAt;
+      if (at===undefined) return member;
+      if (!Number.isInteger(at) || at<=0 || at>0x7fffffff || at%604800!==0)
+        throw new TypeError("Invalid Guild Blitz auto-registration deadline"); // Thursday, 00:00 UTC
+      return {...member,blitzAutoAt:at};
+    });
+    return {...info,members};
   });
 }

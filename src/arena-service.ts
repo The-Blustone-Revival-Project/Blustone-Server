@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { ARENA_BP_COST, ARENA_DECK_TYPE, ARENA_DEFENSE_DECK_TYPE, ARENA_RIVAL_PVID, arenaProfile, arenaRival, arenaSeason, matchesArenaAttempt, type ArenaReceipt } from "./arena.js";
+import { ARENA_BP_COST, ARENA_DECK_TYPE, ARENA_DEFENSE_DECK_TYPE, ARENA_RIVAL_PVID, arenaProfile, arenaRival, arenaSeason, matchesArenaAttempt, type ArenaOpponent, type ArenaReceipt } from "./arena.js";
 import { regenerateResources, resourceChargeTime, type LocalGameState } from "./game.js";
 import type {ArenaComments} from "./arena-comments.js";
 
@@ -21,21 +21,25 @@ function arenaDeck(game: LocalGameState) {
  * mutation belongs here. BP1, honor10, rating±10 and six wins per league are
  * explicitly local policies; original economics are still unknown. */
 export function arenaRequest(route: string, payload: Record<string, unknown>, pvid: number,
-    game: LocalGameState, persist: () => void,comments?:ArenaComments,rank=1,seasonNo=1): Result {
+    game: LocalGameState, persist: () => void,comments?:ArenaComments,rank=1,seasonNo=1,rivals:ArenaOpponent[]=[arenaRival(seasonNo)],now=Date.now()): Result {
   // Entry, Start and Complete change only these fields. Keep the original
   // nested objects/arrays so a failed write or rename leaves a retryable live
   // attempt and exactly the prior BP, reward, receipt and formation state.
   const arena=game.arena,beforeArena={...arena},deckCount=game.decks.length;
   const before={ap:game.ap,ap_updated_at:game.ap_updated_at,
     bp:game.bp,bp_updated_at:game.bp_updated_at,honor:game.honor};
-  try{return arenaRequestTransition(route,payload,pvid,game,persist,comments,rank,seasonNo);}
+  try{return arenaRequestTransition(route,payload,pvid,game,persist,comments,rank,seasonNo,rivals,now);}
   catch(error){
     Object.assign(arena,beforeArena);Object.assign(game,before);
     game.decks.splice(deckCount);throw error;
   }
 }
 function arenaRequestTransition(route:string,payload:Record<string,unknown>,pvid:number,
-    game:LocalGameState,persist:()=>void,comments:ArenaComments|undefined,rank:number,seasonNo:number):Result {
+    game:LocalGameState,persist:()=>void,comments:ArenaComments|undefined,rank:number,seasonNo:number,rivals:ArenaOpponent[],now:number):Result {
+  const target=numeric(payload.target_pvid);
+  const active = game.arena.active;
+  const opponent = active?.target_pvid === target && active.opponent
+    ? active.opponent : rivals.find(row => row.battle.pvid === target);
   if (route === "/arena/Enter") {
     let initialized = false;
     if (!game.decks.some((row) => row.type === ARENA_DECK_TYPE)) {
@@ -47,10 +51,10 @@ function arenaRequestTransition(route:string,payload:Record<string,unknown>,pvid
       game.decks.push({ type: ARENA_DEFENSE_DECK_TYPE, list: [...arenaDeck(game).list] }); initialized = true;
     }
     if (initialized) persist();
-    return { data: { arena: { status: 1, season: arenaSeason(Date.now(), seasonNo) },
+    return { data: { arena: { status: 1, season: arenaSeason(now, seasonNo) },
       user: { battle: arenaProfile(pvid, game.arena,comments,rank,seasonNo), is_weekly_reward: 0 }, deck: deckRows(game) } };
   }
-  if (route === "/arena/FindRival") return { data: { arena: { rival_list: [arenaRival(seasonNo)] }, refresh_price: refreshPrice() } };
+  if (route === "/arena/FindRival") return { data: { arena: { rival_list: rivals }, refresh_price: refreshPrice() } };
   // ReqMyRankCB (Gf600d8) reads ret_data.rank directly into PlayData+0x128.
   // ServerState supplies the same local standing used by full own profiles.
   if (route === "/arena/GetMyRank") return { data: { rank } };
@@ -61,12 +65,11 @@ function arenaRequestTransition(route:string,payload:Record<string,unknown>,pvid
       return { error: "arena attack deck differs from the active battle" };
   }
   if (route === "/arena/BattleStart") {
-    if (numeric(payload.target_pvid) !== ARENA_RIVAL_PVID || numeric(payload.bid) !== 0 ||
+    if (!opponent || (game.arena.active && game.arena.active.target_pvid!==target) || numeric(payload.bid) !== 0 ||
         numeric(payload.is_revenge) !== 0 || numeric(payload.is_friendship) !== 0)
       return { error: "arena target/revenge/friendship/bid is not reconstructed" };
     if (game.active_battle?.state === "active") return { error: "an expedition battle is active" };
     if (game.search.active) return { error: "a Search battle is active" };
-    const now = Date.now();
     const resources = {ap: game.ap, ap_updated_at: game.ap_updated_at, max_ap: game.max_ap,
       bp: game.bp, bp_updated_at: game.bp_updated_at, max_bp: game.max_bp};
     const recovered = regenerateResources(resources, now, false);
@@ -79,19 +82,23 @@ function arenaRequestTransition(route:string,payload:Record<string,unknown>,pvid
       resources.bp -= ARENA_BP_COST;
       Object.assign(game, resources);
       if (!game.decks.some((row) => row.type === ARENA_DECK_TYPE)) game.decks.push(deck);
-      game.arena.active = { target_pvid: ARENA_RIVAL_PVID, bid: 0, started_at: now, deck_inst_ids: members };
+      game.arena.active = { target_pvid: target, bid: 0, started_at: now, deck_inst_ids: members,
+        ...(target !== ARENA_RIVAL_PVID ? {opponent: structuredClone(opponent)} : {}) };
       persist();
-    } else if (recovered) {
-      Object.assign(game, resources);
+    } else if (active && (recovered || (!active.opponent && target !== ARENA_RIVAL_PVID))) {
+      if (recovered) Object.assign(game, resources);
+      // Legacy paid attempts can acquire the snapshot on their first admitted retry.
+      if (!active.opponent && target !== ARENA_RIVAL_PVID)
+        game.arena.active = {...active, opponent: structuredClone(opponent)};
       persist();
     }
     // ParseApBp unconditionally synchronizes BOTH resources from flat scalars.
     return { data: { user: { ap: game.ap, ap_charge_time: resourceChargeTime(game, "ap"),
       bp: game.bp, bp_charge_time: resourceChargeTime(game, "bp") },
-      arena: { combat_info: arenaRival(seasonNo) }, refresh_price: refreshPrice() } };
+      arena: { combat_info: structuredClone(opponent) }, refresh_price: refreshPrice() } };
   }
   if (route !== "/arena/BattleComplete") return { error: "arena operation is not reconstructed" };
-  if (numeric(payload.target_pvid) !== ARENA_RIVAL_PVID || numeric(payload.is_revenge) !== 0)
+  if ((game.arena.active && target!==game.arena.active.target_pvid) || numeric(payload.is_revenge) !== 0)
     return { error: "unsupported arena completion target/flags" };
   let info: unknown = payload.play_info;
   if (typeof info === "string") {
@@ -101,7 +108,8 @@ function arenaRequestTransition(route:string,payload:Record<string,unknown>,pvid
   const metrics = info as Record<string, unknown>;
   const won = metrics.is_win === true ? 1 : metrics.is_win === false ? 0 : numeric(metrics.is_win);
   if (![0, 1].includes(won)) return { error: "invalid arena win flag" };
-  const normalized = [won];
+  const normalized = [target,won];
+  const chips = target===ARENA_RIVAL_PVID ? 0 : 25;
   for (const key of ["clear_time", "dead_cnt", "player_total_hp", "player_total_hp_max", "enemy_total_hp", "enemy_total_hp_max", "atk_max", "atk_total", "atk_cnt"]) {
     const raw = metrics[key], value = typeof raw === "string" && /^\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : raw;
     if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > Number.MAX_SAFE_INTEGER)
@@ -125,15 +133,15 @@ function arenaRequestTransition(route:string,payload:Record<string,unknown>,pvid
   if (![before.win, before.lose, honorBefore].every(isUint32) ||
       !isUint32(before.rating_point) || before.rating_point > MAX_ARENA_RATING)
     return { error: "arena counters exceed native capacity" };
-  if (won) {
-    if (![game.arena.win + 1, game.honor + 10].every(isUint32) || game.arena.rating_point + 10 > MAX_ARENA_RATING)
+  if (won && chips) {
+    if (![game.arena.win + 1, game.honor + chips].every(isUint32) || game.arena.rating_point + 10 > MAX_ARENA_RATING)
       return { error: "arena reward overflow" };
     game.arena.win += 1; game.arena.league_win += 1;
-    game.arena.rating_point += 10; game.honor += 10;
+    game.arena.rating_point += 10; game.honor += chips;
     if (game.arena.league_win >= 6 && game.arena.league_level < 6) {
       game.arena.league_level += 1; game.arena.league_win = 0;
     } else game.arena.league_win = Math.min(6, game.arena.league_win);
-  } else {
+  } else if (chips) {
     if (!isUint32(game.arena.lose + 1)) return { error: "arena loss overflow" };
     game.arena.lose += 1; game.arena.rating_point = Math.max(0, game.arena.rating_point - 10);
   }

@@ -2,7 +2,7 @@
  * ParseGuild Ga6a384, and member helper Ga6b4b0. No original guild instances,
  * fees, reward tables or player affiliations have been reconstructed.
  */
-export interface GuildMember { pvid: number; contribution: number; newbie: number; role: 1 | 2 | 3 | 4; fc_point: number }
+export interface GuildMember { pvid: number; contribution: number; newbie: number; role: 1 | 2 | 3 | 4; fc_point: number; blitzAutoAt?:number }
 export interface GuildRecord {
   id: number; name: string; type: 1 | 2 | 3; fc_point_limit: number; contribution: number;
   region: string; emblem_id: string; desc: string; rank: number;

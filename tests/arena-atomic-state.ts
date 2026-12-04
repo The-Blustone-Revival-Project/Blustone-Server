@@ -4,7 +4,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {ServerState} from "../src/state.js";
 import {gameResponse} from "../src/game-routes.js";
-import {ARENA_RIVAL_PVID} from "../src/arena.js";
+import {RESOURCE_REFRESH_SECONDS} from "../src/game.js";
 import {CARD_INSTANCE_LIMIT} from "../src/card-instance-namespace.js";
 
 const directory=mkdtempSync(path.join(tmpdir(),"blustone-arena-atomic-"));
@@ -13,7 +13,8 @@ try {
   const file=path.join(directory,"state.json");
   const state=new ServerState("http://localhost",file);
   const auth=state.registerGuest({device_id:"arena-atomic-owner"},{}).ret_data as any;
-  state.registerGuest({device_id:"arena-atomic-peer"},{});
+  const peer=state.registerGuest({device_id:"arena-atomic-peer"},{}).ret_data as any;
+  assert.equal(state.arenaAction("/arena/Enter",peer,{}).result_code,1);
   const games=(state as any).gameByPvid as Map<number,any>,game=games.get(auth.pvid);
   const highHunterId = CARD_INSTANCE_LIMIT - 1;
   const hunter = game.starter_cards[0];
@@ -25,10 +26,10 @@ try {
   game.next_card_inst_id = CARD_INSTANCE_LIMIT;
   (state as any).persist();
   const action=(route:string,extra={})=>gameResponse(state,"/arena/"+route,{...auth,...extra}) as any;
-  const start={target_pvid:ARENA_RIVAL_PVID,bid:0,is_revenge:0,is_friendship:0};
+  const start={target_pvid:peer.pvid,bid:0,is_revenge:0,is_friendship:0};
   const metrics={is_win:1,clear_time:10,dead_cnt:0,player_total_hp:100,player_total_hp_max:100,
     enemy_total_hp:0,enemy_total_hp_max:300,atk_max:181,atk_total:300,atk_cnt:2};
-  const complete={target_pvid:ARENA_RIVAL_PVID,is_revenge:0,play_info:JSON.stringify(metrics)};
+  const complete={target_pvid:peer.pvid,is_revenge:0,play_info:JSON.stringify(metrics)};
   const snapshot=()=>({bytes:readFileSync(file),value:structuredClone([...games]),refs:[...games],
     children:[...games].map(([_id,g])=>Object.entries(g)),arena:game.arena,active:game.arena.active,
     last:game.arena.last_result,decks:game.decks,rows:[...game.decks],lists:game.decks.map((d:any)=>d.list)});
@@ -67,7 +68,7 @@ try {
   // A due point must survive a successful retry, but must not appear on a
   // failed persistence attempt or clear the partial interval.
   game.ap = 0;
-  game.ap_updated_at = Date.now() - 301_000;
+  game.ap_updated_at = Date.now() - (RESOURCE_REFRESH_SECONDS.ap + 1) * 1000;
   game.bp = 0;
   game.bp_updated_at = Date.now() - 1_923_001;
   const recoveredAnchor = game.bp_updated_at + 1_800_000;
@@ -168,7 +169,7 @@ try {
     prev: 0x7fff_ffff - 10,
     cur: 0x7fff_ffff,
   });
-  assert.equal(game.arena.win,1);assert.equal(game.honor,honor+10);assert.equal(game.arena.active,null);
+  assert.equal(game.arena.win,1);assert.equal(game.honor,honor+25);assert.equal(game.arena.active,null);
   assert.deepEqual(clocks(), beforeCompletionClocks);
   const settled=snapshot();
   mkdirSync(file+".tmp");
@@ -178,14 +179,14 @@ try {
     assert.equal(action("BattleComplete", unmatched).result_code, 2001);
   } finally { rmdirSync(file+".tmp"); }
   unchanged(settled);
-  game.honor -= 10;
+  game.honor -= 25;
   (state as any).persist();
   const afterSpend = snapshot();
   assert.equal(action("BattleComplete", complete).result_code, 2001);
   const afterSpendRestart = new ServerState("http://localhost", file);
   assert.equal(gameResponse(afterSpendRestart, "/arena/BattleComplete", {...auth, ...complete}).result_code, 2001);
   unchanged(afterSpend);
-  game.honor += 10;
+  game.honor += 25;
   const originalExp = hunter.exp;
   hunter.exp = Number(originalExp) + 1;
   (state as any).persist();
@@ -209,7 +210,7 @@ try {
   assert.equal(action("BattleComplete",lost).result_code,1);
   assert.equal(game.arena.win,1);assert.equal(game.arena.lose,0xffff_ffff);
   assert.equal(game.arena.rating_point,0x7fff_ffff-10);
-  assert.equal(game.honor,honor+10);assert.equal(game.bp,0);
+  assert.equal(game.honor,honor+25);assert.equal(game.bp,0);
   const bytes=readFileSync(file),restart=new ServerState("http://localhost",file);
   assert.deepEqual((restart as any).gameByPvid.get(auth.pvid),game);assert.deepEqual(readFileSync(file),bytes);
   assert.equal(gameResponse(restart,"/arena/BattleComplete",{...auth,...lost}).result_code,1);

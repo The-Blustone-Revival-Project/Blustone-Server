@@ -5,7 +5,7 @@ import path from "node:path";
 import { ServerState } from "./legacy-state-fixture.js";
 import { gameResponse } from "../src/game-routes.js";
 import { normalizeLocalGameState } from "../src/game.js";
-import { FIXTURE_FUEL_AP, FIXTURE_FUEL_ID, fuelCycle, fuelStatus, supplyReference } from "../src/supply.js";
+import { FIXTURE_FUEL_AP, FIXTURE_FUEL_ID, SECOND_FUEL_ID, fuelCycle, fuelStatus, supplyReference } from "../src/supply.js";
 
 const directory = mkdtempSync(path.join(tmpdir(), "blustone-supply-"));
 const filename = path.join(directory, "state.json");
@@ -27,7 +27,7 @@ try {
   assert.equal(reference.activity[0].id, FIXTURE_FUEL_ID);
   assert.ok([reference.attend, reference.attend_progress, reference.attend_newbie, reference.login_bonus].every(Array.isArray));
   const inventory = call("/lobby/V2_GetSupplyInst").ret_data;
-  assert.deepEqual(inventory.activity, [{ id: FIXTURE_FUEL_ID, status: 1 }]);
+  assert.deepEqual(inventory.activity, [{ id: FIXTURE_FUEL_ID, status: 1 }, {id:SECOND_FUEL_ID,status:0}]);
   assert.equal(inventory.attend, undefined, "instance attendance must not receive reference array shape");
   assert.deepEqual(inventory.login_bonus, { cur_value: 1, cycle: 1, cycle_log: [] });
   assert.equal(inventory.activity_refresh_utc, Date.parse("2026-10-05T00:00:00Z") / 1000);
@@ -53,7 +53,7 @@ try {
   assert.equal(call("/lobby/V2_GetSupplyInst", { otp: other.otp, id: FIXTURE_FUEL_ID }).ret_data.activity[0].status, 1, "account claims are isolated");
   now = Date.parse("2026-10-05T00:00:00Z");
   assert.equal(call("/supply/Refresh").ret_data.activity[0].status, 1);
-  assert.equal(call("/supply/ActivityReward").ret_data.user.ap.cur, 60, "reward overflow is retained");
+  assert.equal(call("/supply/ActivityReward").ret_data.user.ap.cur, 40 + 2*FIXTURE_FUEL_AP, "reward overflow is retained");
   now -= 86_400_000;
   assert.equal(call("/supply/Refresh").ret_data.activity[0].status, 2);
   assert.notEqual(call("/supply/ActivityReward").result_code, 1, "rollback must not reopen an already claimed cycle");

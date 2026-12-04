@@ -86,7 +86,11 @@ try {
     const bytes=readFileSync(file),restored=new ServerState("http://localhost",file,options);assert.deepEqual([...(restored as any).gameByPvid],[...games]);assert.deepEqual(readFileSync(file),bytes);
     assert.notEqual(run({},actor,restored).result_code,1);assert.deepEqual(readFileSync(file),bytes);
     const off=new ServerState("http://localhost",file,{rupeeShopMode:"disabled"});assert.notEqual(run({},actor,off).result_code,1);assert.deepEqual(readFileSync(file),bytes);
-    assert.equal(off.itemReferenceRows().item.some(row=>row.use_type===11||row.id===RUPEE_COUPON_ID),false);
+    const offCatalogue = off.itemReferenceRows();
+    assert.equal(offCatalogue.item.some(row=>row.use_type===11),false);
+    assert.equal(offCatalogue.global_item.some(row=>row.item_id===RUPEE_SHOP_ID),false);
+    assert.equal(offCatalogue.item.find(row=>row.id===RUPEE_COUPON_ID)?.thumbnail_id,"IT_TK_CO",
+      "The Expedition chest coupon remains visible even when the shop is disabled");
     now+=86_400_000;
     const reset=(gameResponse(state,"/lobby/GetItemInven",actor).ret_data as any).global_item.filter((row:any)=>row.item_id===RUPEE_SHOP_ID);
     assert.deepEqual(reset,[1,2,4].map(price_type=>({item_id:RUPEE_SHOP_ID,price_type,buy_cnt:0})));
@@ -115,6 +119,7 @@ try {
       passes:{[actor.pvid]:{end_datetime:"1970-01-01 00:00:00",end_datetime_utc:0}}}};
   const state=new ServerState("http://localhost",file,options),call=(route:string,extra={})=>gameResponse(state,route,{...actor,...extra}) as any;
   const account=(state as any).accountsByPvid.get(actor.pvid),game=(state as any).gameByPvid.get(actor.pvid);
+  game.gacha_free_qty=50;
   assert.equal(call("/dailyquest/GetRefList").result_code,1);
   for(const stage_id of ["n_01_01","n_01_05"]){assert.equal(state.startMission({...actor,stage_id},{}).result_code,1);assert.equal((state.completeMission({...actor,stage_id,play_info:'{"clear":1,"clear_time":1,"dead_cnt":0}'},{}) as any).ret_data.accepted,true);}
   assert.equal(call("/world/SetDeck",{deck_info:JSON.stringify([{type:2,list:[game.starter_cards[0].inst_id,0,0,0,0]}])}).result_code,1);

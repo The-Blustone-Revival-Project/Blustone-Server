@@ -7,7 +7,7 @@ import {repositoryPath} from "../src/paths.js";
 import {castOptions,castContext,castFish} from "./fishing-casts-fixture.js";
 import {polishRefs,polishPrices,suppliedGem,polishPolicy} from "./gem-polish-fixture.js";
 
-Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-gems.json"),"utf8")).env);
+Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-gems.json"),"utf8")).env);
 const {ServerState}=await import("../src/state.js"),{gameResponse}=await import("../src/game-routes.js");
 const {cardInstance,starterReference}=await import("../src/bootstrap.js");
 

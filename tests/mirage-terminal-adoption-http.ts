@@ -13,7 +13,7 @@ import {repositoryPath} from '../src/paths.js';
 // Real compiled child/ECDH/HMAC/AES. All accounts and reported outcomes are
 // disposable LOCAL fixtures. Legacy state is produced by methods, not edited JSON.
 const directory=mkdtempSync(path.join(tmpdir(),'blustone-terminal-adoption-http-')),file=path.join(directory,'state.json');
-const profileFile=repositoryPath('config/profiles/current-restoration-fever-compatible-progression.json');
+const profileFile=repositoryPath('tests/fixtures/historical-game-data/current-restoration-fever-compatible-progression.json');
 const policyFile=repositoryPath('config/policies/mirage-local-zero-reward.json');
 const profileBytes=readFileSync(profileFile),policyBytes=readFileSync(policyFile);
 const profile=JSON.parse(profileBytes.toString()),policy=JSON.parse(policyBytes.toString());

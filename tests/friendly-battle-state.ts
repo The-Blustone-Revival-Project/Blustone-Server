@@ -5,7 +5,7 @@ import path from "node:path";
 import {repositoryPath} from "../src/paths.js";
 import {GEM_STAT_KEYS} from "../src/gem-combinations.js";
 import {parseGemInstances,projectGemStats} from "../src/gem-instances.js";
-const profile=JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-gems.json"),"utf8"));Object.assign(process.env,profile.env);
+const profile=JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-gems.json"),"utf8"));Object.assign(process.env,profile.env);
 const {ServerState}=await import("../src/state.js");
 const {gameResponse}=await import("../src/game-routes.js");
 const {FRIENDLY_MIRROR_SERIAL_BASE}=await import("../src/friendly-battle.js");

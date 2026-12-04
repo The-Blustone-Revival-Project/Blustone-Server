@@ -8,14 +8,12 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {ServerState} from "../src/state.js";
 import {createApp} from "../src/server.js";
-import {ARENA_RIVAL_PVID} from "../src/arena.js";
 import {LOCAL_MAIL_PORTRAIT_PATH} from "../src/mail.js";
 
-const target = {target_pvid: String(ARENA_RIVAL_PVID), is_revenge: "0"};
-const start = {...target, bid: "0", is_friendship: "0"};
-const completion = {...target, play_info: JSON.stringify({is_win: 1, clear_time: 10, dead_cnt: 0,
+const start = (id: number) => ({target_pvid: String(id), is_revenge: "0", bid: "0", is_friendship: "0"});
+const completion = (id: number) => ({target_pvid: String(id), is_revenge: "0", play_info: JSON.stringify({is_win: 1, clear_time: 10, dead_cnt: 0,
   player_total_hp: 100, player_total_hp_max: 100, enemy_total_hp: 0, enemy_total_hp_max: 300,
-  atk_max: 181, atk_total: 300, atk_cnt: 2})};
+  atk_max: 181, atk_total: 300, atk_cnt: 2})});
 
 const exporter = fileURLToPath(new URL(
   import.meta.url.endsWith(".ts") ? "../scripts/export-arena-standings.ts" : "../scripts/export-arena-standings.js",
@@ -68,9 +66,12 @@ try {
     assert.ok(Array.isArray(owned));
     const members=owned.slice(0,4).map((card:any)=>card.inst_id);
     assert.equal((await call("/world/SetDeck",{deck_info:JSON.stringify([{type:5,list:[...members,0]}])})).result_code,1);
+  }
+  for(let index=0;index<clients.length;index++) {
+    const call=clients[index], target=actors[index===0?1:0].pvid;
     const wins=index===0?1:index===1?2:0;
     for(let win=0;win<wins;win++) {
-      assert.equal((await call("/arena/BattleStart",start)).result_code,1);
+      assert.equal((await call("/arena/BattleStart",start(target))).result_code,1);
       if (index === 0) {
         const activeSave = readFileSync(file);
         const refused = spawnSync(process.execPath, [...process.execArgv, exporter, file, "1", "1"], {encoding: "utf8"});
@@ -79,7 +80,7 @@ try {
         assert.match(refused.stderr, /Finish active Arena attempts/);
         assert.deepEqual(readFileSync(file), activeSave);
       }
-      assert.equal((await call("/arena/BattleComplete", completion)).result_code,1);
+      assert.equal((await call("/arena/BattleComplete", completion(target))).result_code,1);
     }
   }
   const stable=readFileSync(file),page=(await self("/arena/GetGlobalRankList",{page:"1",page_scale:"2"}));
@@ -99,7 +100,7 @@ try {
     const ordinary = await self("/reference/GetBattle");
     assert.equal(ordinary.result_code, 1);
     assert.equal(ordinary.ret_data.weekly_reward.length, 1);
-    assert.equal(ordinary.ret_data.weekly_reward[0].honor, 0);
+    assert.equal(ordinary.ret_data.weekly_reward[0].honor, 200);
     assert.deepEqual((await self("/arena/PrevSeasonRanking")).ret_data, []);
 
     process.env.BLUSTONE_LAB_ARENA_WEEKLY_PREVIEW = "1";
@@ -110,13 +111,9 @@ try {
     const items = await self("/reference/GetItem");
     assert.equal(items.result_code, 1);
     assert.deepEqual(items.ret_data.item.filter((row: {id: string}) => row.id === "FMD1")
-      .map((row: {thumbnail_id: string}) => row.thumbnail_id), ["IT_FMD"]);
+      .map((row: {thumbnail_id: string}) => row.thumbnail_id), ["IT_FMD_S"]);
     assert.equal(preview.result_code, 1);
-    assert.equal(preview.ret_data.weekly_reward.length, 7);
-    assert.deepEqual(preview.ret_data.weekly_reward[5], {
-      min_ranking: 101, max_ranking: 130, user_exp: 0, gold: 0,
-      honor: 1600, free_iap: 375, item_list: [],
-    });
+    assert.deepEqual(preview.ret_data.weekly_reward, ordinary.ret_data.weekly_reward);
     assert.deepEqual(preview.ret_data.league, ordinary.ret_data.league);
     const previous = await self("/arena/PrevSeasonRanking", {app_ver: "2.8.0.1", app_code: "SR", market: "1"});
     assert.equal(previous.result_code, 1);
@@ -187,30 +184,33 @@ try {
   assert.deepEqual(restored.ret_data.list, visible.ret_data.list.map((row: any) =>
     ({ ...row, battle: { ...row.battle, season_no: 1 } })));
   assert.deepEqual(readFileSync(file),blocked);
-  if (process.env.BLUSTONE_LOCAL_FIGHT_CHIP_MARKET === "1") {
+  {
     const [, buyer] = clients;
     let now = Date.now();
     Date.now = () => now;
-    for (let win = 0; win < 6; win++) {
+    const target=actors[2].pvid;
+    for (let win = 0; win < 4; win++) {
       now += 1_800_000;
-      assert.equal((await buyer("/arena/BattleStart", start)).result_code, 1);
-      assert.equal((await buyer("/arena/BattleComplete", completion)).ret_data.user.honor.cur, 30 + win * 10);
+      assert.equal((await buyer("/arena/BattleStart", start(target))).result_code, 1);
+      assert.equal((await buyer("/arena/BattleComplete", completion(target))).ret_data.user.honor.cur, 75 + win * 25);
     }
-    assert.equal((await buyer("/arena/BattleComplete", completion)).ret_data.user.honor.cur, 80);
-    const [shop] = (await buyer("/lobby/GetShopInst")).ret_data.list;
-    const [offer] = shop.item_list;
-    assert.equal(offer.price, 75);
+    assert.equal((await buyer("/arena/BattleComplete", completion(target))).ret_data.user.honor.cur, 150);
+    // Page B contains the two-star trace lots.
+    if (Math.floor(now / 43_200_000) % 2 === 0) now += 43_200_000;
+    const shop = (await buyer("/lobby/GetShopInst")).ret_data.list.find((row: any) => row.shop_id === "local_market_fight_chips");
+    const offer = shop.item_list.find((row: any) => row.item_id === "local_library_trace_002");
+    assert.equal(offer.price, 150);
     const purchase = await buyer("/shop/BuyItem", {shop_id: shop.shop_id, item_id: offer.item_id,
       serial: String(offer.serial), price: String(offer.price), cnt: "1"});
     assert.equal(purchase.result_code, 1);
-    assert.equal(purchase.ret_data.user.honor.cur, 5);
-    assert.equal(purchase.ret_data.add_result.item[0].added, 2);
+    assert.equal(purchase.ret_data.user.honor.cur, 0);
+    assert.equal(purchase.ret_data.add_result.item[0].added, 5);
     const purchased = readFileSync(file);
-    assert.equal((await buyer("/arena/BattleComplete", completion)).result_code, 2001);
+    assert.equal((await buyer("/arena/BattleComplete", completion(target))).result_code, 2001);
     await close(); ctx = createApp({baseUrl: "http://127.0.0.1", stateFile: file}); await listen();
-    assert.equal((await buyer("/arena/BattleComplete", completion)).result_code, 2001);
+    assert.equal((await buyer("/arena/BattleComplete", completion(target))).result_code, 2001);
     assert.deepEqual(readFileSync(file), purchased);
-    console.log("Encrypted Market purchase spent 75 of 80 earned chips; stale Arena replay refused before and after restart.");
+    console.log("Encrypted Market purchase spent 150 earned chips; stale Arena replay refused before and after restart.");
   }
 } finally {
   if(server?.listening)await new Promise<void>((resolve,reject)=>server!.close(error=>error?reject(error):resolve()));

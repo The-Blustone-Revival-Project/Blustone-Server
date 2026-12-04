@@ -66,7 +66,7 @@ export function resourceShopReferences(policy:ResourceShopPolicy) {
   const item=resources.map(row=>({id:row.id,use_type:row.use_type,name:row.name,thumbnail_id:row.thumbnail_id,rank:1,sell_price:0,collect_qty:0,
     desc:row.resource==="ap"?"Fuel used by the ornithopter for transport.":"Use to enter battles in Fight Club.",effect:String(RESOURCE_SHOP_AMOUNTS[row.resource])}));
   const coupons=resources.map(row=>({id:RESOURCE_SHOP_COUPON_IDS[row.resource],use_type:0,name:row.resource==="ap"?"Fuel Coupon":"Challenge Invitation Coupon",
-    thumbnail_id:"",rank:1,sell_price:0,collect_qty:0,desc:`Exchange for ${RESOURCE_SHOP_AMOUNTS[row.resource]} ${row.resource==="ap"?"Fuel":"Challenge Invitations"}.`,effect:""}));
+    thumbnail_id:row.resource==="ap"?"IT_TK_ST":"IT_TK_LT",rank:1,sell_price:0,collect_qty:0,desc:`Exchange for ${RESOURCE_SHOP_AMOUNTS[row.resource]} ${row.resource==="ap"?"Fuel":"Challenge Invitations"}.`,effect:""}));
   return {item:[...item,...coupons],global_item:resources.map(row=>({item_id:row.id,buy_limit:row.dailyLimit,provide_qty:1,type:1,
     ticket_ref_id:RESOURCE_SHOP_COUPON_IDS[row.resource],ticket_qty:1,
     price_list:([1,2,4] as const).flatMap(price_type=>Array.from({length:row.dailyLimit},(_,i)=>({price_type,buy_cnt:i+1,price:RESOURCE_SHOP_PRICES[price_type]})))}))};

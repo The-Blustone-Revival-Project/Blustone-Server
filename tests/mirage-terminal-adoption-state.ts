@@ -21,6 +21,7 @@ try {
   const ok=(actor:typeof actors[number],route:string,extra:Record<string,unknown>={},s=state)=>{
     const r=call(actor,route,extra,s);assert.equal(r.result_code,1,JSON.stringify(r));return r.ret_data;
   };
+  state.gameFor(state.accountFor(actors[0],{})).gacha_free_qty=5;
   assert.equal(gameResponse(state,'/shop/BuyGlobalItem',{...actors[0],target_ref_id:'local_rupee_pack',qty:1,price_type:1,item_inst_id:0},{}).result_code,1);
   assert.equal(read().version,8);
   const enroll=(actor:typeof actors[number])=>{

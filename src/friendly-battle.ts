@@ -50,7 +50,7 @@ function neutralCollectionEffects() {
   }
 }
 function cardProjection(card:LocalCardInstance,serial:number,knownRefs:ReadonlySet<string>) {
-  const result:Record<string,string|number>={inst_id:serial};
+  const result:Record<string,string|number> & {inst_id:number}={inst_id:serial};
   for(const key of strings)result[key]=text(field(card,key),key==="ref_id");
   for(const key of numbers)result[key]=uint(field(card,key));
   if(!result.rank||result.lock!==0&&result.lock!==1)throw new TypeError("Malformed friendly Hunter grade/lock");
@@ -61,7 +61,7 @@ function cardProjection(card:LocalCardInstance,serial:number,knownRefs:ReadonlyS
   const equipment=reference.equipment.length?parseHunterEquipment(reference.equipment):[];
   for(const [slot,name] of ["weapon","armor","accessory"].entries()) {
     const rank=Number(result[`${name}_rank`]),level=Number(result[`${name}_level`]);
-    if(rank<1||level<1||(!equipment.length&&(rank!==1||level!==1))||
+    if(rank<1||level<Math.max(1,(rank-1)*10)||level>rank*10||(!equipment.length&&(rank!==1||level!==1))||
       equipment.length&&!equipment.some(row=>row.slot===slot&&row.rank===rank&&row.awk_step===result.awk_step))
       throw new TypeError("Friendly Hunter equipment reference is unavailable");
   }
@@ -103,7 +103,7 @@ export function friendlyBattleAttackReady(game:LocalGameState,knownRefs:Readonly
  * Rank0 and neutral current book/chain effects are local presentation policy;
  * no AI, ownership mutation, fee, standings or battle result is generated. */
 export function ownedDefenseRival(peer:FriendlyBattlePeer,game:LocalGameState,knownRefs:ReadonlySet<string>,
-    occupiedIds:ReadonlySet<number|string>,gemReferences:readonly GemReference[]=[]){
+    occupiedIds:ReadonlySet<number|string>,gemReferences:readonly GemReference[]=[],mirrorBase?:number){
   const pvid=field(peer,"pvid");
   if(typeof pvid!=="number"||!Number.isSafeInteger(pvid)||pvid<=0)throw new TypeError("Owned defense requires a positive exact safe uint64 identity");
   const nickname=text(field(peer,"nickname"),true),status=text(field(peer,"profile_status"));
@@ -113,10 +113,10 @@ export function ownedDefenseRival(peer:FriendlyBattlePeer,game:LocalGameState,kn
   const {owned,members,selected}=selectedDeck(game,5,knownRefs);
   const occupied=new Set([...occupiedIds].map(occupiedId));
   for(const id of owned.keys())occupied.add(String(id));
-  const cardMirrors=new Map<string,number>(),deck:Record<string,Record<string,string|number>>={};
+  const cardMirrors=new Map<string,number>(),deck:Record<string,Record<string,string|number> & {inst_id:number}>={};
   members.forEach((id,index)=>{
     if(id===0){deck[`inst_${index+1}`]={inst_id:0};return;}
-    const serial=FRIENDLY_MIRROR_SERIAL_BASE+index;
+    const serial=(mirrorBase??FRIENDLY_MIRROR_SERIAL_BASE)+index;
     if(occupied.has(String(serial)))throw new TypeError("Friendly transient card serial collision");occupied.add(String(serial));
     cardMirrors.set(String(id),serial);deck[`inst_${index+1}`]=cardProjection(owned.get(id)!,serial,knownRefs);
   });
@@ -125,7 +125,7 @@ export function ownedDefenseRival(peer:FriendlyBattlePeer,game:LocalGameState,kn
   for(const key of ["rank","season_no","weekly_no","league_level","rating_point","league_win","win","lose"] as const)uint(battle[key]);
   for(const key of ["start_message","win_message","lose_message"] as const)text(battle[key]);
   if(battle.league_level<1||battle.league_level>6||battle.league_win>6)throw new TypeError("Malformed friendly Arena counters");
-  const gem=friendlyBattleGems(game,gemReferences,cardMirrors,new Set([...occupiedIds,...occupied]));
+  const gem=friendlyBattleGems(game,gemReferences,cardMirrors,new Set([...occupiedIds,...occupied]),mirrorBase===undefined?undefined:mirrorBase+5);
   return {nickname,thumbnail:text(field(leader,"ref_id"),true),profile_status:status,country_code:"",status:1,
     user_exp:uint(game.exp),vip_exp:uint(game.vip_exp),chain_bonus:[],card_book:{atk:0,def:0,hp:0,crt_dmg:0,crt_chance:0},battle,deck,gem};
 }

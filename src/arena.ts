@@ -8,6 +8,11 @@ export const ARENA_DECK_TYPE = 4;
 // CSRPopUpFCDefense.UpdateDeckInfo Gc10398 requests5; attacking result uses4.
 export const ARENA_DEFENSE_DECK_TYPE = 5;
 export const ARENA_BP_COST = 1;
+/** Five Hunters and at most thirty mounted Gems fit in one 64-ID block. */
+export function arenaPeerMirrorBase(pvid: number): number | undefined {
+  const base = 20_000_000_000 + pvid * 64;
+  return Number.isSafeInteger(base + 63) ? base : undefined;
+}
 export const ARENA_STAGE_ID = "b_00_01";
 /** Native stage identity and INFO schema are recovered. Original GetStage row
  * is missing. Cost follows the existing LOCAL BP1 policy; environment99 is a
@@ -20,11 +25,17 @@ export function arenaStageReference() {
     begin_dialog_id: "", end_dialog_id: "", achieve_condition: "[]",
     order: 0, type: 0, value: 0, item: [] };
 }
+export interface ArenaOpponent {
+  battle: {pvid: number};
+  deck: Record<string, {inst_id: number}>;
+  gem: {inst_id: number; target_inst_id: number}[];
+}
 export interface ArenaAttempt {
   target_pvid: number;
   bid: number;
   started_at: number;
   deck_inst_ids: number[];
+  opponent?: ArenaOpponent;
 }
 export interface ArenaState {
   league_level: number;
@@ -55,12 +66,34 @@ export function normalizeArena(raw: unknown): ArenaState {
   let active: ArenaAttempt | null = null;
   if (value.active !== null) {
     const row = value.active;
-    if (!row || row.target_pvid !== ARENA_RIVAL_PVID || !Number.isSafeInteger(row.bid) || row.bid < 0 ||
+    if (!row || !Number.isSafeInteger(row.target_pvid) || row.target_pvid<=0 || !Number.isSafeInteger(row.bid) || row.bid < 0 ||
         !Number.isSafeInteger(row.started_at) || row.started_at < 0 || !Array.isArray(row.deck_inst_ids) ||
         !row.deck_inst_ids.length || row.deck_inst_ids.length > 5 ||
         row.deck_inst_ids.some((id) => !Number.isSafeInteger(id) || id < 1) ||
         new Set(row.deck_inst_ids).size !== row.deck_inst_ids.length) throw new Error("Malformed arena attempt");
     active = { target_pvid: row.target_pvid, bid: row.bid, started_at: row.started_at, deck_inst_ids: [...row.deck_inst_ids] };
+    if (row.opponent !== undefined) {
+      const opponent = row.opponent;
+      if (opponent?.battle?.pvid !== row.target_pvid || !opponent.deck ||
+          Object.keys(opponent.deck).length !== 5 || !Array.isArray(opponent.gem))
+        throw new Error("Malformed arena opponent snapshot");
+      const mirrors = new Set<number>();
+      for (let slot = 1; slot <= 5; slot++) {
+        const id = opponent.deck[`inst_${slot}`]?.inst_id;
+        if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 0 ||
+            mirrors.has(id) || row.deck_inst_ids.includes(id)) throw new Error("Malformed arena opponent Hunter");
+        if (id) mirrors.add(id);
+      }
+      const gemMirrors = new Set<number>();
+      if (mirrors.size === 0 || opponent.gem.some(gem => {
+        if (!gem || !Number.isSafeInteger(gem.inst_id) || gem.inst_id <= 0 ||
+            mirrors.has(gem.inst_id) || gemMirrors.has(gem.inst_id) || row.deck_inst_ids.includes(gem.inst_id) ||
+            !mirrors.has(gem.target_inst_id)) return true;
+        gemMirrors.add(gem.inst_id);
+        return false;
+      })) throw new Error("Malformed arena opponent Gems or empty defense");
+      active.opponent = structuredClone(opponent);
+    }
   }
   let last: ArenaState["last_result"] = null;
   if (value.last_result != null) {
@@ -93,8 +126,9 @@ export function arenaProfile(pvid: number, arena: ArenaState,comments?:ArenaComm
  * Units are recovered; weekly alignment and season schedule remain fixtures.
  * See arena-season-time-units.md. Native lobby countdown verified2026-10-10
  * in analysis/testing/arena-entry-001/countdown-proof.json (0..1s capture lag). */
+export const arenaWeek = (now: number) => Math.floor((now / 86_400_000 + 3) / 7);
 export function arenaSeason(now = Date.now(), seasonNo = 1) {
-  const start = Math.floor(now / 1000 / 604800) * 604800;
+  const start = (arenaWeek(now) * 7 - 3) * 86400;
   return { season_no: seasonNo, weekly_no: 1, start_datetime: start,
     end_datetime: start + 604800, next_datetime: start + 604800,
     weekly_start_datetime: start, weekly_end_datetime: start + 604800,

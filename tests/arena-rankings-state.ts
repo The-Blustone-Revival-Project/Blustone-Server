@@ -4,7 +4,6 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {ServerState} from "../src/state.js";
 import {gameResponse} from "../src/game-routes.js";
-import {ARENA_RIVAL_PVID} from "../src/arena.js";
 import {QUEST_CURRENCY_FIELDS} from "../src/quest-contracts.js";
 
 const directory=mkdtempSync(path.join(tmpdir(),"blustone-arena-rankings-"));
@@ -44,17 +43,19 @@ try {
     assert.equal(relation(who,"FriendReqAccept",{target_friend_id:requested.ret_data.friend_id}).result_code,1);return requested.ret_data.friend_id as number;};
   const friendId=accept(friend);accept(fresh);
   assert.deepEqual(immutable(()=>friends()).ret_data,{list:[zero]},"Accepted unentered friends do not acquire a Fight Club record");
-  accounts.get(cross.pvid).serverId=accounts.get(actor.pvid).serverId+1;(state as any).persist();
+  for(const participant of [actor,friend,other,cross])assert.equal(arena(participant,"Enter").result_code,1);
   const earn=(who:any,count:number)=>{
     assert.equal(arena(who,"Enter").result_code,1);
     for(let index=0;index<count;index++) {
-      assert.equal(arena(who,"BattleStart",{target_pvid:ARENA_RIVAL_PVID,bid:0,is_revenge:0,is_friendship:0}).result_code,1);
+      const target_pvid=who.pvid===actor.pvid?friend.pvid:actor.pvid;
+      assert.equal(arena(who,"BattleStart",{target_pvid,bid:0,is_revenge:0,is_friendship:0}).result_code,1);
       const metrics={is_win:1,clear_time:10,dead_cnt:0,player_total_hp:100,player_total_hp_max:100,
         enemy_total_hp:0,enemy_total_hp_max:300,atk_max:181,atk_total:300,atk_cnt:2};
-      assert.equal(arena(who,"BattleComplete",{target_pvid:ARENA_RIVAL_PVID,is_revenge:0,play_info:JSON.stringify(metrics)}).result_code,1);
+      assert.equal(arena(who,"BattleComplete",{target_pvid,is_revenge:0,play_info:JSON.stringify(metrics)}).result_code,1);
     }
   };
   earn(actor,1);earn(friend,3);earn(other,3);earn(cross,5);
+  accounts.get(cross.pvid).serverId=accounts.get(actor.pvid).serverId+1;(state as any).persist();
   assert.deepEqual([actor,friend,other,cross].map(who=>games.get(who.pvid).arena.rating_point),[10,30,30,50],"Standing inputs come from accepted local battle settlement, not invented points");
   const expected={list:[{pvid:friend.pvid,rating_point:30,rank:1,win:3,lose:0},{pvid:actor.pvid,rating_point:10,rank:3,win:1,lose:0}]};
   assert.deepEqual(immutable(()=>friends()).ret_data,expected,"Nonfriend tied by PVID occupies rank2; other-server higher rating is excluded");

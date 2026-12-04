@@ -11,8 +11,10 @@ export function configuredGemReferences(raw:unknown,env:NodeJS.ProcessEnv=proces
   if(!["pkgi1","pkgi1-tree"].includes(env.BLUSTONE_PACKAGE_MODE??"")) throw new TypeError("Gem references require deliverable original owners");
   const catalog=JSON.parse(readFileSync(repositoryPath("resources/reference/gem-materials.json"),"utf8"));
   const selected=new Set((env.BLUSTONE_PACKAGE_NAMES??"").split(","));
+  const verifiedOwners=new Set<string>();
   for(const ref of refs) {
     const owner=gemArtworkOwner(ref,catalog.packs,selected),pin=catalog.packs.find((pack:any)=>pack.package===owner);
+    if(verifiedOwners.has(owner))continue;
     const preferred=path.resolve(env.BLUSTONE_PACKAGE_DIR??repositoryPath("resources/runtime/packages"),owner);
     const fallback=env.BLUSTONE_RESOURCE_ASSET_DIR?path.resolve(env.BLUSTONE_RESOURCE_ASSET_DIR,owner):preferred;
     const file=existsSync(preferred)?preferred:fallback;

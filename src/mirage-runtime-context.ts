@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import {repositoryPath} from './paths.js';
 import {starterReference,starterLevels} from './bootstrap.js';
 import type {LocalGameState} from './game.js';
+import {calculateHunterEquipment,parseHunterEquipment} from './hunter-equipment.js';
 import type {MirageCache,MirageEnemy,MirageReadiness} from './mirage-cache.js';
 import {MIRAGE_RESOURCE_SOURCES,MIRAGE_ENVIRONMENT_SOURCE,originalMirageEnvironments,originalMirageResourceIndex} from './mirage-resources.js';
 import {MIRAGE_BACKGROUND_SOURCE,originalMirageBackgroundPrefixes,originalMirageLayerDependencies} from './mirage-backgrounds.js';
@@ -60,10 +61,18 @@ export function mirageRuntimeContext(game:LocalGameState,cache:MirageCache,now:n
     if(!reference||reference.base.is_source!==0||!uint(enemy.rank)||enemy.rank<1||enemy.rank>5||
       !reference.stat.some(row=>row.rank===enemy.rank&&row.awk_step===0)||
       !uint(enemy.rank_up_cnt)||enemy.rank_up_cnt>=(enemy.rank===5?1:enemy.rank)||enemy.overcome_cnt!==0||!uint(enemy.exp))return false;
-    // Mirage's enemy DTO has no equipment/awakening fields. Until an explicit
-    // consumer projection is supported, only neutral implicit baseline gear
-    // and ordinary zero-Overcome instances are admitted.
-    if(reference.equipment.length!==0)return false;
+    // Mirage enemies carry no gear fields. Admit references with a verified
+    // zero rank-one, level-one baseline, including the canonical Forge rows.
+    // Future equipment growth never enters this enemy projection.
+    if(reference.equipment.length) {
+      try {
+        const equipment = parseHunterEquipment(reference.equipment);
+        for(const slot of [0,1,2] as const) {
+          const { stats:{ hp_up,atk_up,def_up,...baseline } } = calculateHunterEquipment(equipment,slot,1,1);
+          if(Object.values(baseline).some(value=>value!==0))return false;
+        }
+      } catch { return false; }
+    }
     const levels=starterLevels.card.filter(row=>row.rank===enemy.rank);
     if(!levels.length||levels.some((row,index)=>!uint(row.min_exp)||row.level!==index+1||index>0&&row.min_exp<=levels[index-1].min_exp)||
       enemy.exp<levels[0].min_exp||enemy.exp>levels[levels.length-1].min_exp)return false;

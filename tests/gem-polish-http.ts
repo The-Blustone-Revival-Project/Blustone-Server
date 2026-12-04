@@ -10,7 +10,7 @@ const env={...process.env},clock=Date.now,dir=mkdtempSync(path.join(tmpdir(),"bl
 Date.now=()=>1_800_000_000_000;let server:ReturnType<typeof createServer>|undefined;
 try {
   for(const key of Object.keys(process.env))if(key.startsWith("BLUSTONE_"))delete process.env[key];
-  Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-gems.json"),"utf8")).env);
+  Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-gems.json"),"utf8")).env);
   process.env.BLUSTONE_GEM_REFERENCE_JSON=JSON.stringify(polishRefs);
   process.env.BLUSTONE_GEM_LEVEL_PRICES_JSON=JSON.stringify(polishPrices);
   const {ServerState}=await import("../src/state.js"),{createApp}=await import("../src/server.js");

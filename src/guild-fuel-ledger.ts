@@ -93,15 +93,19 @@ export function reconcileGuildFuelMembership(ledger:GuildFuelLedger,guilds:reado
   return changed?parsed:ledger;
 }
 export function planGuildFuelCreate(ledger:GuildFuelLedger|undefined,guilds:readonly GuildRecord[],accounts:Accounts,actor:GuildFuelActor,
-  rawEmptyMessage:unknown,now:number,ttl:number):{ledger:GuildFuelLedger;event:GuildFuelEvent} {
+  rawEmptyMessage:unknown,now:number,ttl:number,utcDaily=false):{ledger:GuildFuelLedger;event:GuildFuelEvent} {
   if(rawEmptyMessage!=="")throw new TypeError("Native Guild fuel creation requires the empty message string");
-  integer(now,1,I32);integer(ttl,1,86400);if(ttl>I32-now)throw new TypeError("Guild fuel expiry exceeds signed32 UTC");
+  integer(now,1,I32);integer(ttl,1,86400);
+  const utcDay = Math.floor(now / 86_400);
+  const expiry = utcDaily ? Math.min(now + ttl, (utcDay + 1) * 86_400) : now + ttl;
+  if(expiry>I32)throw new TypeError("Guild fuel expiry exceeds signed32 UTC");
   const own=actorGuild(actor,guilds,accounts)!,base=normalizeGuildFuelLedger(ledger??{next_request_id:1,requests:[]},guilds,accounts);
   const prior=base.requests.find(row=>row.owner_pvid===actor.pvid);
-  if(prior&&now<prior.expdate)throw new TypeError("Guild fuel request cooldown remains active, including cancelled requests");
+  if(prior&&(now<prior.expdate || utcDaily && Math.floor(prior.regdate / 86_400) >= utcDay))
+    throw new TypeError("Guild fuel request cooldown remains active, including cancelled requests");
   if(base.next_request_id===U32)throw new TypeError("Guild fuel request allocator is exhausted");
   const id=base.next_request_id;
-  const request:GuildFuelRequest={id,owner_pvid:actor.pvid,guild_id:own.id,server_id:actor.serverId,regdate:now,expdate:now+ttl,cancelled:false,supporters:[]};
+  const request:GuildFuelRequest={id,owner_pvid:actor.pvid,guild_id:own.id,server_id:actor.serverId,regdate:now,expdate:expiry,cancelled:false,supporters:[]};
   return {ledger:{next_request_id:id+1,requests:[...base.requests.filter(row=>row.owner_pvid!==actor.pvid),request]},
     event:{requestId:id,senderPvid:actor.pvid,type:11010}};
 }

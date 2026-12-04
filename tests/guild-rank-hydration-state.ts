@@ -4,9 +4,9 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {repositoryPath} from "../src/paths.js";
 import {GEM_STAT_KEYS} from "../src/gem-combinations.js";
-Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("config/profiles/current-e6-materials.json"),"utf8")).env);
+Object.assign(process.env,JSON.parse(readFileSync(repositoryPath("tests/fixtures/historical-game-data/current-e6-materials.json"),"utf8")).env);
 const row={id:"AUTHORED_WEAPON1",type:1,rank:1,awk_step:0,...Object.fromEntries(GEM_STAT_KEYS.map(key=>[key,"0"])),atk:"10000",atk_up:"2000"};
-process.env.BLUSTONE_EQUIPMENT_REFERENCE_JSON=JSON.stringify({"001":[row,{...row,id:"AUTHORED_WEAPON2",rank:2,atk:"40000"},{...row,id:"AUTHORED_ARMOR",type:2},{...row,id:"AUTHORED_ACCESSORY",type:3}]});
+process.env.BLUSTONE_EQUIPMENT_REFERENCE_JSON=JSON.stringify({"009":[row,{...row,id:"AUTHORED_WEAPON2",rank:2,atk:"40000"},{...row,id:"AUTHORED_ARMOR",type:2},{...row,id:"AUTHORED_ACCESSORY",type:3}]});
 const {ServerState}=await import("../src/state.js"),{gameResponse}=await import("../src/game-routes.js"),{SEARCH_CAPSULE_ID}=await import("../src/search-capsules.js");
 const dir=mkdtempSync(path.join(tmpdir(),"blustone-rank-hydration-"));
 try {
@@ -18,7 +18,7 @@ try {
   base.guilds=[{id:1,name:"Guild",desc:"",type:2,fc_point_limit:0,region:"EN",emblem_id:"GD_IMG_1",contribution:100,rank:7,gvg_win_cnt:8,gvg_inf_win_cnt:9,
     members:[{pvid:users[1].pvid,role:1,newbie:0,contribution:0,fc_point:0},{pvid:users[0].pvid,role:3,newbie:0,contribution:17,fc_point:0}]}];
   base.guildPending=[{pvid:users[2].pvid,guild_id:1,desc:"",fc_point:0,applied:1}];
-  const rankPrices=[{rank:2,attr:1,price_type:2,price:23,item_qty:1,item_ref_id:SEARCH_CAPSULE_ID,card_qty:0}];
+  const rankPrices=[{rank:2,attr:3,price_type:2,price:23,item_qty:1,item_ref_id:SEARCH_CAPSULE_ID,card_qty:0}];
   for(const [index,levels] of [[0,undefined],[2,[{level:0,contribution:0},{level:1,contribution:100,equipment_level_up:0}]]] as const) {
     const file=path.join(dir,"state"+index+".json");writeFileSync(file,JSON.stringify(base));
     const options={equipmentRankPrices:rankPrices,...(levels===undefined?{}:{guildLevelBenefits:levels})},state=new ServerState("http://localhost",file,options),auth=users[index];

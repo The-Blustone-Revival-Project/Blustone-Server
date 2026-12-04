@@ -9,7 +9,7 @@ import {FRIENDLY_MIRROR_SERIAL_BASE} from '../src/friendly-battle.js';
 import {FRIENDLY_GEM_SERIAL_BASE} from '../src/friendly-battle-gems.js';
 import {GEM_STAT_KEYS} from '../src/gem-combinations.js';
 import {repositoryPath} from '../src/paths.js';
-Object.assign(process.env,JSON.parse(readFileSync(repositoryPath('config/profiles/current-e6-gems.json'),'utf8')).env);
+Object.assign(process.env,JSON.parse(readFileSync(repositoryPath('tests/fixtures/historical-game-data/current-e6-gems.json'),'utf8')).env);
 
 const directory=mkdtempSync(path.join(tmpdir(),'blustone-global-rank-')),file=path.join(directory,'state.json'),realNow=Date.now;let now=1_800_000_000_000;Date.now=()=>now;
 try{
@@ -25,9 +25,11 @@ try{
  const immutable=(action:()=>any)=>{const b=snapshot(),r=action();unchanged(b);return r;};
  assert.throws(()=>gameResponse(state,'/arena/GetGlobalRankList',{page:1,page_scale:10}),/authenticated/);
  assert.equal(immutable(()=>global()).result_code,2001,'Fresh self lacks explicit defense5; no fallback deck or guest rival is fabricated');
- const earn=(who:any,count:number)=>{assert.equal(call(who,'Enter').result_code,1);for(let i=0;i<count;i++){
-  assert.equal(call(who,'BattleStart',{target_pvid:ARENA_RIVAL_PVID,bid:0,is_revenge:0,is_friendship:0}).result_code,1);
-  assert.equal(call(who,'BattleComplete',{target_pvid:ARENA_RIVAL_PVID,is_revenge:0,play_info:JSON.stringify({is_win:1,clear_time:10,dead_cnt:0,player_total_hp:100,player_total_hp_max:100,enemy_total_hp:0,enemy_total_hp_max:300,atk_max:181,atk_total:300,atk_cnt:2})}).result_code,1);
+ for(const participant of [self,peer,other,cross])assert.equal(call(participant,'Enter').result_code,1);
+ const earn=(who:any,count:number)=>{for(let i=0;i<count;i++){
+  const target_pvid=who.pvid===self.pvid?peer.pvid:self.pvid;
+  assert.equal(call(who,'BattleStart',{target_pvid,bid:0,is_revenge:0,is_friendship:0}).result_code,1);
+  assert.equal(call(who,'BattleComplete',{target_pvid,is_revenge:0,play_info:JSON.stringify({is_win:1,clear_time:10,dead_cnt:0,player_total_hp:100,player_total_hp_max:100,enemy_total_hp:0,enemy_total_hp_max:300,atk_max:181,atk_total:300,atk_cnt:2})}).result_code,1);
  }};
  earn(self,1);earn(peer,3);earn(other,3);earn(cross,4);accounts.get(cross.pvid).serverId=accounts.get(self.pvid).serverId+1;
  assert.deepEqual([self,peer,other,cross].map(who=>games.get(who.pvid).arena.rating_point),[10,30,30,40]);

@@ -57,7 +57,7 @@ export function hunterCapacity(source:DormExpansion|{dorm_expansion?:DormExpansi
  * Only payment1/2 calls are closed for this popup; no coupon path is enabled. */
 export function dormExpansionReferences(policy:DormExpansionPolicy) {
   const prices=policyValid(policy);
-  return {item:[{id:DORM_SHOP_ID,name:"Dorm Expansion",desc:"Expand the dorm by 3 hunter spaces.",rank:1,use_type:9,effect:"3",thumbnail_id:"",sell_price:0,collect_qty:0}],
+  return {item:[{id:DORM_SHOP_ID,name:"Dorm Expansion",desc:"Expand the dorm by 3 hunter spaces.",rank:1,use_type:9,effect:"3",thumbnail_id:"IT_RANBOX",sell_price:0,collect_qty:0}],
     global_item:[{item_id:DORM_SHOP_ID,buy_limit:prices.length,provide_qty:1,type:2,ticket_ref_id:"",ticket_qty:0,
       price_list:prices.flatMap((row,index)=>[{price_type:1,buy_cnt:index+1,price:row.manda},{price_type:2,buy_cnt:index+1,price:row.gold}])}]};
 }

@@ -92,6 +92,11 @@ assert.equal(guildFuelRows(otherRequest.ledger,guilds,accounts,actor(8))[0].pvid
 for(const bad of [null,{},"{}"," ",0,[],"x"])assert.throws(()=>planGuildFuelCreate(undefined,guilds,accounts,actor(1),bad,1000,10));
 for(const ttl of [0,-1,86401,1.5,NaN])assert.throws(()=>planGuildFuelCreate(undefined,guilds,accounts,actor(1),"",1000,ttl));
 assert.throws(()=>planGuildFuelCreate(undefined,guilds,accounts,actor(1),"",0x7fff_fffe,3),/expiry/);
+const daily=planGuildFuelCreate(undefined,guilds,accounts,actor(1),"",1000,60,true);
+assert.throws(()=>planGuildFuelCreate(daily.ledger,guilds,accounts,actor(1),"",1060,60,true),/cooldown/);
+const spanningDay=planGuildFuelCreate(undefined,guilds,accounts,actor(1),"",86_395,60,true);
+assert.equal(spanningDay.ledger.requests[0].expdate,86_400);
+assert.equal(planGuildFuelCreate(spanningDay.ledger,guilds,accounts,actor(1),"",86_400,60,true).event.requestId,2);
 assert.throws(()=>planGuildFuelCreate(undefined,guilds,accounts,actor(9),"",1000,10),/joined/);
 assert.throws(()=>planGuildFuelCreate({next_request_id:0xffff_ffff,requests:[]},guilds,accounts,actor(1),"",1000,10),/allocator/);
 const last=planGuildFuelCreate({next_request_id:0xffff_fffe,requests:[]},guilds,accounts,actor(1),"",1000,10);

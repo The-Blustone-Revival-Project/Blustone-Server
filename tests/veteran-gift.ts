@@ -6,7 +6,7 @@ assert.equal(configuredVeteranGift(undefined,undefined),undefined);assert.equal(
 for(const mode of [null,"","historical","local"])assert.throws(()=>configuredVeteranGift(mode,20));
 for(const points of [undefined,null,0,-1,1.5,0x100000000,NaN,Infinity,"01","1e2","2.0",true])assert.throws(()=>configuredVeteranGift("local-points",points));
 assert.ok(Object.isFrozen(policy));assert.equal(policy.pointsPerTicket,20);
-assert.deepEqual(veteranGiftItem(policy),{id:"GC6",name:"Veteran Ticket",desc:"Give this ticket to another captain to award 20 Veteran Points.",rank:1,use_type:0,thumbnail_id:"",effect:"",sell_price:0,collect_qty:0});
+assert.deepEqual(veteranGiftItem(policy),{id:"GC6",name:"Veteran Ticket",desc:"Give this ticket to another captain to award 20 Veteran Points.",rank:1,use_type:0,thumbnail_id:"IT_RANBOX",effect:"",sell_price:0,collect_qty:0});
 const metadata=veteranGiftItem(policy);metadata.name="changed";assert.equal(veteranGiftItem(policy).name,"Veteran Ticket");
 const items=inventory(),before=structuredClone(items),plan=planVeteranGift(packet,items,10,policy);
 assert.deepEqual(plan,{index:1,remaining:1,vip_exp:30,receipt:{consumed_item_list:[{inst_id:7,qty:1}]}});assert.deepEqual(items,before);

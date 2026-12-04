@@ -12,7 +12,7 @@ let server:ReturnType<typeof createServer>|undefined;
 const close=async()=>{if(server?.listening)await new Promise<void>((resolve,reject)=>server!.close(error=>error?reject(error):resolve()));};
 try {
   for(const key of Object.keys(process.env))if(key.startsWith('BLUSTONE_'))delete process.env[key];
-  Object.assign(process.env,JSON.parse(readFileSync(repositoryPath('config/profiles/current-e6-gems.json'),'utf8')).env);
+  Object.assign(process.env,JSON.parse(readFileSync(repositoryPath('tests/fixtures/historical-game-data/current-e6-gems.json'),'utf8')).env);
   const {ServerState}=await import('../src/state.js'),{createApp}=await import('../src/server.js');
   const {parseStateWithGemIds}=await import('../src/gem-wire.js');
   const ref={id:'LOCAL_MANDA_TEST_GEM',name:'Authored test Gem',desc:'No original balance claim',res_id:'G_1_001_R1',set_effect_id:1,rank:1,target:1};

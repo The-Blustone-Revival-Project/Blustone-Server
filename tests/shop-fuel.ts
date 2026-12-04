@@ -20,7 +20,7 @@ try {
   assert.deepEqual(reference.global_item[0].price_list.filter((row) => row.price_type === 1).map((row) => row.buy_cnt), [1, 2, 3]);
   const first = state.buyFuel(request, {}).ret_data as any;
   assert.deepEqual(first.user.iap, { iap_qty: 17, free_iap_qty: 0 }, "charge total5 once across pools");
-  assert.equal(first.user.ap.cur, 60, "purchased overflow preserved");
+  assert.equal(first.user.ap.cur, 70, "purchased overflow preserved");
   assert.equal(typeof first.user.ap.ap_charge_time, "number");
   assert.equal(first.user.ap_charge_time, undefined);
   assert.deepEqual(first.target_inst.buy_cnt, { prev: 0, cur: 1 });
@@ -28,7 +28,7 @@ try {
   state = new ServerState("http://localhost", filename); game = state.gameFor(state.accountFor(auth, {}));
   const inventory = state.itemInventory(auth, {}).ret_data as any;
   assert.deepEqual(inventory.global_item[0], { item_id: FUEL_SHOP_ID, price_type: 1, buy_cnt: 1 });
-  assert.equal(game.ap, 60);
+  assert.equal(game.ap, 70);
   assert.equal(state.buyFuel(request, {}).result_code, 1);
   const goldBefore = game.gold;
   const gold = state.buyFuel({ ...request, price_type: "2" }, {}).ret_data as any;

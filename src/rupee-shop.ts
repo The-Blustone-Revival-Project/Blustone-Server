@@ -3,6 +3,8 @@ import {createHash} from "node:crypto";
 import {repositoryPath} from "./paths.js";
 
 export const RUPEE_SHOP_ID="local_rupee_pack",RUPEE_COUPON_ID="local_rupee_coupon";
+export const RUPEE_COUPON_REFERENCE = Object.freeze({id:RUPEE_COUPON_ID,name:"Rupee Coupon",desc:"Exchange this coupon for 5,000 Rupees.",
+  rank:1,use_type:0,effect:"",thumbnail_id:"IT_TK_CO",sell_price:0,collect_qty:0});
 export const RUPEE_SHOP_EVIDENCE=Object.freeze({path:"resources/reference/rupee-shop-screen-quotes.json",sha256:"2b87d9a7576ff81d1b52bdbed7f6c2169c738c8180e61a88d1d46c29c3968bf5"});
 export interface RupeeShopCounter {day:number;manda:number;coupon:number}
 export interface RupeeShopPolicy {readonly mode:"archive-2017-base-only"|"archive-2021-base-only";readonly dailyLimit:number;readonly mandaPrice:10|5}
@@ -61,7 +63,7 @@ function effective(counter:RupeeShopCounter|undefined,now:number):RupeeShopCount
 export function rupeeShopReferences(policy:RupeeShopPolicy) {
   policyValid(policy);
   return {item:[{id:RUPEE_SHOP_ID,name:"Rupees",desc:"A small, shiny coin and the main currency of Midgard.",rank:1,use_type:11,effect:"5000",thumbnail_id:"IT_CO",sell_price:0,collect_qty:0},
-    {id:RUPEE_COUPON_ID,name:"Rupee Coupon",desc:"Exchange this coupon for 5,000 Rupees.",rank:1,use_type:0,effect:"",thumbnail_id:"",sell_price:0,collect_qty:0}],
+    {...RUPEE_COUPON_REFERENCE}],
     global_item:[{item_id:RUPEE_SHOP_ID,buy_limit:policy.dailyLimit,provide_qty:1,type:1,ticket_ref_id:RUPEE_COUPON_ID,ticket_qty:1,
       price_list:Array.from({length:policy.dailyLimit},(_,i)=>({price_type:1,buy_cnt:i+1,price:policy.mandaPrice}))}]};
 }

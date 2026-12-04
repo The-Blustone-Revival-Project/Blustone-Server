@@ -30,7 +30,7 @@ export function fuelItemReference() {
     { id: BP_SHOP_ID, use_type: 2, name: "Letters", thumbnail_id: "IT_LT", amount: BP_SHOP_AMOUNT }];
   return { item: [...resources.map(({ amount, ...row }) => ({ ...row, rank: 1, sell_price: 0, collect_qty: 0,
     desc: "Local revival resource refill", effect: String(amount) })),
-    ...resources.map(row=>({id:row.id+"_coupon",use_type:0,name:row.name+" Coupon",thumbnail_id:"",rank:1,
+    ...resources.map(row=>({id:row.id+"_coupon",use_type:0,name:row.name+" Coupon",thumbnail_id:row.id===FUEL_SHOP_ID?"IT_TK_ST":"IT_TK_LT",rank:1,
       sell_price:0,collect_qty:0,desc:"Local resource coupon identity; no automatic issuance",effect:""}))], trace: [],
     global_item: resources.map(({ id }) => ({ item_id: id, buy_limit: FUEL_SHOP_LIMIT, provide_qty: 1, type: 1,
       // Native AP/BP handlers dereference a coupon instance after affordability;

@@ -22,10 +22,11 @@ try {
   const read=(route:string,payload:Record<string,unknown>=auth)=>gameResponse(state,route,payload) as any;
   items[0].name="changed";supplied.pools.length=0;supplied.prices[0].s_price=999;
   const combined=read("/reference/GetItem").ret_data;
-  assert.deepEqual(combined,{...itemReference(),item:[...itemReference().item,item]});
+  const standard=(gameResponse(new ServerState("http://localhost",file),"/reference/GetItem",auth) as any).ret_data;
+  assert.deepEqual({...combined,item:combined.item.filter((row:any)=>row.id!==item.id)},standard);
   assert.equal(combined.item.filter((row:any)=>row.id===item.id).length,1);
-  combined.item.at(-1)!.name="mutated response";
-  assert.equal(read("/reference/GetItem").ret_data.item.at(-1).name,"Authored");
+  combined.item.find((row:any)=>row.id===item.id)!.name="mutated response";
+  assert.equal(read("/reference/GetItem").ret_data.item.find((row:any)=>row.id===item.id).name,"Authored");
   assert.deepEqual(read("/fishing/GetFishingPool",{...auth,lure_id:"LU001",fish_id:"ignored"}).ret_data,catalogue.pools);
   const response=read("/fishing/GetFishingPool");response.ret_data[0].fish_id="mutated";
   assert.deepEqual(read("/fishing/GetFishingPool",other).ret_data,catalogue.pools);
@@ -43,7 +44,7 @@ try {
   assert.deepEqual(readFileSync(file),bytes);
   const fish17={...item,use_type:17,effect:"explicit supplier effect",collect_qty:4};
   const nativeType=new ServerState("http://localhost",file,{fishingItems:[fish17],fishingCatalogue:catalogue});
-  assert.deepEqual((gameResponse(nativeType,"/reference/GetItem",auth) as any).ret_data.item.at(-1),fish17);
+  assert.deepEqual((gameResponse(nativeType,"/reference/GetItem",auth) as any).ret_data.item.find((row:any)=>row.id===item.id),fish17);
   assert.deepEqual((gameResponse(nativeType,"/fishing/GetInven",auth) as any).ret_data,[],"Native fish metadata does not create inventory");
   assert.equal((gameResponse(nativeType,"/fishing/SellFish",{...auth,fish_id:item.id,grade:1,qty:1}) as any).result_code,2001);
   assert.deepEqual(readFileSync(file),bytes);
@@ -51,7 +52,7 @@ try {
   assert.deepEqual((gameResponse(restarted,"/fishing/GetFishingPool",auth) as any).ret_data,catalogue.pools);
   assert.deepEqual(readFileSync(file),bytes);
   const baseline=new ServerState("http://localhost",file);
-  assert.deepEqual((gameResponse(baseline,"/reference/GetItem",auth) as any).ret_data,itemReference());
+  assert.deepEqual((gameResponse(baseline,"/reference/GetItem",auth) as any).ret_data,standard);
   assert.equal((gameResponse(baseline,"/fishing/GetFishingPool",auth) as any).result_code,2001);
   const empty=new ServerState("http://localhost",file,{fishingCatalogue:{pools:[],prices:[]}});
   assert.deepEqual((gameResponse(empty,"/fishing/GetFishingPool",auth) as any).ret_data,[]);
