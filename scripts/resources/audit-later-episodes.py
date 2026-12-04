@@ -68,7 +68,7 @@ def audit():
     env_path = ROOT / 'resources/reference/recovered-data/environments.csv'
     with env_path.open(encoding='utf-8', newline='') as stream:
         environments = {row['#ID']: row['PreFix'] for row in csv.DictReader(stream)}
-    profile, _ = hashed_json('config/profiles/current-e10-expanded-character-progression.json')
+    profile, _ = hashed_json('tests/fixtures/historical-game-data/current-e10-expanded-character-progression.json')
     selected = set(profile['env']['BLUSTONE_PACKAGE_NAMES'].split(','))
     data = (ROOT / 'resources/runtime/assets/DIAL-EN.jet').read_bytes()
     index = jet.index_jet(data)

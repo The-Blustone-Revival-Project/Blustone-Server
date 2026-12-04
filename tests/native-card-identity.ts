@@ -20,6 +20,7 @@ try {
   const original = old.gameFor(account);
   original.starter_cards[0].exp = 240;
   original.gold = 11480;
+  original.gacha_free_qty = 60; // One native pull and one funded allocator-capacity refusal.
   original.next_card_inst_id += 9; // Allocation gaps are identities too.
   old.setDeck({ ...auth, deck_info: [{ type: 1, list: [1, 0, 0, 0] }] }, {});
   const beforeText = fs.readFileSync(file, "utf8");

@@ -1,5 +1,17 @@
+import { planSearchDispatch } from "./search-dispatch.js";
+import { expeditionPartyStrength } from "./hunter-strength.js";
+import {blitzSideResult,blitzAward,blitzResultView} from "./guild-blitz-result.js";
+import type {BlitzParticipant} from "./guild-blitz-field.js";
+import {planBlitzCombat} from "./guild-blitz-combat.js";
+import {blitzCalendar,blitzInstance,blitzMatch,blitzOpponents,blitzReference,validateBlitzEntry} from "./guild-blitz.js";
+import {blitzCampId,blitzSlot,blitzSlotOwner,blitzCampCapacity,blitzGuildSummary,blitzCampList,blitzCampLog,
+  blitzDefensePoints,reserveBlitzSlot,deployBlitzTeam,blitzOrders,blitzOrderRows,updateBlitzOrder} from "./guild-blitz-field.js";
+import {blitzParty} from "./guild-blitz-party.js";
+import {gvgPhaseAt} from "./gvg-phase.js";
 import {normalizeGuildFuelLedger,reconcileGuildFuelMembership,planGuildFuelCreate,planGuildFuelSupport,planGuildFuelRelay,guildFuelRows,guildFuelWireMessage,
   type GuildFuelLedger,type GuildFuelEvent} from "./guild-fuel-ledger.js";
+import { grantGuildFuel, guildEconomyWeek, guildContributorPoints, GUILD_WEEKLY_CONTRIBUTION, markGuildMilestone,
+  recordGuildContribution, recordGuildDonation, recordGuildSupportMedals, recordSocialPeer, settleGuildMilestone } from "./guild-economy.js";
 import {planSequentialDispatchSkip,replayDispatchRowSkips,projectSequentialFinish} from "./dispatch-row-skips.js";
 import {configuredGemPolish,normalizeGemPolish,sameGemPolishPolicy,validateGemPolishHistory,planGemPolish,polishIdentity,type GemPolishJournal} from "./gem-polish.js";
 import {globalArenaPage} from "./arena-global-rankings.js";
@@ -12,6 +24,8 @@ import {planMirageRegisterDeck,mirageRegisterDeckWire} from "./mirage-register.j
 import {planMirageEnd,parseMirageEnd} from "./mirage-end.js";
 import {configuredHunterOvercome,hunterOvercomeWire,hunterOvercomeItems,hunterOvercomeFingerprint,type HunterOvercomePolicy} from "./hunter-overcome-reference.js";
 import {planHunterOvercome} from "./hunter-overcome.js";
+import { boutiqueExchangeRows, boutiqueInstances, boutiqueItemReference, boutiqueReference, buyCostumeWithTickets, drawCostumes, equipCostume, markCostumeSeen } from "./boutique.js";
+import { METRON_FRAGMENT,awakeningReference, ordinaryTranscendenceCandidate, planAwakening, planAwakenedTranscendence, transcendenceTickets } from "./hunter-progression.js";
 import {DORM_SHOP_ID,configuredDormExpansion,hunterCapacity,dormExpansionReferences,dormPurchaseInventory,planDormExpansion,type DormExpansionPolicy} from "./dorm-expansion.js";
 import {HUNTER_MIN_RANK_PROFILE} from "./hunter-minimum-rank.js";
 import {hunterRegistrationTime} from "./hunter-registration.js";
@@ -32,7 +46,7 @@ import {planLocalGuildDonate} from "./guild-local-donate.js";
 import {nativeGuildSaleValue} from "./equipment-fee.js";
 import {parseExpeditionEntrustRequest} from "./expedition-entrust.js";
 import {planPaidDispatchFinish,projectPaidDispatchFinish} from "./dispatch-paid-finish.js";
-import {dispatchPolicy,normalizeDispatch,openingDispatchJob,dispatchFutureProjection,planDispatchStart,dispatchId,dispatchStartWire,dispatchEndResult,dispatchEndWire,applyDispatchItems,
+import {dispatchPolicy,normalizeDispatch,openingDispatchJob,dispatchFutureProjection,planDispatchStart,dispatchId,dispatchStartWire,dispatchEndResult,dispatchEndWire,applyDispatchItems,campaignDispatchTerms,dispatchStageCleared,NO_DISPATCH_PASS,
   type DispatchPolicy,type DispatchJournal,type DispatchJob} from "./local-dispatch.js";
 import {guildWalletReceipt} from "./guild-wallet-receipt.js";
 import {guildMembershipPolicy,type GuildMembershipPolicy} from "./guild-membership-policy.js";
@@ -47,13 +61,14 @@ import {guildLevelBenefits,guildBenefitStrings,guildContributionPoints,guildCont
 import {BADWORD_SOURCE,originalBadwordMatcher} from "./badword-source.js";
 import { GUILD_SPRITE_EMBLEMS,GUILD_EMBLEM_SOURCE,verifyGuildEmblemSource } from "./guild-emblems.js";
 import {repositoryPath} from "./paths.js";
-import { campaignFirstClearGold, openingProgressionEnabled, LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP, snowfieldBattleTerms } from "./campaign-reward-policy.js";
+import { campaignFirstClearGold, expeditionLevelAward, expeditionLevelTerms, openingProgressionEnabled, snowfieldStarterPartyEnabled, LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP, snowfieldBattleTerms } from "./campaign-reward-policy.js";
+import { LEGACY_PAD_NODE_IDS, RECOVERED_CAMPAIGN_STAGE_IDS, campaignStageIds } from "./campaign.js";
 import type { CampaignTraceContext } from "./campaign-receipt-trace.js";
 import { mirageLobby, mirageFriendFloors,mirageEndRefusal } from "./mirage.js";
 import {configuredFishingItems,type FishingItemReference} from "./fishing-item-references.js";
 import {configuredResourceShop,resourceShopReferences,type ResourceShopPolicy} from "./resource-shop.js";
 import {planResourcePurchase} from "./resource-purchase.js";
-import {configuredRupeeShop,normalizeRupeeShopCounter,rupeeShopReferences,rupeePurchaseInventory,planRupeePurchase,RUPEE_SHOP_ID,RUPEE_COUPON_ID,type RupeeShopCounter,type RupeeShopPolicy} from "./rupee-shop.js";
+import {configuredRupeeShop,normalizeRupeeShopCounter,rupeeShopReferences,rupeePurchaseInventory,planRupeePurchase,RUPEE_SHOP_ID,RUPEE_COUPON_ID,RUPEE_COUPON_REFERENCE,type RupeeShopCounter,type RupeeShopPolicy} from "./rupee-shop.js";
 import {configuredVeteranGift,veteranGiftItem,planVeteranGift,type VeteranGiftPolicy} from "./veteran-gift.js";
 import {normalizeProfileSettings,planProfileSettings,profileEditView,validateProfileNickname,type ProfileSettings} from "./profile-settings.js";
 import {configuredBaitShop,normalizeBaitShopCounter,baitShopReferences,baitPurchaseInventory,planBaitPurchase,type BaitShopCounter,type BaitShopPolicy} from "./fishing-bait-shop.js";
@@ -68,12 +83,12 @@ import { emptySocialFriends, normalizeSocialFriends, planSocialFriend, planSocia
 import { socialDiscovery } from "./social-discovery.js";
 import {friendMissionRecords} from "./friend-mission-records.js";
 import {syncOwnedCards} from "./inventory-card-sync.js";
-import {syncOwnedItems, wireItemInstance} from "./inventory-item-sync.js";
+import {exactItemIdentity, syncOwnedItems, wireItemInstance} from "./inventory-item-sync.js";
 import {parseUserDetailTargets,ownedUserDetail} from "./user-details.js";
 import {planLeaderSelection} from "./leader-selection.js";
 import {normalizeArenaComments,planArenaComments,type ArenaComments} from "./arena-comments.js";
 import {localArenaStandings,friendArenaRanking,parseArenaPreviousStandings} from "./arena-rankings.js";
-import {ARENA_RIVAL_PVID,arenaRival,arenaProfile,matchesArenaAttempt} from "./arena.js";
+import {ARENA_RIVAL_PVID,arenaRival,arenaProfile,arenaPeerMirrorBase,matchesArenaAttempt,type ArenaOpponent} from "./arena.js";
 import {LOCAL_MAIL_SENDER} from "./mail.js";
 import { emptySocialLikes, normalizeSocialLikes, planSocialLikeToggle, readSocialLikeCount, socialLikeProjection, type SocialLikes } from "./social-likes.js";
 import { planGroupRankUp } from "./group-rank-up.js";
@@ -88,35 +103,46 @@ import {gemRemovalPrices,type GemRemovalPrice} from "./gem-removal-prices.js";
 import {gemSalePrices,planGemSale,type GemSalePrice} from "./gem-sale.js";
 import {gemLevelPrices as parseGemLevelPrices,gemLevelPriceAt,type GemLevelPrice} from "./gem-level-prices.js";
 import {configuredGemCombinations} from "./gem-combination-reference.js";
+import { JEWEL_POLISH_MATERIAL_ID, jewelMineInstance, jewelMineLevelPrices, jewelMineReference, jewelMineCombinations, jewelMineReferences, jewelMineSalePrices, planJewelMine, planJewelPolish } from "./jewel-mine.js";
 import {gemWireRows,parseStateWithGemIds} from "./gem-wire.js";
 import { episodeChapters, episodeLog, episodeStoryIds, recordEpisodeProgress } from "./episode-progress.js";
 import { SEARCH_CAPSULE_ID } from "./search-capsules.js";
-import { earnSpecialSupply, specialSupplyIds, specialSupplyList } from "./special-supply.js";
+import { blitzSupplyId,type SpecialSupplyRow,specialSupplyIds, specialSupplyList } from "./special-supply.js";
 import { exchangeHunterTraces } from "./trace-exchange.js";
 import { hunterSearchReference } from "./hunter-search.js";
-import { buyFightChipOffer, fightChipMarketReference, fightChipMarketStock, fightChipMarketTraceSources, fightChipMarketTraces } from "./fight-chip-market.js";
-import { EPISODE_COUPON_DISPLAY_REFERENCES, EPISODE_SHOP_CURRENCY_DISPLAY_REFERENCES, FREE_MANDA_DISPLAY_REFERENCE, HUNTER_TRACE_ITEMS, LOCAL_MOWGLI_TRACE_EXCHANGE, itemReference } from "./hunter-traces.js";
-import { LOCAL_MAIL_PORTRAIT_PATH, mailboxRequest, recordVictoryNotice } from "./mail.js";
-import { LOGIN_BONUS_GOLD, LOGIN_BONUS_VIP_EXP, loginBonusInstance, observeLoginBonus } from "./login-bonus.js";
+import { addEconomyItem } from "./economy-inventory.js";
+
+import { arenaWeeklyPreview, recordRankedMatch, weeklyArenaQuote } from "./arena-weekly.js";
+import { eventItem } from "./expedition-event.js";
+import { expeditionIncome } from "./expedition-income.js";
+import { exchangeChapterItem, exchangeChoices, grantCouponHunters } from "./economy-exchange.js";
+import { dailyMirageFragments, revivalEquipmentLevelPrices, revivalEquipmentRankPrices, revivalSkillMaterialIds, revivalCampaignMaterials, revivalWorkshopQuote } from "./revival-services.js";
+import { artwork } from "./economy-data.js";
+import { targetedSearchTraceReferences } from "./targeted-search.js";
+import { marketReference, marketStock, transactMarket, marketItemReferences, marketTraceSources } from "./market-stock.js";
+import { rollPaidRecruitment, recruitableIdsByRank } from "./hunter-catalogue.js";
+import { EPISODE_COUPON_DISPLAY_REFERENCES, EPISODE_SHOP_CURRENCY_DISPLAY_REFERENCES, FREE_MANDA_DISPLAY_REFERENCE, HUNTER_TRACE_ITEMS, itemReference } from "./hunter-traces.js";
+import { LOCAL_MAIL_PORTRAIT_PATH, deliverPlayerMail, validatePlayerMailOwners, mailboxRequest, ownedSocialCoupon, recordVictoryNotice, SOCIAL_COUPON, unread } from "./mail.js";
+import { loginBonusAward, loginBonusInstance, observeLoginBonus } from "./login-bonus.js";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { isOpeningGymPair, openingGymCaptain, openingGymPartner } from "./opening-gym.js";
 import { raisePrice, rankUpPrice, rankUpRows, rankUpTransition, trainingCurve } from "./training.js";
 import { completionOrders, earnedStageOrders } from "./progression.js";
 import { mergeTutorialRows } from "./tutorial.js";
 import { arenaRequest } from "./arena-service.js";
 import { matchesSearchParty, searchBattleRequest, usedSearchHelpers } from "./search-battle.js";
 import { teamLevel } from "./team-level.js";
-import { earnSearchCapsule, explicitSearchCapsuleVictory } from "./search-capsules.js";
+import { explicitSearchCapsuleVictory } from "./search-capsules.js";
 import { skillLevelLimit, skillUpPrice,skillLevelRows } from "./skill-training.js";
 import {planSkillMaterials,skillMaterialRequirements} from "./skill-materials.js";
-import { FIXTURE_FUEL_AP, FIXTURE_FUEL_ID, fuelCycle, fuelStatus, supplyActivities, supplyInstances } from "./supply.js";
+import { FIXTURE_FUEL_AP, FIXTURE_FUEL_ID, fuelCycle, supplyActivities, supplyInstances } from "./supply.js";
 import { BP_SHOP_ID, fuelPurchaseInventory, settleFuelShop } from "./shop-fuel.js";
 import { completeTutorialList, createLocalGameState, GACHA_COST, GACHA_SINGLE_COST, mergeCardBook, normalizeLocalGameState, regenerateResources, resourceChargeTime, type LocalGameState, type LocalTutorialState } from "./game.js";
 import { CARD_INSTANCE_BASE, CARD_INSTANCE_LIMIT, migrateCardInstanceNamespace, validateRawCardInstanceRoster } from "./card-instance-namespace.js";
 import {
   FIXTURE_CHEST_COUNT,
   FIXTURE_GACHA_CARD,
-  FIXTURE_GACHA_CARD_ENABLED,
   areaAchieveRewardEntry,
   areaAchieveRewardList,
   areaRecord,
@@ -127,7 +153,6 @@ import {
   partyProfile,
   referenceRecruitRank,
   starterAreas,
-  starterInventory,
   starterReference,
   starterStageMonstersByStageId,
   starterStages,
@@ -145,17 +170,17 @@ import {
 const DEFAULT_GACHA_DRAWS = 1;
 const MAX_GACHA_DRAWS = 11;
 
-/** Refuse a roster dial that would invalidate existing ownership. Never
- * renumber recruits or erase them to make a changed fixture profile fit. */
+/** Check saved ownership against the published reference and other saved
+ * instances. Unused slots in the fresh starter template have no ownership. */
 function assertOwnedCardCompatibility(game: LocalGameState): void {
-  const ids = new Set(starterInventory.map((entry) => entry.inst_id + (game.card_instance_namespace === 1 ? CARD_INSTANCE_BASE : 0)));
+  const ids = new Set(game.starter_cards.map((entry) => entry.inst_id));
   const refs = new Set(starterReference.map((entry) => entry.base.id));
   for (const card of game.recruited_cards) {
     if (ids.has(card.inst_id)) {
-      throw new Error("Bootstrap roster conflicts with a persisted recruited card ID; restore the prior BLUSTONE_PARTY_SIZE. Refusing to overwrite ownership.");
+      throw new Error("Saved starter roster conflicts with a persisted recruited card ID. Refusing to overwrite ownership.");
     }
     if (!refs.has(card.ref_id)) {
-      throw new Error("Persisted recruited card has no published reference; restore the prior BLUSTONE_GACHA_CARD. Refusing to overwrite ownership.");
+      throw new Error("Persisted recruited card has no published reference. Refusing to overwrite ownership.");
     }
     ids.add(card.inst_id);
   }
@@ -587,8 +612,11 @@ export class ServerState {
   private socialFriends?: SocialFriends;
   private socialLikes?: SocialLikes;
   private guilds?: GuildRecord[];
+  private readonly nextBlitzAutoCheck=new Map<number,number>();
   private guildFuelLedger?:GuildFuelLedger;
-  private readonly guildFuelMode:"disabled"|"local-requests";
+  private readonly guildFuelMode:"disabled"|"local-requests"|"local-ap-credit";
+  private readonly guildEconomyEnabled:boolean;
+  private readonly socialObjectiveEnabled:boolean;
   private readonly guildFuelRequestSeconds?:number;
   private nextGuildId?:number;
   private guildPending?:GuildApplication[];
@@ -598,6 +626,7 @@ export class ServerState {
   private readonly hunterSaleProfits: readonly CardSellProfit[];
   private readonly equipmentLevelPrices: readonly EquipmentLevelPrice[];
   private readonly equipmentRankPrices: readonly EquipmentRankPrice[];
+  private readonly jewelMineEnabled = process.env.BLUSTONE_JEWEL_MINE === "1";
   private readonly gemReferences: readonly GemReference[];
   private readonly gemCombinations: readonly Readonly<Record<string,string|number>>[];
   private readonly gemDisassemblePrices: readonly GemRemovalPrice[];
@@ -621,6 +650,7 @@ export class ServerState {
   private readonly mirageRuns=new Map<number,MirageRun>();
   private readonly mirageSeries=new Map<number,MirageSeries>();
   private readonly mirageReentryPolicy?:MirageReentryPolicy;
+  private readonly preserveCapturedMiragePolicy: boolean;
   private readonly mirageReentryAdoption:"disabled"|"terminal-local";
   private readonly mirageMode:"disabled"|"local-configured";
   private readonly miragePolicy?:MiragePolicy;
@@ -638,7 +668,7 @@ export class ServerState {
   private readonly fishingBindings?:FishingSaleBindings;
   private readonly guildChatMode:"disabled"|"local-memory";
   private readonly publicChatMode:"disabled"|"local-memory";
-  private readonly dispatchMode:"disabled"|"local-timed";
+  private readonly dispatchMode:"disabled"|"local-timed"|"campaign-timed";
   private readonly dispatchSkipMode:"disabled"|"local-manda-all"|"local-manda-sequential";
   private readonly dispatchInstantMode:"disabled"|"local-entitled";
   private readonly dispatchPolicy?:DispatchPolicy;
@@ -666,7 +696,8 @@ export class ServerState {
       equipmentLevelPrices?: unknown; equipmentRankPrices?: unknown; gemReferences?:unknown; gemCombinations?:unknown;
       gemPolishMode?:"disabled"|"local-supplied-sequence";gemPolishPolicy?:unknown;
       gemDisassemblePrices?:unknown; gemSellPrices?:unknown; gemLevelPrices?:unknown; guildPrices?:unknown;
-      guildFuelMode?:"disabled"|"local-requests";guildFuelRequestSeconds?:unknown;guildCreationMode?:"disabled"|"local-gold";guildUpdateMode?:"disabled"|"local-manda-free-first";
+      guildFuelMode?:"disabled"|"local-requests"|"local-ap-credit";guildFuelRequestSeconds?:unknown;guildCreationMode?:"disabled"|"local-gold";guildUpdateMode?:"disabled"|"local-manda-free-first";
+      guildEconomyMode?:"disabled"|"local-weekly";socialObjectiveMode?:"disabled"|"local-weekly";
       guildDonationMode?:"disabled"|"local-gold";
       guildMembershipMode?:"disabled"|"local-public-approval";guildMembershipPolicy?:unknown;
       guildManagementMode?:"disabled"|"local-management";guildRolePolicy?:unknown;
@@ -685,7 +716,7 @@ export class ServerState {
       fishingCastMode?:"disabled"|"local-configured";fishingCastPolicy?:unknown;
       fishingTutorialMode?:"disabled"|"local-first-catch";fishingTutorialPolicy?:unknown;
       fishingItems?:unknown;fishingCatalogue?:unknown;fishingSaleMode?:"disabled"|"local-bound";fishingSaleBindings?:unknown;guildChatMode?:"disabled"|"local-memory";publicChatMode?:"disabled"|"local-memory";
-      dispatchMode?:"disabled"|"local-timed";dispatchPolicy?:unknown;dispatchInstantMode?:"disabled"|"local-entitled";dispatchSkipMode?:"disabled"|"local-manda-all"|"local-manda-sequential";questMode?:"disabled"|"local-fixed";questPolicy?:unknown } = {}) {
+      dispatchMode?:"disabled"|"local-timed"|"campaign-timed";dispatchPolicy?:unknown;dispatchInstantMode?:"disabled"|"local-entitled";dispatchSkipMode?:"disabled"|"local-manda-all"|"local-manda-sequential";questMode?:"disabled"|"local-fixed";questPolicy?:unknown } = {}) {
     this.baseUrl = baseUrl.replace(/\/$/, "");
     const mirageMode=options.mirageMode??process.env.BLUSTONE_MIRAGE_MODE??"disabled";
     if(mirageMode!=="disabled"&&mirageMode!=="local-configured")throw new TypeError("Unknown Mirage mode");
@@ -703,7 +734,10 @@ export class ServerState {
     if(adoption==="terminal-local"&&(!this.mirageReentryPolicy||mirageMode!=="local-configured"))
       throw new TypeError("Terminal Mirage adoption requires explicit configured re-entry");
     this.mirageReentryAdoption=adoption;
-    const overcomeMode=Object.hasOwn(options,"hunterOvercomeMode")?options.hunterOvercomeMode:process.env.BLUSTONE_HUNTER_OVERCOME_MODE??"disabled";
+    this.preserveCapturedMiragePolicy = process.env.BLUSTONE_MIRAGE_PRESERVE_CAPTURED === "1" &&
+      !Object.hasOwn(options,"miragePolicy") && !Object.hasOwn(options,"mirageReentryPolicy");
+    const explicitOvercomeMode = Object.hasOwn(options,"hunterOvercomeMode") || process.env.BLUSTONE_HUNTER_OVERCOME_MODE !== undefined;
+    const overcomeMode=Object.hasOwn(options,"hunterOvercomeMode")?options.hunterOvercomeMode:process.env.BLUSTONE_HUNTER_OVERCOME_MODE??"local-configured";
     if(overcomeMode!=="disabled"&&overcomeMode!=="local-configured")throw new TypeError("Unknown Hunter transcendence mode");
     this.hunterOvercomeMode=overcomeMode;
     const friendlyMode=Object.hasOwn(options,"friendlyBattleMode")?options.friendlyBattleMode:process.env.BLUSTONE_FRIENDLY_BATTLE_MODE??"disabled";
@@ -719,15 +753,18 @@ export class ServerState {
     this.resourceShopPolicy=configuredResourceShop(Object.hasOwn(options,"resourceShopMode")?options.resourceShopMode:process.env.BLUSTONE_RESOURCE_SHOP_MODE??"disabled",
       Object.hasOwn(options,"resourceApDailyLimit")?options.resourceApDailyLimit:process.env.BLUSTONE_RESOURCE_AP_DAILY_LIMIT,
       Object.hasOwn(options,"resourceBpDailyLimit")?options.resourceBpDailyLimit:process.env.BLUSTONE_RESOURCE_BP_DAILY_LIMIT);
-    if(this.resourceShopPolicy&&(starterLevels.vip_group.length||starterLevels.vip.some(row=>row.benefit.length)))
+    // The shared Dispatch slider is a run limit and does not alter shop prices or caps.
+    const hasShopBenefits = starterLevels.vip_group.length > 0 ||
+      starterLevels.vip.some(level => level.benefit.some(benefit => benefit.benefit_id !== "UNLOCK_ENTRUST_RELAY"));
+    if (this.resourceShopPolicy && hasShopBenefits)
       throw new TypeError("Historical resource shop currently requires neutral VIP benefits");
     this.rupeeShopPolicy=configuredRupeeShop(Object.hasOwn(options,"rupeeShopMode")?options.rupeeShopMode:process.env.BLUSTONE_RUPEE_SHOP_MODE??"disabled",
       Object.hasOwn(options,"rupeeShopDailyLimit")?options.rupeeShopDailyLimit:process.env.BLUSTONE_RUPEE_SHOP_DAILY_LIMIT);
-    if(this.rupeeShopPolicy&&(starterLevels.vip_group.length||starterLevels.vip.some(row=>row.benefit.length)))
+    if(this.rupeeShopPolicy && hasShopBenefits)
       throw new TypeError("Local Rupee shop currently requires neutral VIP benefits");
     this.veteranGiftPolicy=configuredVeteranGift(Object.hasOwn(options,"veteranGiftMode")?options.veteranGiftMode:process.env.BLUSTONE_VETERAN_GIFT_MODE??"disabled",
       Object.hasOwn(options,"veteranPointsPerTicket")?options.veteranPointsPerTicket:process.env.BLUSTONE_VETERAN_POINTS_PER_TICKET);
-    const profileMode=Object.hasOwn(options,"profileMode")?options.profileMode:process.env.BLUSTONE_PROFILE_MODE??"disabled";
+    const profileMode=Object.hasOwn(options,"profileMode")?options.profileMode:process.env.BLUSTONE_PROFILE_MODE??"archive-profile-projection";
     if(profileMode!=="disabled"&&profileMode!=="archive-profile-projection")throw new TypeError("Unknown local profile mode");
     this.profileMode=profileMode;
     this.baitShopPolicy=configuredBaitShop(Object.hasOwn(options,"baitShopMode")?options.baitShopMode:process.env.BLUSTONE_BAIT_SHOP_MODE??"disabled",
@@ -737,19 +774,19 @@ export class ServerState {
     const questPolicy=Object.hasOwn(options,"questPolicy")?options.questPolicy:process.env.BLUSTONE_QUEST_POLICY_JSON===undefined?undefined:JSON.parse(process.env.BLUSTONE_QUEST_POLICY_JSON);
     if(questPolicy!==undefined)this.questPolicy=localQuestPolicy(questPolicy,new Set(starterStages.stage.filter(row=>row.id.startsWith("n_")).map(row=>row.id)));
     if(questMode!=="disabled"&&!this.questPolicy)throw new TypeError("Local fixed quests require explicit policy");
-    const dispatchMode=Object.hasOwn(options,"dispatchMode")?options.dispatchMode:process.env.BLUSTONE_DISPATCH_MODE??"disabled";
-    if(dispatchMode!=="disabled"&&dispatchMode!=="local-timed")throw new TypeError("Unknown dispatch mode");
+    const dispatchMode=Object.hasOwn(options,"dispatchMode")?options.dispatchMode:process.env.BLUSTONE_DISPATCH_MODE??"campaign-timed";
+    if(dispatchMode!=="disabled"&&dispatchMode!=="local-timed"&&dispatchMode!=="campaign-timed")throw new TypeError("Unknown dispatch mode");
     this.dispatchMode=dispatchMode;
     const policy=Object.hasOwn(options,"dispatchPolicy")?options.dispatchPolicy:process.env.BLUSTONE_DISPATCH_POLICY_JSON===undefined?undefined:JSON.parse(process.env.BLUSTONE_DISPATCH_POLICY_JSON);
     if(policy!==undefined)this.dispatchPolicy=dispatchPolicy(policy);
-    if(dispatchMode!=="disabled"&&!this.dispatchPolicy)throw new TypeError("Local timed dispatch requires explicit reward/pass policy");
+    if(dispatchMode==="local-timed"&&!this.dispatchPolicy)throw new TypeError("Local timed dispatch requires explicit reward/pass policy");
     const instantMode=options.dispatchInstantMode??process.env.BLUSTONE_DISPATCH_INSTANT_MODE??"disabled";
     if(instantMode!=="disabled"&&instantMode!=="local-entitled")throw new TypeError("Unknown instant dispatch mode");
-    if(instantMode!=="disabled"&&dispatchMode!=="local-timed")throw new TypeError("Instant dispatch requires configured local timed dispatch");
+    if(instantMode!=="disabled"&&(dispatchMode==="disabled"||!this.dispatchPolicy))throw new TypeError("Instant dispatch requires configured timed dispatch with an explicit pass policy");
     this.dispatchInstantMode=instantMode;
     const skipMode=options.dispatchSkipMode??process.env.BLUSTONE_DISPATCH_SKIP_MODE??"disabled";
     if(skipMode!=="disabled"&&skipMode!=="local-manda-all"&&skipMode!=="local-manda-sequential")throw new TypeError("Unknown paid dispatch finish mode");
-    if(skipMode!=="disabled"&&dispatchMode!=="local-timed")throw new TypeError("Paid dispatch finish requires configured local timed dispatch");
+    if(skipMode!=="disabled"&&dispatchMode==="disabled")throw new TypeError("Paid dispatch finish requires configured timed dispatch");
     this.dispatchSkipMode=skipMode;
 
     const chatMode=options.guildChatMode??process.env.BLUSTONE_GUILD_CHAT_MODE??"disabled";
@@ -773,9 +810,9 @@ export class ServerState {
       ? [] : JSON.parse(process.env.BLUSTONE_CARD_SELL_PROFIT_JSON));
     this.hunterSaleProfits = Object.freeze(cardSellProfitRows(configured).map((row) => Object.freeze(row)));
     const readPrices = (key: "equipmentLevelPrices" | "equipmentRankPrices", envName: string): unknown =>
-      Object.hasOwn(options,key) ? options[key] : process.env[envName]===undefined ? [] : JSON.parse(process.env[envName]!);
+      Object.hasOwn(options,key) ? options[key] : process.env[envName]===undefined ? (key === "equipmentLevelPrices" ? revivalEquipmentLevelPrices() : revivalEquipmentRankPrices()) : JSON.parse(process.env[envName]!);
     const knownItems = new Set(itemReference().item.map(item=>item.id));
-    this.skillMaterialIds=new Set([SEARCH_CAPSULE_ID,...HUNTER_TRACE_ITEMS.map(row=>row.id)].filter(id=>knownItems.has(id)));
+    this.skillMaterialIds=new Set([SEARCH_CAPSULE_ID,...HUNTER_TRACE_ITEMS.map(row=>row.id),...revivalSkillMaterialIds()].filter(id=>knownItems.has(id)));
     for(const price of skillLevelRows)skillMaterialRequirements([price],this.skillMaterialIds); // Before restore/private save writes.
     const fishItems=Object.hasOwn(options,"fishingItems")?options.fishingItems:
       process.env.BLUSTONE_FISHING_ITEMS_JSON===undefined?[]:JSON.parse(process.env.BLUSTONE_FISHING_ITEMS_JSON);
@@ -827,19 +864,19 @@ export class ServerState {
     this.equipmentRankPrices = Object.freeze((Array.isArray(rankPrices) && rankPrices.length===0 ? [] :
       parseEquipmentRankPrices({result_code:1,ret_data:rankPrices},knownItems)).map(row=>Object.freeze(row)));
     const gemRows=Object.hasOwn(options,"gemReferences")?options.gemReferences:
-      process.env.BLUSTONE_GEM_REFERENCE_JSON===undefined?[]:JSON.parse(process.env.BLUSTONE_GEM_REFERENCE_JSON);
+      process.env.BLUSTONE_GEM_REFERENCE_JSON===undefined?(this.jewelMineEnabled?jewelMineReferences():[]):JSON.parse(process.env.BLUSTONE_GEM_REFERENCE_JSON);
     this.gemReferences=Object.freeze(configuredGemReferences(gemRows).map(row=>Object.freeze(row)));
     const combinations=Object.hasOwn(options,"gemCombinations")?options.gemCombinations:
-      process.env.BLUSTONE_GEM_COMBINATIONS_JSON===undefined?[]:JSON.parse(process.env.BLUSTONE_GEM_COMBINATIONS_JSON);
+      process.env.BLUSTONE_GEM_COMBINATIONS_JSON===undefined?(this.jewelMineEnabled && !Object.hasOwn(options,"gemReferences") && process.env.BLUSTONE_GEM_REFERENCE_JSON===undefined ? jewelMineCombinations() : []):JSON.parse(process.env.BLUSTONE_GEM_COMBINATIONS_JSON);
     this.gemCombinations=configuredGemCombinations(combinations);
     const removalPrices=Object.hasOwn(options,"gemDisassemblePrices")?options.gemDisassemblePrices:
       process.env.BLUSTONE_GEM_DISASSEMBLE_PRICES_JSON===undefined?[]:JSON.parse(process.env.BLUSTONE_GEM_DISASSEMBLE_PRICES_JSON);
     this.gemDisassemblePrices=Object.freeze(gemRemovalPrices({result_code:1,ret_data:removalPrices}).map(row=>Object.freeze(row)));
     const sellPrices=Object.hasOwn(options,"gemSellPrices")?options.gemSellPrices:
-      process.env.BLUSTONE_GEM_SELL_PRICES_JSON===undefined?[]:JSON.parse(process.env.BLUSTONE_GEM_SELL_PRICES_JSON);
+      process.env.BLUSTONE_GEM_SELL_PRICES_JSON===undefined?(this.jewelMineEnabled?jewelMineSalePrices():[]):JSON.parse(process.env.BLUSTONE_GEM_SELL_PRICES_JSON);
     this.gemSellPrices=Object.freeze(gemSalePrices({result_code:1,ret_data:sellPrices}).map(row=>Object.freeze(row)));
     const gemLevelPrices=Object.hasOwn(options,"gemLevelPrices")?options.gemLevelPrices:
-      process.env.BLUSTONE_GEM_LEVEL_PRICES_JSON===undefined?[]:JSON.parse(process.env.BLUSTONE_GEM_LEVEL_PRICES_JSON);
+      process.env.BLUSTONE_GEM_LEVEL_PRICES_JSON===undefined?(this.jewelMineEnabled?jewelMineLevelPrices():[]):JSON.parse(process.env.BLUSTONE_GEM_LEVEL_PRICES_JSON);
     this.gemLevelPrices=Object.freeze(parseGemLevelPrices({result_code:1,ret_data:gemLevelPrices}).map(row=>Object.freeze(row)));
     const polishMode=options.gemPolishMode??process.env.BLUSTONE_GEM_POLISH_MODE??"disabled";
     if(polishMode!=="disabled"&&polishMode!=="local-supplied-sequence")throw new TypeError("Unknown Gem polish mode");
@@ -902,8 +939,17 @@ export class ServerState {
     if(points!==undefined) this.guildPoints=Object.freeze(guildContributionPoints(points));
     if(rewards!==undefined) this.guildRewards=Object.freeze(guildContributionRewards(rewards,knownItems));
     const fuelMode=options.guildFuelMode??process.env.BLUSTONE_GUILD_FUEL_MODE??"disabled";
-    if(fuelMode!=="disabled"&&fuelMode!=="local-requests")throw new TypeError("Unknown Guild fuel mode");
+    if(fuelMode!=="disabled"&&fuelMode!=="local-requests"&&fuelMode!=="local-ap-credit")throw new TypeError("Unknown Guild fuel mode");
     this.guildFuelMode=fuelMode;
+    const guildEconomyMode = options.guildEconomyMode ?? process.env.BLUSTONE_GUILD_ECONOMY_MODE ?? "disabled";
+    const objectiveMode = options.socialObjectiveMode ?? process.env.BLUSTONE_SOCIAL_OBJECTIVE_MODE ?? "disabled";
+    if (!["disabled","local-weekly"].includes(guildEconomyMode) || !["disabled","local-weekly"].includes(objectiveMode))
+      throw new TypeError("Unknown Guild economy or social objective mode");
+    this.guildEconomyEnabled = guildEconomyMode === "local-weekly";
+    this.socialObjectiveEnabled = objectiveMode === "local-weekly";
+    if ((this.guildEconomyEnabled || this.socialObjectiveEnabled) && !this.stateFile ||
+        this.socialObjectiveEnabled && !this.veteranGiftPolicy)
+      throw new TypeError("Guild economy and social objectives require persistent state and enabled Veteran gifts for social rewards");
     const fuelRaw=Object.hasOwn(options,"guildFuelRequestSeconds")?options.guildFuelRequestSeconds:process.env.BLUSTONE_GUILD_FUEL_REQUEST_SECONDS;
     const fuelSeconds=typeof fuelRaw==="string"&&/^[1-9]\d*$/.test(fuelRaw)?Number(fuelRaw):fuelRaw;
     if(fuelSeconds!==undefined&&(typeof fuelSeconds!=="number"||!Number.isInteger(fuelSeconds)||fuelSeconds<1||fuelSeconds>86400))throw new TypeError("Guild fuel request seconds require explicit1..86400");
@@ -912,57 +958,61 @@ export class ServerState {
       throw new TypeError("Guild fuel records require persistent state, local Guild Chat, explicit request lifetime and nonnegative action4 points");
     const rawOvercome=Object.hasOwn(options,"hunterOvercomePolicy")?options.hunterOvercomePolicy:
       process.env.BLUSTONE_HUNTER_OVERCOME_POLICY_JSON===undefined?undefined:JSON.parse(process.env.BLUSTONE_HUNTER_OVERCOME_POLICY_JSON);
-    if(this.hunterOvercomeMode!=="disabled")this.configuredOvercomePolicy=configuredHunterOvercome(rawOvercome,new Set(itemReference().item.map(row=>row.id)));
+    const useDefaultOvercome = !explicitOvercomeMode && rawOvercome === undefined;
+    if(this.hunterOvercomeMode!=="disabled" && !useDefaultOvercome)
+      this.configuredOvercomePolicy=configuredHunterOvercome(rawOvercome,this.knownOvercomeItems());
     else if(rawOvercome!==undefined)throw new TypeError("Hunter transcendence policy requires local-configured mode");
-    if (stateFile && existsSync(stateFile)) {
-      const migrated = this.restore(readFileSync(stateFile, "utf8"));
-      // Validate every account/session first; atomically save identities before
-      // any request can receive them. Constructor failure exposes no live state.
-      this.validateOvercomeHistory();this.validateMirageRuns();
-      if (migrated) this.persist();
-    } else this.validateOvercomeHistory();
+    const migrated = stateFile && existsSync(stateFile) ? this.restore(readFileSync(stateFile, "utf8")) : false;
+    if (useDefaultOvercome)
+      this.configuredOvercomePolicy = this.capturedOvercomePolicy ??
+        configuredHunterOvercome(ordinaryTranscendenceCandidate(), this.knownOvercomeItems());
+    // Validate every account/session before exposing a migrated save.
+    const boundLegacyOvercome = this.validateOvercomeHistory(useDefaultOvercome);
+    this.validateMirageRuns();
+    if (migrated || boundLegacyOvercome) this.persist();
   }
 
   private restore(serialized: string) {
     let namespaceMigrated = false;
     const saved: unknown = parseStateWithGemIds(serialized);
-    if (!isRecord(saved) || (saved.version!==1&&saved.version!==2&&saved.version!==3&&saved.version!==4&&saved.version!==5&&saved.version!==6&&saved.version!==7&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21) || !Array.isArray(saved.accounts) || !Array.isArray(saved.transportKeys)||
-      saved.version!==1&&!Array.isArray(saved.dispatches)||saved.version===1&&saved.dispatches!==undefined||
-      (saved.version===3||saved.version===4||saved.version===5||saved.version===6||saved.version===7||saved.version===8||saved.version===9||saved.version===10||saved.version===11||saved.version===12||saved.version===13||saved.version===14||saved.version===15||saved.version===16||saved.version===17||saved.version===18||saved.version===19||saved.version===20||saved.version===21)&&!Array.isArray(saved.quests)||(saved.version===1||saved.version===2)&&saved.quests!==undefined) {
+    if (!isRecord(saved) || typeof saved.version !== "number" || !Number.isInteger(saved.version) ||
+        saved.version < 1 || saved.version > 28 || !Array.isArray(saved.accounts) || !Array.isArray(saved.transportKeys) ||
+        (saved.version >= 2 ? !Array.isArray(saved.dispatches) : saved.dispatches !== undefined) ||
+        (saved.version >= 3 ? !Array.isArray(saved.quests) : saved.quests !== undefined)) {
       throw new Error("Unsupported or malformed local state; refusing to overwrite it");
     }
-    if(saved.mirageRuns!==undefined&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Mirage run journals require schema12");
+    if(saved.mirageRuns!==undefined&&saved.version < 12)throw new TypeError("Mirage run journals require schema12");
     if((saved.version===12||saved.version===13||saved.version===14)&&(!Array.isArray(saved.mirageRuns)||!saved.mirageRuns.length))throw new TypeError("Schema12 requires captured Mirage run journals");
-    if(saved.mirageSeries!==undefined&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Mirage re-entry journals require schema14");
+    if(saved.mirageSeries!==undefined&&saved.version < 14)throw new TypeError("Mirage re-entry journals require schema14");
     if(saved.version===14&&(!Array.isArray(saved.mirageSeries)||!saved.mirageSeries.length))throw new TypeError("Schema14 requires captured Mirage re-entry journals");
-    if(saved.fishingCasts!==undefined&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Fishing cast journals require schema15");
+    if(saved.fishingCasts!==undefined&&saved.version < 15)throw new TypeError("Fishing cast journals require schema15");
     if(saved.version===15&&(!Array.isArray(saved.fishingCasts)||!saved.fishingCasts.length))throw new TypeError("Schema15 requires captured fishing casts");
-    if(saved.gemPolishJournals!==undefined&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Gem polish journals require schema16");
+    if(saved.gemPolishJournals!==undefined&&saved.version < 16)throw new TypeError("Gem polish journals require schema16");
     if(saved.version===16&&(!Array.isArray(saved.gemPolishJournals)||!saved.gemPolishJournals.length))throw new TypeError("Schema16 requires completed supplied Gem polish work");
-    if(saved.fishingTutorials!==undefined&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Fishing tutorial journals require schema17");
+    if(saved.fishingTutorials!==undefined&&saved.version < 17)throw new TypeError("Fishing tutorial journals require schema17");
     if(saved.version===17&&(!Array.isArray(saved.fishingTutorials)||!saved.fishingTutorials.length))throw new TypeError("Schema17 requires captured fishing tutorial settlement");
     const hasPaidFinish=Array.isArray(saved.dispatches)&&saved.dispatches.some(row=>Array.isArray(row)&&isRecord(row[1])&&isRecord(row[1].active)&&Object.hasOwn(row[1].active,"paid_finish"));
-    if(hasPaidFinish&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Paid dispatch finish requires state schema18");
+    if(hasPaidFinish&&saved.version < 18)throw new TypeError("Paid dispatch finish requires state schema18");
     if(saved.version===18&&!hasPaidFinish)throw new TypeError("Schema18 requires captured paid dispatch finish");
     const hasRowSkips=Array.isArray(saved.dispatches)&&saved.dispatches.some(row=>Array.isArray(row)&&isRecord(row[1])&&isRecord(row[1].active)&&Object.hasOwn(row[1].active,"row_skips"));
-    if(hasRowSkips&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Dispatch row skips require state schema19");
+    if(hasRowSkips&&saved.version < 19)throw new TypeError("Dispatch row skips require state schema19");
     if(saved.version===19&&!hasRowSkips)throw new TypeError("Schema19 requires captured dispatch row skips");
-    if(saved.guildFuelLedger!==undefined&&saved.version!==20&&saved.version!==21)throw new TypeError("Guild fuel ledger requires state schema20");
+    if(saved.guildFuelLedger!==undefined&&saved.version < 20)throw new TypeError("Guild fuel ledger requires state schema20");
     if((saved.version===20||saved.guildFuelLedger!==undefined)&&(!isRecord(saved.guildFuelLedger)||!Array.isArray(saved.guildFuelLedger.requests)||!saved.guildFuelLedger.requests.length))
       throw new TypeError("Schema20 requires a captured Guild fuel request ledger");
     const hasMirageRevive=Array.isArray(saved.mirageRuns)&&saved.mirageRuns.some(row=>Array.isArray(row)&&isRecord(row[1])&&isRecord(row[1].policy)&&row[1].policy.revive_prices!==undefined);
-    if(hasMirageRevive&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Mirage first-aid policies require schema13");
+    if(hasMirageRevive&&saved.version < 13)throw new TypeError("Mirage first-aid policies require schema13");
     if(saved.version===13&&!hasMirageRevive)throw new TypeError("Schema13 requires captured Mirage first-aid policy");
-    if(saved.hunterOvercomePolicy!==undefined&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Captured Hunter transcendence policy requires schema11");
+    if(saved.hunterOvercomePolicy!==undefined&&saved.version < 11)throw new TypeError("Captured Hunter transcendence policy requires schema11");
     if(saved.version===11&&saved.hunterOvercomePolicy===undefined)throw new TypeError("Schema11 requires a captured Hunter transcendence policy");
     if(saved.hunterOvercomePolicy!==undefined) {
-      this.capturedOvercomePolicy=configuredHunterOvercome(saved.hunterOvercomePolicy,new Set(itemReference().item.map(row=>row.id)));
+      this.capturedOvercomePolicy=configuredHunterOvercome(saved.hunterOvercomePolicy,this.knownOvercomeItems());
       if(this.configuredOvercomePolicy&&hunterOvercomeFingerprint(this.configuredOvercomePolicy)!==hunterOvercomeFingerprint(this.capturedOvercomePolicy))
         throw new TypeError("Configured transcendence policy differs from captured earned policy; refusing silent stat/cost changes");
     }
-    if(saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21&&Array.isArray(saved.gameStates)&&saved.gameStates.some(row=>Array.isArray(row)&&isRecord(row[1])&&Object.hasOwn(row[1],"dorm_expansion")))
+    if(saved.version < 10&&Array.isArray(saved.gameStates)&&saved.gameStates.some(row=>Array.isArray(row)&&isRecord(row[1])&&Object.hasOwn(row[1],"dorm_expansion")))
       throw new TypeError("Paid dorm expansion requires state schema10");
-    if(saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21&&Array.isArray(saved.gameStates)&&saved.gameStates.some(row=>Array.isArray(row)&&isRecord(row[1])&&
+    if(saved.version < 9&&Array.isArray(saved.gameStates)&&saved.gameStates.some(row=>Array.isArray(row)&&isRecord(row[1])&&
       [row[1].fuel_shop,row[1].bp_shop].some(shop=>isRecord(shop)&&Object.hasOwn(shop,"coupon"))))
       throw new TypeError("Resource coupon counters require state schema9");
     const ids = new Set<number>();
@@ -972,10 +1022,10 @@ export class ServerState {
         !raw.token || !Number.isSafeInteger(raw.serverId) || !isRecord(raw.extraData)) {
         throw new Error("Malformed account in local state; refusing to overwrite it");
       }
-      if(raw.rupeeShopCounter!==undefined&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Rupee shop counters require state schema8");
-      if(raw.profileSettings!==undefined&&saved.version!==7&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Profile settings require state schema7 or newer");
-      if(raw.baitShopCounter!==undefined&&saved.version!==6&&saved.version!==7&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Bait purchase counters require state schema6 or newer");
-      if(raw.arenaComments!==undefined&&saved.version!==5&&saved.version!==6&&saved.version!==7&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Arena comments require state schema5 or newer");
+      if(raw.rupeeShopCounter!==undefined&&saved.version < 8)throw new TypeError("Rupee shop counters require state schema8");
+      if(raw.profileSettings!==undefined&&saved.version < 7)throw new TypeError("Profile settings require state schema7 or newer");
+      if(raw.baitShopCounter!==undefined&&saved.version < 6)throw new TypeError("Bait purchase counters require state schema6 or newer");
+      if(raw.arenaComments!==undefined&&saved.version < 5)throw new TypeError("Arena comments require state schema5 or newer");
       const account = normalizeStoredAccount(raw);
       if (ids.has(account.pvid) || this.accountsByDevice.has(account.deviceId) || this.accountsByPvid.has(account.pvid)) {
         throw new Error("Duplicate account in local state");
@@ -1051,7 +1101,11 @@ export class ServerState {
         const journal=normalizeDispatch(row[1]),game=this.gameByPvid.get(row[0]);
         if(!game||journal.active&&journal.active.deck.some(id=>![...game.starter_cards,...game.recruited_cards].some(card=>card.inst_id===id)))throw new TypeError("Dispatch owned Hunter commitment unavailable");
         if (journal.active?.guided && game.opening_dispatch !== "ready")
-          throw new TypeError("Guided Dispatch requires an earned Lapis defeat");
+          throw new TypeError("Guided Dispatch requires an earned Lapis encounter");
+        const scarAward = journal.active?.guided_scar_exp;
+        if (scarAward && (scarAward.inst_id !== game.opening_recruit ||
+            !game.recruited_cards.some(card => card.inst_id === scarAward.inst_id && card.ref_id === "032")))
+          throw new TypeError("Guided Dispatch XP requires the recruited Scar");
         this.dispatches.set(row[0],journal);
       }
     }
@@ -1059,7 +1113,7 @@ export class ServerState {
       for(const row of saved.quests as unknown[]) {
         if(!Array.isArray(row)||row.length!==2||!Number.isSafeInteger(row[0])||!this.accountsByPvid.has(row[0])||!this.gameByPvid.has(row[0])||this.quests.has(row[0]))throw new TypeError("Invalid quest journal owner");
         const journal=localQuestJournal(row[1],new Set(starterStages.stage.filter(row=>row.id.startsWith("n_")).map(row=>row.id)));
-        if(journal.linear&&saved.version!==4&&saved.version!==5&&saved.version!==6&&saved.version!==7&&saved.version!==8&&saved.version!==9&&saved.version!==10&&saved.version!==11&&saved.version!==12&&saved.version!==13&&saved.version!==14&&saved.version!==15&&saved.version!==16&&saved.version!==17&&saved.version!==18&&saved.version!==19&&saved.version!==20&&saved.version!==21)throw new TypeError("Linear quests require state schema4 or newer");this.quests.set(row[0],journal);
+        if(journal.linear&&saved.version < 4)throw new TypeError("Linear quests require state schema4 or newer");this.quests.set(row[0],journal);
       }
     }
     if(saved.version===4&&![...this.quests.values()].some(row=>row.linear))throw new TypeError("Schema4 requires captured linear sequence");
@@ -1076,7 +1130,7 @@ export class ServerState {
         throw new TypeError("Invalid fishing cast journal owner");
       const journal=normalizeFishingCasts(row[1],this.fishingItems,this.fishingCatalogue);
       const activeCastOwner=this.labFishingCastOwner===undefined||String(row[0])===this.labFishingCastOwner;
-      if(activeCastOwner&&this.fishingCastPolicy&&JSON.stringify(journal.policy)!==JSON.stringify(this.fishingCastPolicy))
+      if(activeCastOwner&&this.fishingCastPolicy&&JSON.stringify({...journal.policy,on_win:this.fishingCastPolicy.on_win})!==JSON.stringify(this.fishingCastPolicy))
         throw new TypeError("Configured fishing policy differs from captured casts");
       if(activeCastOwner&&this.fishingBindings&&JSON.stringify(this.fishingBindings[String(row[0])]??[])!==JSON.stringify(journal.base_bindings))
         throw new TypeError("Configured fishing ownership bindings differ from captured casts");
@@ -1119,7 +1173,59 @@ export class ServerState {
     const hasMarketHistory = [...this.gameByPvid.values()].some(game => game.fight_chip_market_serial !== undefined);
     if (saved.version === 21 && !hasMarketHistory)
       throw new TypeError("Schema21 requires Fight Chip Market purchase history");
-    return namespaceMigrated || (hasMarketHistory && saved.version !== 21);
+    if ((saved.version === 28) !== this.hasBlitzAutoRegistration())
+      throw new TypeError("Automatic weekly Blitz registration requires schema28");
+    if (saved.version < 28 && (saved.version >= 24) !== [...this.gameByPvid.values()].some(game=>game.blitz_entry !== undefined))
+      throw new TypeError("Guild Blitz registration requires schema24");
+    if (saved.version < 28 && (saved.version === 27) !== this.hasBlitzResults()) throw new TypeError("Blitz award records require schema27");
+    if (saved.version < 27 && (saved.version === 26) !== this.hasBlitzCombat()) throw new TypeError("Blitz combat records require schema26");
+    if (saved.version < 27 && (saved.version >= 25) !== (this.hasBlitzField() || this.hasBlitzCombat()))
+      throw new TypeError("Blitz defender records require schema25");
+    const occupied = new Set<string>();
+    for (const [pvid,game] of this.gameByPvid) {
+      const entry=game.blitz_entry;
+      const parcel=entry && game.special_supply.rows.find(row=>row.stage_id===entry.season);
+      if (parcel && (!entry.result || !entry.result.mvp.some(member=>member.pvid===pvid)))
+        throw new TypeError("Weekly Blitz award is missing its scoring participant");
+      if (!entry?.teams) continue;
+      for (const team of entry.teams) {
+        const slot=[this.accountsByPvid.get(pvid)!.serverId,entry.season,entry.guild,team.camp,team.order].join("/");
+        if (occupied.has(slot)) throw new TypeError("Multiple Blitz defenders occupy one slot");
+        occupied.add(slot);
+      }
+    }
+    if (saved.version < 24 && (saved.version === 23) !== this.hasPlayerMail())
+      throw new TypeError("Player mail history requires state schema23");
+    if (saved.version >= 23) validatePlayerMailOwners(this.gameByPvid);
+    if (saved.version < 23 && (saved.version === 22) !== this.requiresCouponMailSchema())
+      throw new TypeError("Weekly coupon mailbox history requires state schema22");
+    return namespaceMigrated || (hasMarketHistory && saved.version < 21);
+  }
+
+  private hasBlitzAutoRegistration() {
+    return this.guilds?.some(guild=>guild.members.some(member=>member.blitzAutoAt!==undefined)) ?? false;
+  }
+
+  private hasBlitzResults() {
+    return [...this.gameByPvid.values()].some(g=>g.blitz_entry?.result || g.special_supply.rows.some(row=>row.blitz));
+  }
+
+  private hasBlitzCombat() {
+    return [...this.gameByPvid.values()].some(({blitz_entry})=>blitz_entry?.combat || blitz_entry?.teams?.some(t=>t.attempts!==undefined || t.hp!==undefined || t.defenses!==undefined));
+  }
+
+  private hasBlitzField() {
+    return [...this.gameByPvid.values()].some(({blitz_entry})=>blitz_entry?.reservation || blitz_entry?.teams || blitz_entry?.orders);
+  }
+
+  private hasPlayerMail() {
+    return [...this.gameByPvid.values()].some(({mail}) => mail.sent !== undefined ||
+      mail.sent_deleted !== undefined || mail.received.some(row => row.peer !== undefined));
+  }
+
+  private requiresCouponMailSchema() {
+    return [...this.gameByPvid.values()].some(({mail}) => mail.received.length > 100 ||
+      mail.deleted.length > 100 || mail.received.some(row => row.social_coupon !== undefined));
   }
 
   private persist() {
@@ -1136,9 +1242,13 @@ export class ServerState {
     const paidFinish=[...this.dispatches.values()].some(row=>row.active?.paid_finish);
     const fuelLedger=this.guildFuelLedger?reconcileGuildFuelMembership(this.guildFuelLedger,this.guilds??[],this.accountsByPvid):undefined;
     const marketHistory = [...this.gameByPvid.values()].some(game => game.fight_chip_market_serial !== undefined);
-    const snapshot = { version: marketHistory?21:fuelLedger?20:paidRows?19:paidFinish?18:this.fishingTutorials.size?17:this.gemPolishJournals.size?16:this.fishingCasts.size?15:this.mirageSeries.size?14:[...this.mirageRuns.values()].some(run=>run.policy.revive_prices!==undefined)?13:this.mirageRuns.size?12:this.capturedOvercomePolicy?11:dorms?10:resourceCoupons?9:rupees?8:profiles?7:bait?6:comments?5:[...this.quests.values()].some(row=>row.linear)?4:this.quests.size?3:this.dispatches.size?2:1, selectedServer: this.selectedServer,
-      ...(marketHistory||fuelLedger||paidRows||paidFinish||this.fishingTutorials.size||this.gemPolishJournals.size||this.fishingCasts.size||this.mirageRuns.size||this.capturedOvercomePolicy||dorms||resourceCoupons||rupees||profiles||bait||comments||this.dispatches.size||this.quests.size?{dispatches:[...this.dispatches]}:{}),
-      ...(marketHistory||fuelLedger||paidRows||paidFinish||this.fishingTutorials.size||this.gemPolishJournals.size||this.fishingCasts.size||this.mirageRuns.size||this.capturedOvercomePolicy||dorms||resourceCoupons||rupees||profiles||bait||comments||this.quests.size?{quests:[...this.quests]}:{}),
+    const playerMail = this.hasPlayerMail();
+    const blitz = [...this.gameByPvid.values()].some(game=>game.blitz_entry !== undefined);
+    const automaticBlitz = this.hasBlitzAutoRegistration();
+    const couponMail = automaticBlitz || blitz || playerMail || this.requiresCouponMailSchema();
+    const snapshot = { version: automaticBlitz?28:this.hasBlitzResults()?27:this.hasBlitzCombat()?26:this.hasBlitzField()?25:blitz?24:playerMail?23:couponMail?22:marketHistory?21:fuelLedger?20:paidRows?19:paidFinish?18:this.fishingTutorials.size?17:this.gemPolishJournals.size?16:this.fishingCasts.size?15:this.mirageSeries.size?14:[...this.mirageRuns.values()].some(run=>run.policy.revive_prices!==undefined)?13:this.mirageRuns.size?12:this.capturedOvercomePolicy?11:dorms?10:resourceCoupons?9:rupees?8:profiles?7:bait?6:comments?5:[...this.quests.values()].some(row=>row.linear)?4:this.quests.size?3:this.dispatches.size?2:1, selectedServer: this.selectedServer,
+      ...(couponMail||marketHistory||fuelLedger||paidRows||paidFinish||this.fishingTutorials.size||this.gemPolishJournals.size||this.fishingCasts.size||this.mirageRuns.size||this.capturedOvercomePolicy||dorms||resourceCoupons||rupees||profiles||bait||comments||this.dispatches.size||this.quests.size?{dispatches:[...this.dispatches]}:{}),
+      ...(couponMail||marketHistory||fuelLedger||paidRows||paidFinish||this.fishingTutorials.size||this.gemPolishJournals.size||this.fishingCasts.size||this.mirageRuns.size||this.capturedOvercomePolicy||dorms||resourceCoupons||rupees||profiles||bait||comments||this.quests.size?{quests:[...this.quests]}:{}),
       ...(this.socialFriends === undefined ? {} : { socialFriends: this.socialFriends }),
       ...(this.socialLikes === undefined ? {} : { socialLikes: this.socialLikes }),
       ...(this.guilds === undefined ? {} : { guilds: this.guilds }),
@@ -1273,9 +1383,10 @@ export class ServerState {
     return Number.isSafeInteger(value) && value > 0 ? value : 0;
   }
 
-  accountFor(payload: Record<string, unknown>, headers: Record<string, string>): Account {
+  accountFor(payload: Record<string, unknown>, headers: Record<string, string>, now=Date.now()): Account {
     const account = this.resolveAccount(payload, headers);
     this.bindTransportSession(headers, account.pvid);
+    this.settleAutomaticBlitzEntries(account.serverId,now);
     return account;
   }
 
@@ -1315,7 +1426,35 @@ export class ServerState {
   private tutorialState(game?: LocalGameState): LocalTutorialState[] {
     const base = process.env.BLUSTONE_TUTORIAL_COMPLETE === "0"
       ? createLocalGameState().tutorial : completeTutorialList();
-    return mergeTutorialRows(base, game?.tutorial ?? []);
+    return this.accountTutorialRows(base, game);
+  }
+
+  private accountTutorialRows(base:LocalTutorialState[], game?:LocalGameState) {
+    // The normal Airport still requires earned Red Rock 7 stars. Eligible
+    // players enter ordinary Fishing directly when first-catch mode is off.
+    const fishing = game && this.fishingCastMode==="local-configured" && this.fishingTutorialMode==="disabled" &&
+      dispatchStageCleared(game,"n_03_07") ? [{type:27,step:2,is_cleared:1}] : [];
+    // 2/0 selects the map implementation. The ordinary map works from stage 1.
+    // 2/1 controls the Area 3 result and Village scout tutorial separately.
+    if (!game && openingProgressionEnabled) {
+      // The launcher has no account yet. Login supplies the saved formation ACK.
+      return mergeTutorialRows(base.map(row => row.type === 2 && row.step === 2 ? {...row,is_cleared:0} : row));
+    }
+    if (game?.opening_recruit === undefined) return mergeTutorialRows(base, game?.tutorial ?? [], fishing);
+    const rows = base.filter(row => !(row.type === 2 && row.step <= 2) && !(row.type === 8 && row.step <= 1));
+    // The native Gym door checks Area 7 achievements. Leave these two ACKs
+    // pending on account sync until the corresponding lesson is acknowledged.
+    const captain = game.starter_cards.find(card => card.ref_id === "009");
+    const pastGym = !captain || Number(captain.rank) > 1 || game.cleared_stage_ids.includes("n_01_08");
+    // After the victory, Village's NPC factory also consults 2/0 to select
+    // the guided Lottery Mouse scene. A reload then restores the earned visit.
+    const visit = game.cleared_stage_ids.includes("n_01_03") && game.opening_recruit <= 0;
+    return mergeTutorialRows(rows,[{type:2,step:0,is_cleared:visit ? 0 : 1},
+      {type:2,step:1,is_cleared:0},
+      // The native deck guide focuses the third Hunter while 2/2 is pending.
+      // Its preparation callback removes tuto_gacha and posts 2/2 before Start.
+      {type:2,step:2,is_cleared:0},{type:8,step:0,is_cleared:pastGym ? 1 : 0},
+      {type:8,step:1,is_cleared:pastGym ? 1 : 0}],game.tutorial,fishing);
   }
 
   /** The persistent local-game model for one account, created on first use.
@@ -1326,29 +1465,37 @@ export class ServerState {
     return this.loadGame(account);
   }
 
-  private loadGame(account: Account, now?: number, { recordSupplyVisit = false, refreshCappedAnchors = true } = {}): LocalGameState {
+  private loadGame(account: Account, now?: number, { recordSupplyVisit = false, recordDailyParcel = false, refreshCappedAnchors = true } = {}): LocalGameState {
     const existing = this.gameByPvid.get(account.pvid);
     let game = existing;
     if (!game) {
-      const fresh = createLocalGameState();
+      const fresh = createLocalGameState(snowfieldStarterPartyEnabled);
       if (openingProgressionEnabled) fresh.max_ap = fresh.ap = 60;
       game = this.options.legacyCardIds ? fresh : migrateCardInstanceNamespace(fresh);
     }
     now ??= Date.now();
     const bonus = game.login_bonus;
-    const { last_visit_day, eligible } = bonus;
+    const { last_visit_day, eligible, cycle, claimed } = bonus;
     const visited = recordSupplyVisit && observeLoginBonus(bonus, now);
     const { ap, bp, ap_updated_at, bp_updated_at } = game;
+    const { special_supply, economy_counters } = game;
     const regenerated = regenerateResources(game, now, refreshCappedAnchors);
+    const hasParcel = recordDailyParcel && this.stageDailyParcel(game, now);
     if (!existing) this.gameByPvid.set(account.pvid, game);
-    if (!existing || this.pendingGameMigrations.has(account.pvid) || regenerated || visited) {
+    if (!existing || this.pendingGameMigrations.has(account.pvid) || regenerated || visited || hasParcel) {
       try { this.persist(); }
       catch (error) {
         if (!existing) this.gameByPvid.delete(account.pvid);
         else {
           Object.assign(game, { ap, bp, ap_updated_at, bp_updated_at });
+          game.special_supply = special_supply;
+          if (economy_counters === undefined) delete game.economy_counters;
+          else game.economy_counters = economy_counters;
           bonus.last_visit_day = last_visit_day;
           bonus.eligible = eligible;
+          bonus.claimed = claimed;
+          if (cycle === undefined) delete bonus.cycle;
+          else bonus.cycle = cycle;
         }
         throw error;
       }
@@ -1358,10 +1505,7 @@ export class ServerState {
   }
 
   private selectionRoster(account: Account, fixtureRef: "023" | "052"): string[] {
-    // Each reference has dated eligibility evidence and is a single-row lab fixture.
-    return this.episodeCouponDisplay && account.isGuest === true &&
-      String(account.pvid) === this.selectionFixtureOwner &&
-      starterReference.some(row => row.base.id === fixtureRef) ? [fixtureRef] : [];
+    return recruitableIdsByRank(fixtureRef === "023" ? 3 : 4);
   }
 
   selectionRosterResponse(payload: Record<string, unknown>, headers: Record<string, string>) {
@@ -1370,6 +1514,7 @@ export class ServerState {
 
   lobbyEnter(payload: Record<string, unknown>, headers: Record<string, string>) {
     const account = this.accountFor(payload, headers);
+    this.finalizeBlitzWeek(account,Date.now());
     const game = this.gameFor(account);
     const quest=this.ensureLocalQuests(account.pvid);
     const skipMissionTutorial = process.env.BLUSTONE_SKIP_MISSION_TUTORIAL === "1";
@@ -1387,7 +1532,7 @@ export class ServerState {
           { type: 3, step: 0, is_cleared: 1 },
         ]
       : this.tutorialState();
-    const tutorial = mergeTutorialRows(baseTutorial, game.tutorial);
+    const tutorial = this.accountTutorialRows(baseTutorial, game);
     // Native claim rows and local progress diagnostics are distinct. Historical
     // area-keyed received[] guesses were not read by ParseMissionInfo.
     const areaProgress = this.areaProgressSnapshot(game);
@@ -1590,6 +1735,7 @@ export class ServerState {
     const areaTotal = areaAchieveTotal(game, areaId);
     const thresholdMet = areaTotal >= entry.achieve_cnt;
     const goldBefore = game.gold;
+    const freeBefore = game.gacha_free_qty;
     const itemList: Array<{ inst_id: number; ref_id: string; qty: number }> = [];
     if (!alreadyClaimed && thresholdMet) {
       const refuseClaim = (error_code: string) => this.envelope({
@@ -1599,12 +1745,15 @@ export class ServerState {
         error_code, reward: null, gold_balance: goldBefore,
       });
       const goldAfter = goldBefore + entry.gold;
+      if (!Number.isInteger(freeBefore) || freeBefore < 0 || freeBefore + entry.free_iap > 0xffffffff)
+        return refuseClaim("CHEST_MANDA_CAPACITY_EXCEEDED");
       if (!Number.isSafeInteger(goldBefore) || goldBefore < 0 ||
           !Number.isSafeInteger(goldAfter) || goldAfter < 0 || goldAfter > 0xffff_ffff)
         return refuseClaim("CHEST_GOLD_CAPACITY_EXCEEDED");
       const firstId = game.next_item_inst_id;
-      const nextId = firstId + entry.item_list.length;
-      if (entry.item_list.length > 0 && (!Number.isSafeInteger(firstId) || firstId < 1 ||
+      const inventoryRewards = entry.item_list.filter(item=>item.id!=="RP1" && item.id!=="FMD1");
+      const nextId = firstId + inventoryRewards.length;
+      if (inventoryRewards.length > 0 && (!Number.isSafeInteger(firstId) || firstId < 1 ||
           !Number.isSafeInteger(nextId) || game.items.some((row) => {
             const id = Number(row.inst_id);
             return id >= firstId && id < nextId;
@@ -1616,7 +1765,8 @@ export class ServerState {
       const nextItemId = game.next_item_inst_id;
       game.claimed_area_rewards.push({ area_id: areaId, achieve_cnt: entry.achieve_cnt });
       game.gold = goldAfter;
-      for (const item of entry.item_list) {
+      game.gacha_free_qty += entry.free_iap;
+      for (const item of inventoryRewards) {
         const instId = game.next_item_inst_id;
         game.next_item_inst_id += 1;
         game.items.push({ inst_id: instId, ref_id: item.id, qty: item.qty, lock: 0 });
@@ -1628,6 +1778,7 @@ export class ServerState {
         game.items.length = itemCount;
         game.next_item_inst_id = nextItemId;
         game.gold = goldBefore;
+        game.gacha_free_qty = freeBefore;
         return refuseClaim("CHEST_REWARD_SAVE_FAILED");
       }
     }
@@ -1642,6 +1793,7 @@ export class ServerState {
       // credit in `ReqRewardCB`'s `switch(*prev)`; the replica's gold balance
       // starts at 10000, so this is satisfied in practice.
       gold: { prev: goldBefore, cur: game.gold },
+      free_iap: {prev:freeBefore,cur:game.gacha_free_qty},
       // **[RECOVERED]** ARRAY of {inst_id, ref_id, qty} (three adjacent literal
       // slots at 0xb3d0a4/0xa8/0xac resolve to 0x01d6edf2 / 0x01d6eec9 /
       // 0x01d6edf9, `ghidra-chest-01-reward-route.txt:1081-1149`).
@@ -1756,30 +1908,379 @@ export class ServerState {
     return this.envelope(book);
   }
 
+  private claimSocialCoupon(account: Account, rawId: unknown) {
+    const game = this.gameByPvid.get(account.pvid);
+    const row = game && ownedSocialCoupon(game.mail,rawId);
+    if (!game || !row) return this.failure(2001,"Owned coupon message not found");
+    if (row.social_coupon === "pending") {
+      const planned = structuredClone(game);
+      const message = ownedSocialCoupon(planned.mail,row.id)!;
+      try { addEconomyItem(planned,SOCIAL_COUPON,1); }
+      catch (error) { return this.failure(2001,error instanceof Error ? error.message : "Ticket inventory unavailable"); }
+      message.social_coupon = "claimed";
+      message.is_read = 1;
+      this.commitCampaignMutation(account,game,planned);
+    }
+    return this.envelope({message_id:row.id,unread_count:unread(game.mail),content_result:{}});
+  }
+
+  claimWebMail(rawToken: unknown, rawId: unknown) {
+    return this.claimSocialCoupon(this.webProfileAccount(rawToken),rawId);
+  }
+
   mailAction(route: string, payload: Record<string, unknown>, headers: Record<string, string>) {
     const account = this.accountFor(payload, headers);
+    if (route === "/message/Send") {
+      const receiverId = payload.receiver_pvid;
+      if ((typeof receiverId !== "number" && !(typeof receiverId === "string" && /^\d+$/.test(receiverId))) ||
+          !Number.isSafeInteger(Number(receiverId)) || String(payload.sender_pvid) !== String(account.pvid) ||
+          (payload.pvid !== undefined && String(payload.pvid) !== String(account.pvid)) ||
+          Object.keys(payload).some(key => !["app_code","app_ver","market","otp","pvid","receiver_pvid","sender_pvid","content"].includes(key)))
+        return this.failure(2001,"Invalid player mail request");
+      const peer = this.accountsByPvid.get(Number(receiverId));
+      const sender = this.gameByPvid.get(account.pvid), recipient = peer && this.gameByPvid.get(peer.pvid);
+      if (!sender || !peer || !recipient || !this.localSocialProfile(account.pvid,peer.pvid))
+        return this.failure(2001,"Mail recipient unavailable");
+      let delivery;
+      try {
+        delivery = deliverPlayerMail({pvid:account.pvid,nickname:account.nickname},{pvid:peer.pvid,nickname:peer.nickname},
+          sender.mail,recipient.mail,payload.content,Date.now());
+      } catch (error) { return this.failure(2001,error instanceof Error ? error.message : "Invalid player mail"); }
+      this.commitOwnedGames(new Map([[account.pvid,{...sender,mail:delivery.outbox}],[peer.pvid,{...recipient,mail:delivery.inbox}]]));
+      return this.envelope({id:delivery.id},{content_result:null});
+    }
+    if (route === "/message/TakeAttachment") {
+      if (Object.keys(payload).some(key => !["app_code","app_ver","market","pvid","otp","message_id"].includes(key)) ||
+          (payload.pvid !== undefined && String(account.pvid) !== String(payload.pvid)))
+        return this.failure(2001,"Invalid attachment request");
+      return this.claimSocialCoupon(account,payload.message_id);
+    }
     const game = this.gameByPvid.get(account.pvid) ?? this.gameFor(account);
     const result = mailboxRequest(route, payload, game.mail, account.pvid, account.nickname, () => this.persist());
     return "error" in result ? this.failure(2001, result.error) : this.envelope(result.data);
   }
 
   skinAction(route: string, payload: Record<string, unknown>, headers: Record<string, string>) {
-    const account = this.accountFor(payload, headers);
-    if (route === "/reference/GetSkinRef" || route === "/lobby/GetSkinInst") {
-      const game = this.gameByPvid.get(account.pvid);
-      const cards = game ? [...game.starter_cards, ...game.recruited_cards] : [];
-      if (cards.some(card => (card.skin_ref_id && card.skin_ref_id !== `Default_${card.ref_id}`) || Number(card.skin_inst_id ?? 0) !== 0))
-        return this.failure(2001, "Existing non-default skin ownership is not reconstructed");
-      // Native factories derive default references/instances from actual cards.
-      // Empty server collections do not mint paid skins or guessed bonuses.
-      if (route === "/reference/GetSkinRef") return this.envelope({ skin: [], bonus: [] });
-      return this.envelope({ skin: [] });
+    const account = this.accountFor(payload, headers), game = this.gameByPvid.get(account.pvid);
+    let owned, planned, changed;
+    try {
+      owned = boutiqueInstances(game);
+      if (route === "/reference/GetSkinRef") return this.envelope(boutiqueReference());
+      if (route === "/lobby/GetSkinInst") return this.envelope({skin:owned});
+      if (!game || (route !== "/skin/PutOn" && route !== "/skin/Seen"))
+        return this.failure(2001, "Boutique purchases and draws are available in My Info");
+      if (game.active_battle?.state === "active" || game.arena.active || game.search.active ||
+          this.dispatches.get(account.pvid)?.active)
+        return this.failure(2001, "Finish the current activity before changing costumes");
+      planned = structuredClone(game);
+      changed = route === "/skin/PutOn" ? equipCostume(planned,payload.target_card_ref,payload.inst_id)
+        : markCostumeSeen(planned,payload.inst_id);
+      owned = boutiqueInstances(planned);
+    } catch(error) {
+      return this.failure(2001,error instanceof Error ? error.message : "Invalid Boutique request");
     }
-    return this.failure(2001, "Paid skin references, prices and ownership are not reconstructed");
+    if (changed) this.commitCampaignMutation(account,game,planned);
+    return this.envelope({skin:owned});
+  }
+
+  private blitzRegistration(game:LocalGameState,guildId:number,member:GuildRecord["members"][number],registered:number) {
+    const cards=blitzParty(game,this.gemReferences,this.gemCombinations,this.configuredOvercomePolicy);
+    return validateBlitzEntry({matchVersion:2,season:blitzCalendar(registered*1000).id,guild:guildId,registered,
+      role:member.role,contribution:member.contribution,cards,cp:cards.reduce((sum,card)=>sum+card.cp,0)});
+  }
+
+  /** Realize the registration deadline before a request can change a party or its Guild membership. */
+  private settleAutomaticBlitzEntries(serverId:number,now:number) {
+    const seconds=Math.floor(now/1000);
+    if (!this.guilds?.length || seconds<(this.nextBlitzAutoCheck.get(serverId) ?? 0)) return;
+    let next=Infinity;
+    const due=new Set<number>();
+    for (const guild of this.guilds) {
+      if (this.accountsByPvid.get(guild.members[0].pvid)?.serverId!==serverId) continue;
+      for (const member of guild.members) {
+        if (member.blitzAutoAt===undefined) continue;
+        if (member.blitzAutoAt<=seconds) due.add(member.pvid);
+        else next=Math.min(next,member.blitzAutoAt);
+      }
+    }
+    if (due.size) {
+      const week=7*86400;
+      const thisClose=blitzCalendar(now).matching_begin_dtm+1;
+      const close=seconds>=thisClose ? thisClose : thisClose-week;
+      const registered=close-1; // Last second of the native registration phase.
+      const opening=blitzCalendar(registered*1000).register_begin_dtm+1;
+      const previousSeasons=new Set<string>();
+      for (const pvid of due) {
+        const entry=this.gameByPvid.get(pvid)?.blitz_entry;
+        if (entry && !entry.result && entry.registered<opening && !previousSeasons.has(entry.season)) {
+          this.finalizeBlitzWeek(this.accountsByPvid.get(pvid)!,now);
+          previousSeasons.add(entry.season);
+        }
+      }
+      const drafts=new Map<number,LocalGameState>();
+      const prior=this.guilds;
+      this.guilds=prior.map(guild=>{
+        if (!guild.members.some(m=>due.has(m.pvid))) return guild;
+        return {...guild,members:guild.members.map(member=>{
+          if (!due.has(member.pvid)) return member;
+          const game=this.gameByPvid.get(member.pvid);
+          if (game && (!game.blitz_entry || game.blitz_entry.registered<opening)) {
+            try {
+              const entry=this.blitzRegistration(game,guild.id,member,registered);
+              drafts.set(member.pvid,{...game,blitz_entry:entry});
+            } catch (error) {
+              // An unsupported roster misses this draw, just as a manual confirmation would.
+              if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
+            }
+          }
+          return {...member,blitzAutoAt:close+week};
+        })};
+      });
+      try {this.commitOwnedGames(drafts);} catch(error){this.guilds=prior;throw error;}
+      next=Math.min(next,close+week);
+    }
+    this.nextBlitzAutoCheck.set(serverId,next);
+  }
+
+  /** Freeze every pair together before a new registration can change the closed bracket. */
+  private finalizeBlitzWeek(account:Account,now:number) {
+    const actor=this.gameByPvid.get(account.pvid)?.blitz_entry;
+    if (!actor || actor.result) return;
+    const week=blitzCalendar(actor.registered*1000);
+    if (Math.floor(now/1000)<=week.result_begin_dtm) return;
+    const drafts=new Map<number,LocalGameState>(),winners=new Set<number>(),infiniteWinners=new Set<number>();
+    const contributions=new Map<number,{guild:number;points:number}>(),guildTotals=new Map<number,number>();
+    const sides=new Map<number,BlitzParticipant[]>();
+    for (const [pvid,game] of this.gameByPvid) {
+      const entry=game.blitz_entry,identity=this.accountsByPvid.get(pvid);
+      if (entry?.season!==week.id || entry.result || identity?.serverId!==account.serverId) continue;
+      const side=sides.get(entry.guild) ?? [];
+      side.push({pvid,nickname:identity.nickname,entry});
+      sides.set(entry.guild,side);
+    }
+    const opponents=blitzOpponents([...sides.values()].flat());
+    for (const [guild,{enemy,infinite}] of opponents) {
+      const allies=sides.get(guild)!;
+      const enemies=sides.get(enemy)!;
+      const result=blitzSideResult(allies,enemies);
+      const totalCP=allies.reduce((n,m)=>n+m.entry.cp,0);
+      if (result.point>result.oppositePoint) (infinite ? infiniteWinners : winners).add(guild);
+      for (const {pvid,entry} of allies) {
+        const game=this.gameByPvid.get(pvid)!;
+        const draft={...this.guildEconomyDraft(game),blitz_entry:{...entry,result}};
+        const award=blitzAward(result,pvid,totalCP,infinite);
+        if (award) {
+          const record=this.guilds?.find(g=>g.id===guild);
+          const member=record?.members.find(m=>m.pvid===pvid);
+          const personal=blitzDefensePoints(entry)+(entry.combat?.offense ?? 0);
+          const points=Math.floor(personal*award.contributionPercent/100);
+          const running=guildTotals.get(guild) ?? 0;
+          if (record && member && member.contribution+points<=0x7fffffff && record.contribution+running+points<=0x7fffffff) {
+            draft.blitz_entry.result={...result,contributionPercent:award.contributionPercent};
+            contributions.set(pvid,{guild,points});
+            guildTotals.set(guild,running+points);
+          }
+          const id=blitzSupplyId(week.id);
+          if (game.special_supply.rows.some(r=>r.id===id)) throw new Error("Duplicate weekly Blitz award");
+          const row={id,stage_id:week.id,gold:award.gold,claimed:false,
+            blitz:{available:week.finish_dtm+1,fragments:award.fragments}};
+          draft.special_supply={...game.special_supply,rows:[...game.special_supply.rows,row]};
+        }
+        drafts.set(pvid,draft);
+      }
+    }
+    if (!drafts.size) return;
+    const prior=this.guilds;
+    if (prior) {
+      const updated=prior.map(g=>{
+        if (!winners.has(g.id) && !infiniteWinners.has(g.id) && !guildTotals.has(g.id)) return g;
+        return {...g,gvg_win_cnt:Math.min(0x7fffffff,g.gvg_win_cnt+Number(winners.has(g.id))),
+          gvg_inf_win_cnt:Math.min(0x7fffffff,g.gvg_inf_win_cnt+Number(infiniteWinners.has(g.id))),
+          contribution:g.contribution+(guildTotals.get(g.id) ?? 0),
+          members:g.members.map(m=>{
+            const credit=contributions.get(m.pvid);
+            return credit?.guild===g.id?{...m,contribution:m.contribution+credit.points}:m;
+          })};
+      });
+      if (this.guildEconomyEnabled) for (const [pvid,credit] of contributions)
+        this.stageGuildContribution(drafts,updated,credit.guild,pvid,credit.points,(week.result_begin_dtm+1)*1000);
+      this.guilds=updated;
+    }
+    try {this.commitOwnedGames(drafts);} catch(error){this.guilds=prior;throw error;}
+  }
+
+  /** Both result delivery and delayed Special Supply consume the same saved row. */
+  private collectBlitzParcel(account:Account,game:LocalGameState,rows:SpecialSupplyRow[]) {
+    const fresh=rows.filter(r=>!r.claimed);
+    const prev=game.gold,cur=prev+fresh.reduce((n,r)=>n+r.gold,0);
+    if (!Number.isSafeInteger(cur) || cur<0 || cur>0xffffffff) throw new RangeError("Rupee capacity exceeded");
+    const qty=fresh.reduce((n,r)=>n+(r.blitz?.fragments ?? 0),0);
+    const draft={...game,gold:cur,items:game.items.map(item=>({...item})),special_supply:{...game.special_supply,
+      rows:game.special_supply.rows.map(r=>fresh.includes(r)?{...r,claimed:true}:r)}};
+    const item=qty?[addEconomyItem(draft,METRON_FRAGMENT,qty)]:[];
+    if (fresh.length) this.commitOwnedGames(new Map([[account.pvid,draft]]));
+    return {prev,cur,item};
+  }
+
+  private blitzAction(route:string, account:Account, payload:Record<string,unknown>,now:number) {
+    const seconds=Math.floor(now/1000);
+    const season=blitzCalendar(now);
+    const guild=this.guilds?.find(row=>row.members.some(m=>m.pvid===account.pvid));
+    const game=this.gameByPvid.get(account.pvid);
+    const entry=game?.blitz_entry;
+    const member=guild?.members.find(m=>m.pvid===account.pvid);
+    const current=entry?.season===season.id && entry.guild===guild?.id ? entry : undefined;
+    const auth=["app_code","app_ver","market","otp","pvid"];
+    const fields:Record<string,string[]>={
+      "/gvg/GetResult":[], "/gvg/GetStrategy":[], "/gvg/UpdateStrategy":["type","msg"],
+      "/gvg/GetSummaryInfo":[], "/gvg/GetDefenderList":["camp_id","is_myguild"],
+      "/gvg/GetCampClearPointLog":["camp_id","is_myteam"], "/gvg/GetCampDetail":["camp_id"], "/gvg/OccupyDefender":["camp_id","order"],
+      "/gvg/DeployDefender":["camp_id","order","card_list"],
+      "/gvg/CombatReady":["camp_id","order"],"/gvg/CombatBegin":["card_list"],"/gvg/CombatCancel":[],"/gvg/CombatEnd":["my","enemy"],
+    };
+    const fieldRoute=Object.hasOwn(fields,route);
+    const required=fieldRoute ? fields[route] :
+      route==="/gvg/GetRef" || route==="/gvg/GetInst" || route==="/gvg/ToggleAutoRegister" ? [] : ["guild_id"];
+    if (required.some(key=>!Object.hasOwn(payload,key)) || Object.keys(payload).some(key=>!auth.includes(key) && !required.includes(key)) ||
+        (payload.pvid!==undefined && String(payload.pvid)!==String(account.pvid)))
+      return this.failure(2001,"Invalid Guild Blitz request");
+    if (route==="/gvg/GetRef") return this.envelope(blitzReference(now));
+    const phase=gvgPhaseAt(season,seconds);
+    if (route==="/gvg/ToggleAutoRegister") {
+      if (!member || !game) return this.failure(2001,"Automatic participation requires Guild membership");
+      const prior=member.blitzAutoAt;
+      if (prior===undefined) {
+        const close=season.matching_begin_dtm+1;
+        member.blitzAutoAt=seconds<close ? close : close+7*86400;
+      } else delete member.blitzAutoAt;
+      try {this.persist();} catch(error){
+        if (prior===undefined) delete member.blitzAutoAt; else member.blitzAutoAt=prior;
+        throw error;
+      }
+      this.nextBlitzAutoCheck.delete(account.serverId);
+      return this.envelope({});
+    }
+    if (route==="/gvg/GetResult") {
+      if (!game || !entry || entry.season!==season.id || phase<7) return this.failure(2001,"No announced Blitz result");
+      this.finalizeBlitzWeek(account,now);
+      const result=game.blitz_entry!.result;
+      if (!result) return this.failure(2001,"No matched Blitz result");
+      const parcel=game.special_supply.rows.find(r=>r.stage_id===season.id);
+      const view=blitzResultView(result,parcel);
+      if (phase!==7 || !parcel || parcel.claimed) return this.envelope(view);
+      let payment;
+      try {payment=this.collectBlitzParcel(account,game,[parcel]);}
+      catch(error){if(error instanceof RangeError)return this.failure(2001,error.message);throw error;}
+      const member=this.guilds?.find(g=>g.id===entry.guild)?.members.find(m=>m.pvid===account.pvid);
+      return this.envelope({...view,reward:{update:{rupee:payment.cur,...(member && result.contributionPercent && {contribution:member.contribution})},
+        add:{item:payment.item.map(({inst_id,ref_id,added})=>({inst_id,ref_id,qty:added}))}}});
+    }
+    const entries=()=>{
+      const roster=[];
+      for(const [pvid,state] of this.gameByPvid) if(state.blitz_entry?.season===season.id &&
+          this.accountsByPvid.get(pvid)?.serverId===account.serverId) roster.push({pvid,entry:state.blitz_entry,nickname:this.accountsByPvid.get(pvid)!.nickname,profileUrl:this.baseUrl+LOCAL_MAIL_PORTRAIT_PATH});
+      return roster;
+    };
+    const instance=()=>blitzInstance(current,current && phase>=3 ? blitzMatch(entries(),current.guild) : undefined,member?.blitzAutoAt!==undefined);
+    if (route==="/gvg/GetInst") return this.envelope(instance());
+    if (fieldRoute) {
+      if (!guild || !game || !current || phase<3) return this.failure(2001,"Blitz field requires matched participation");
+      const members=entries();
+      const match=blitzMatch(members,guild.id);
+      const opponent=this.guilds?.find(row=>row.id===match.enemy);
+      if (!opponent) return this.failure(2001,"No matched opposing Guild");
+      const allies=members.filter(member=>member.entry.guild===guild.id);
+      const enemies=members.filter(member=>member.entry.guild===opponent.id);
+      const capacity=blitzCampCapacity(allies,enemies);
+      if (route.startsWith("/gvg/Combat")) {
+        let plan;
+        try {
+          plan=planBlitzCombat(route,payload,{pvid:account.pvid,nickname:account.nickname,entry:current},allies,enemies,capacity,seconds,phase===5 && !current.result);
+        } catch(error) {if(error instanceof TypeError) return this.failure(2001,error.message);throw error;}
+        const drafts=new Map<number,LocalGameState>();
+        if (plan.actor) drafts.set(account.pvid,{...game,blitz_entry:plan.actor});
+        if (plan.defender) drafts.set(plan.defender.pvid,{...this.gameByPvid.get(plan.defender.pvid)!,blitz_entry:plan.defender.entry});
+        if (drafts.size) this.commitOwnedGames(drafts);
+        return this.envelope(plan.data);
+      }
+      const commander=allies.find(member=>member.pvid===match.commander)?.entry;
+      if (route==="/gvg/GetStrategy") return this.envelope({message:blitzOrders(commander)});
+      if (route==="/gvg/UpdateStrategy") {
+        if (current.result || match.commander!==account.pvid || (phase!==4 && phase!==5))
+          return this.failure(2001,"Only the Blitz commander can issue orders during deployment or combat");
+        let updated;
+        try {updated=updateBlitzOrder(current,payload.type,payload.msg);}
+        catch(error) {if (error instanceof TypeError) return this.failure(2001,error.message);throw error;}
+        if (updated!==current) this.commitCampaignMutation(account,game,{...game,blitz_entry:updated});
+        return this.envelope({message:[{type:payload.type,msg:payload.msg}]});
+      }
+      if (route==="/gvg/GetSummaryInfo") return this.envelope({max_deck_cnt:capacity,
+        my:{...blitzGuildSummary(guild,allies,enemies),message:blitzOrderRows(commander)},enemy:blitzGuildSummary(opponent,enemies,allies)});
+      let next;
+      try {
+        const camp=blitzCampId(payload.camp_id);
+        const readTime=phase===4 || phase===5 ? seconds : Infinity;
+        if (route==="/gvg/GetCampClearPointLog") {
+          if (payload.is_myteam!=="1" && payload.is_myteam!=="0") throw new TypeError("Unknown camp side");
+          const ours=payload.is_myteam==="1";
+          return this.envelope({camp_id:camp,point_list:blitzCampLog(ours?allies:enemies,ours?enemies:allies,camp)});
+        }
+        if (route==="/gvg/GetCampDetail") return this.envelope(blitzCampList(enemies,camp,capacity,readTime,{detail:true,opponents:allies,deploying:phase===4}));
+        if (route==="/gvg/GetDefenderList") {
+          if (payload.is_myguild!=="1" && payload.is_myguild!=="0") throw new TypeError("Unknown camp side");
+          return this.envelope(blitzCampList(payload.is_myguild==="1" ? allies : enemies,camp,capacity,readTime,{opponents:payload.is_myguild==="1" ? enemies : allies,deploying:phase===4}));
+        }
+        const slot=blitzSlot(camp,payload.order,capacity);
+        const owner=blitzSlotOwner(allies,slot,seconds);
+        if (route==="/gvg/OccupyDefender") {
+          if (current.result || phase!==4) throw new TypeError("Blitz deployment is closed");
+          if (owner && owner.pvid!==account.pvid) return this.envelope(blitzCampList(allies,camp,capacity,seconds),{code:10304,result_code:10304});
+          next=reserveBlitzSlot(current,slot,seconds);
+        } else {
+          if (owner?.pvid!==account.pvid) throw new TypeError("Blitz slot belongs to another player or is unreserved");
+          next=deployBlitzTeam(current,slot,payload.card_list,seconds);
+          if (next!==current && (current.result || phase!==4)) throw new TypeError("Blitz deployment is closed");
+        }
+      } catch(error) {
+        if (error instanceof TypeError) return this.failure(2001,error.message);
+        throw error;
+      }
+      if (next!==current) this.commitCampaignMutation(account,game,{...game,blitz_entry:next});
+      return this.envelope({});
+    }
+    if (!guild || !game || String(payload.guild_id)!==String(guild.id))
+      return this.failure(2001,"Blitz participation requires your current Guild");
+    if (route==="/gvg/GetRegisteredMemberList") {
+      const list=entries().filter(row=>row.entry.guild===guild.id).sort((a,b)=>a.entry.registered-b.entry.registered || a.pvid-b.pvid)
+        .map(({pvid,entry})=>({pvid,nickname:this.accountsByPvid.get(pvid)!.nickname,total_cp:entry.cp,
+          offense_point:entry.combat?.offense ?? 0,defense_point:blitzDefensePoints(entry),reg_dtm:entry.registered}));
+      return this.envelope({list});
+    }
+    if (current) {
+      if (route==="/gvg/RegisterPending")
+        return this.envelope({user:{total_cp:current.cp},card_list:structuredClone(current.cards)});
+      return this.envelope(instance());
+    }
+    if ((entry && (entry.season===season.id || entry.registered>seconds)) || phase!==2)
+      return this.failure(2001,"Blitz registration is unavailable for this Guild or phase");
+    if (entries().some(member=>member.entry.result)) return this.failure(2001,"Blitz results are already final");
+    let planned;
+    try {
+      planned=this.blitzRegistration(game,guild.id,member!,seconds);
+    } catch (error) { return this.failure(2001,error instanceof Error ? error.message : "Blitz roster unavailable"); }
+    if (route==="/gvg/RegisterPending") return this.envelope({user:{total_cp:planned.cp},card_list:planned.cards});
+    this.finalizeBlitzWeek(account,now);
+    this.commitCampaignMutation(account,game,{...game,blitz_entry:planned});
+    return this.envelope(blitzInstance(planned,undefined,member?.blitzAutoAt!==undefined));
   }
 
   guildAction(route: string, payload: Record<string, unknown>, headers: Record<string, string>) {
-    const account = this.accountFor(payload, headers);
+    const now=Date.now();
+    const account = this.accountFor(payload, headers,now);
+    if (["/gvg/GetResult","/gvg/GetRef","/gvg/GetInst","/gvg/ToggleAutoRegister","/gvg/GetRegisteredMemberList","/gvg/RegisterPending","/gvg/RegisterConfirm",
+        "/gvg/GetStrategy","/gvg/UpdateStrategy","/gvg/GetSummaryInfo","/gvg/GetDefenderList","/gvg/GetCampDetail","/gvg/GetCampClearPointLog","/gvg/OccupyDefender","/gvg/DeployDefender",
+        "/gvg/CombatReady","/gvg/CombatBegin","/gvg/CombatCancel","/gvg/CombatEnd"].includes(route))
+      return this.blitzAction(route,account,payload,now);
     if(route==="/guild/Found") return this.foundLocalGuild(account,payload);
     if(route==="/guild/Update") return this.updateLocalGuild(account,payload);
     if(route==="/guild/Donate") return this.donateLocalGuild(account,payload);
@@ -1805,7 +2306,20 @@ export class ServerState {
     // requests. my_guild is flat PLAY_DATA, distinct from full Guild INFO.
     if (route === "/lobby/GetGuildInfo") {
       const personal=this.guildPersonal(account.pvid),id=personal.my_guild.guild_id;
-      return this.envelope({...personal,...(id===0?{}:{guilds:guildDetailRows([String(id)],this.guilds??[],account.serverId,this.accountsByPvid)})});
+      const game = this.gameByPvid.get(account.pvid);
+      const syncWallet = game && (this.guildFuelMode === "local-ap-credit" || this.guildEconomyEnabled);
+      let user;
+      if (syncWallet) {
+        const before = this.guildEconomyWallet(game);
+        const draft = this.guildEconomyDraft(game);
+        if (this.guildEconomyEnabled && settleGuildMilestone(draft))
+          this.commitOwnedGames(new Map([[account.pvid,draft]]));
+        user = { ...guildWalletReceipt(before,this.guildEconomyWallet(game)),
+          ...(this.guildFuelMode === "local-ap-credit" ? { ap: { prev:game.ap,cur:game.ap,
+            ap_charge_time:resourceChargeTime(game,"ap") } } : {}) };
+      }
+      return this.envelope({...personal,...(id===0?{}:{guilds:guildDetailRows([String(id)],this.guilds??[],account.serverId,this.accountsByPvid)}),
+        ...(user ? {user} : {})});
     }
     if(route==="/guild/GetApplicants") {
       const own=this.guilds?.find(record=>record.members.some(member=>member.pvid===account.pvid));
@@ -1837,7 +2351,7 @@ export class ServerState {
     if (route === "/guild/GetNotifications") return this.envelope({guild_notifications:this.guildVisibleNotifications(account.pvid)});
     // RequestFuelList Ga7bcdc/innerGa90d90 selects this named row array,
     // upserts each entry and returns its cached map. Empty is NOT a cache clear.
-    // Optional local records supply ownership/counts; AP settlement is unresolved.
+    // The request row carries ownership/counts; recipient AP is synced separately.
     if(route==="/guild/GetFuelRequests") return this.envelope({fuel_requests:this.guildPersonal(account.pvid).my_guild.status===3?
       guildFuelRows(this.guildFuelLedger,this.guilds??[],this.accountsByPvid,{pvid:account.pvid,serverId:account.serverId}):[]});
     if(route==="/guild/SupportFuel")return this.supportGuildFuel(account,payload);
@@ -1848,30 +2362,55 @@ export class ServerState {
   }
 
   private supportGuildFuel(account:Account,payload:Record<string,unknown>) {
-    if(this.guildFuelMode!=="local-requests"||!this.guildFuelLedger||this.guildPersonal(account.pvid).my_guild.status!==3)
+    if(this.guildFuelMode==="disabled"||!this.guildFuelLedger||this.guildPersonal(account.pvid).my_guild.status!==3)
       return this.failure(2001,"Local Guild fuel request/support records are unavailable");
     if(!Object.hasOwn(payload,"request_id")||Reflect.ownKeys(payload).some(key=>typeof key!=="string"||
       !["app_code","app_ver","market","pvid","otp","request_id"].includes(key)||!Object.hasOwn(Object.getOwnPropertyDescriptor(payload,key)!,"value")))
       return this.failure(2001,"Guild fuel support requires native request_id only");
-    let plan;
-    try{plan=planGuildFuelSupport(this.guildFuelLedger,this.guilds??[],this.accountsByPvid,
-      {pvid:account.pvid,serverId:account.serverId},payload.request_id,Math.floor(Date.now()/1000),this.guildPoints!["4"]);}
-    catch(error){if(error instanceof TypeError)return this.failure(2001,error.message);throw error;}
+    const now = Date.now(), points = this.guildPoints!["4"];
+    const plannedGames = new Map<number,LocalGameState>();
+    let plan: ReturnType<typeof planGuildFuelSupport>;
+    try {
+      plan = planGuildFuelSupport(this.guildFuelLedger,this.guilds??[],this.accountsByPvid,
+        {pvid:account.pvid,serverId:account.serverId},payload.request_id,Math.floor(now/1000),points);
+      const request = plan.ledger.requests.find(row=>row.id===plan.requestId)!;
+      if (this.guildFuelMode === "local-ap-credit") {
+        const owner = this.gameByPvid.get(request.owner_pvid);
+        if (!owner) return this.failure(2001,"Guild Fuel recipient gameplay is unavailable");
+        const draft = this.guildEconomyDraft(owner);
+        grantGuildFuel(draft,now);
+        plannedGames.set(request.owner_pvid,draft);
+      }
+      if (this.socialObjectiveEnabled) this.stageSocialPeer(plannedGames,account.pvid,request.owner_pvid,now);
+      if (this.guildEconomyEnabled) {
+        const donor = this.gameByPvid.get(account.pvid);
+        if (donor) {
+          const draft = plannedGames.get(account.pvid) ?? this.guildEconomyDraft(donor);
+          recordGuildSupportMedals(draft,request.guild_id,request.owner_pvid,now);
+          plannedGames.set(account.pvid,draft);
+        }
+        this.stageGuildContribution(plannedGames,plan.guilds,request.guild_id,account.pvid,points,now);
+      }
+    } catch(error) {
+      if(error instanceof TypeError||error instanceof RangeError)return this.failure(2001,error.message);
+      throw error;
+    }
     const before=this.guildFuelLedger,beforeGuilds=this.guilds;
     this.guildFuelLedger=plan.ledger;this.guilds=plan.guilds;
-    try{this.persist();}catch(error){this.guildFuelLedger=before;this.guilds=beforeGuilds;throw error;}
+    try{this.commitOwnedGames(plannedGames);}catch(error){this.guildFuelLedger=before;this.guilds=beforeGuilds;throw error;}
     const row=guildFuelRows(this.guildFuelLedger,this.guilds??[],this.accountsByPvid,{pvid:account.pvid,serverId:account.serverId}).find(row=>row.id===plan.requestId)!;
     const personal=this.guildPersonal(account.pvid);
     return this.envelope({...personal,guilds:guildDetailRows([String(personal.my_guild.guild_id)],this.guilds??[],account.serverId,this.accountsByPvid),fuel_requests:[row]});
   }
 
-  /** Native authenticated Chat creation/relay. This workflow grants NO AP. */
+  /** Chat creates or relays records. Only the accepted HTTP support settles Fuel. */
   guildFuelChat(headers:Record<string,string>,type:number,message:unknown):GuildFuelEvent {
     const actor=this.chatGuildFor(headers);
-    if(this.guildFuelMode!=="local-requests")throw new TypeError("Local Guild fuel request/support records are disabled");
+    if(this.guildFuelMode==="disabled")throw new TypeError("Local Guild fuel request/support records are disabled");
     const now=Math.floor(Date.now()/1000);
     let plan;
-    if(type===11010)plan=planGuildFuelCreate(this.guildFuelLedger,this.guilds??[],this.accountsByPvid,actor,message,now,this.guildFuelRequestSeconds!);
+    if(type===11010)plan=planGuildFuelCreate(this.guildFuelLedger,this.guilds??[],this.accountsByPvid,actor,message,now,
+      this.guildFuelRequestSeconds!,this.guildFuelMode==="local-ap-credit");
     else if(type===11011&&this.guildFuelLedger)plan=planGuildFuelRelay(this.guildFuelLedger,this.guilds??[],this.accountsByPvid,actor,message,now);
     else throw new TypeError("Guild fuel Chat action is unavailable");
     const before=this.guildFuelLedger;this.guildFuelLedger=plan.ledger;
@@ -1988,23 +2527,77 @@ export class ServerState {
       ...(route==="/guild/ConfirmApplication"?{applicants:guildApplicantRows(plan.affectedId!,this.guildPending??[])}:{})});
   }
 
+  private guildEconomyWallet(game:LocalGameState) {
+    return {gold:game.gold,iap_qty:game.gacha_iap_qty,free_iap_qty:game.gacha_free_qty};
+  }
+
+  private guildEconomyDraft(game:LocalGameState):LocalGameState {
+    return {...game,...(game.economy_counters ? {economy_counters:{...game.economy_counters}} : {})};
+  }
+
+  private stageSocialPeer(drafts:Map<number,LocalGameState>, actor:number, peer:number, now:number) {
+    const live = this.gameByPvid.get(actor);
+    if (!live) return;
+    const draft = drafts.get(actor) ?? this.guildEconomyDraft(live);
+    recordSocialPeer(draft,peer,now);
+    drafts.set(actor,draft);
+  }
+
+  private stageGuildContribution(drafts:Map<number,LocalGameState>, guilds:readonly GuildRecord[],
+      guildId:number, actor:number, points:number, now:number) {
+    const live = this.gameByPvid.get(actor);
+    const guild = guilds.find(row=>row.id===guildId);
+    if (!live || !guild || !points) return;
+    const week = guildEconomyWeek(now);
+    const draft = drafts.get(actor) ?? this.guildEconomyDraft(live);
+    recordGuildContribution(draft,guildId,points,week);
+    drafts.set(actor,draft);
+    const contributors = guild.members.flatMap(({pvid})=>{
+      const current = this.gameByPvid.get(pvid);
+      const candidate = drafts.get(pvid) ?? current;
+      const contribution = candidate ? guildContributorPoints(candidate,guildId,week) : 0;
+      return current && contribution > 0 ? [{pvid,current,contribution}] : [];
+    });
+    if (contributors.reduce((total,row)=>total+row.contribution,0) < GUILD_WEEKLY_CONTRIBUTION) return;
+    for (const {pvid,current} of contributors) {
+      const candidate = drafts.get(pvid) ?? this.guildEconomyDraft(current);
+      markGuildMilestone(candidate,week);
+      drafts.set(pvid,candidate);
+    }
+  }
+
+  /** Persist all affected owners together before publishing changes to their live objects. */
+  private commitOwnedGames(drafts:ReadonlyMap<number,LocalGameState>) {
+    const prior = [...drafts.keys()].map(pvid=>[pvid,this.gameByPvid.get(pvid)!] as const);
+    for (const [pvid,draft] of drafts) this.gameByPvid.set(pvid,draft);
+    try { this.persist(); }
+    finally { for (const [pvid,game] of prior) this.gameByPvid.set(pvid,game); }
+    for (const [pvid,game] of prior) Object.assign(game,drafts.get(pvid)!);
+  }
+
   private donateLocalGuild(account:Account,payload:Record<string,unknown>) {
     if(this.guildDonationMode!=="local-gold")return this.failure(2001,"Local Guild donation mode is disabled");
     const game=this.gameByPvid.get(account.pvid);
     if(!game||game.active_battle?.state==="active"||game.arena.active||game.search.active)
       return this.failure(2001,"Guild donation requires established idle actor gameplay");
+    const draft = this.guildEconomyDraft(game), plannedGames = new Map([[account.pvid,draft]]);
     let plan,user,personal,details;
     try {
       plan=planLocalGuildDonate(payload,this.guilds??[],this.accountsByPvid,account,game.gold);
       plan.guilds=establishedGuildRecords(plan.guilds,this.accountsByPvid);
-      user=guildWalletReceipt({gold:game.gold,iap_qty:game.gacha_iap_qty,free_iap_qty:game.gacha_free_qty},
-        {gold:plan.gold,iap_qty:game.gacha_iap_qty,free_iap_qty:game.gacha_free_qty});
+      draft.gold = plan.gold;
+      if (this.guildEconomyEnabled) {
+        const now = Date.now();
+        recordGuildDonation(draft,game.gold-plan.gold,now);
+        this.stageGuildContribution(plannedGames,plan.guilds,plan.id,account.pvid,plan.points,now);
+      }
+      user=guildWalletReceipt(this.guildEconomyWallet(game),this.guildEconomyWallet(draft));
       personal=guildLobby(account.pvid,plan.guilds,new Set(this.accountsByPvid.keys()),new Set<string>(GUILD_SPRITE_EMBLEMS));
       details=guildDetailRows([String(plan.id)],plan.guilds,account.serverId,this.accountsByPvid);
     }catch(error){return this.failure(2001,error instanceof Error?error.message:"Invalid local donation");}
-    const beforeGuilds=this.guilds,beforeGold=game.gold;
-    this.guilds=plan.guilds;game.gold=plan.gold;
-    try{this.persist();}catch(error){this.guilds=beforeGuilds;game.gold=beforeGold;throw error;}
+    const beforeGuilds=this.guilds;
+    this.guilds=plan.guilds;
+    try{this.commitOwnedGames(plannedGames);}catch(error){this.guilds=beforeGuilds;throw error;}
     return this.envelope({...personal,guilds:details,user});
   }
 
@@ -2194,21 +2787,11 @@ export class ServerState {
 
   itemReferenceDisplayRows() {
     const reference = this.itemReferenceRows();
-    if (this.fightChipMarketEnabled()) {
-      reference.trace.push(...fightChipMarketTraceSources());
-      // Use the recovered Hunter portraits for the local offers.
-      reference.item = reference.item.map(row => {
-        const trace = fightChipMarketTraces.find(entry => entry.itemId === row.id);
-        return trace ? {
-          ...row, thumbnail_id: trace.sprite,
-          desc: `Available in the local Fight Chip Shop. Collect ${row.collect_qty} to recruit ${trace.hunter}.`,
-        } : row;
-      });
-    }
-    if (this.freeMandaDisplay && !reference.item.some(row => row.id === FREE_MANDA_DISPLAY_REFERENCE.id)) {
+    reference.trace.push(...marketTraceSources());
+    if ((this.freeMandaDisplay || snowfieldStarterPartyEnabled) && !reference.item.some(row => row.id === FREE_MANDA_DISPLAY_REFERENCE.id)) {
       reference.item.push({
         ...FREE_MANDA_DISPLAY_REFERENCE,
-        thumbnail_id: this.arenaWeeklyPreview ? "IT_FMD" : FREE_MANDA_DISPLAY_REFERENCE.thumbnail_id,
+        thumbnail_id: (this.arenaWeeklyPreview || snowfieldStarterPartyEnabled) ? "IT_FMD" : FREE_MANDA_DISPLAY_REFERENCE.thumbnail_id,
       });
     }
     const episodeDisplayRows = [
@@ -2248,7 +2831,28 @@ export class ServerState {
     const quick=this.quickAdvancement!=="disabled"||retainedTickets?quickAdvancementReferences():{item:[]};
     const overcome=this.configuredOvercomePolicy??this.capturedOvercomePolicy;
     if(overcome?.items.some(row=>this.fishingItems.some(fish=>fish.id===row.id)))throw new TypeError("Transcendence item reference collides with imported fishing data");
-    return {...base,item:[...base.item,...bait.item,...rupee.item,...dorm.item,...quick.item,...(overcome?hunterOvercomeItems(overcome):[]),...(this.veteranGiftPolicy?[veteranGiftItem(this.veteranGiftPolicy)]:[]),...this.fishingItems.map(row=>({...row}))],
+    const existing = [...base.item,...bait.item,...rupee.item,...dorm.item,...quick.item,...(overcome?hunterOvercomeItems(overcome):[]),...(this.veteranGiftPolicy?[veteranGiftItem(this.veteranGiftPolicy)]:[]),...this.fishingItems.map(row=>({...row}))];
+    const items = new Map(existing.map(row=>[row.id,row]));
+    if (!items.has(RUPEE_COUPON_ID)) items.set(RUPEE_COUPON_ID, {...RUPEE_COUPON_REFERENCE});
+    const boutiqueTicket = boutiqueItemReference();
+    if (!items.has(boutiqueTicket.id)) items.set(boutiqueTicket.id,boutiqueTicket);
+    for (const row of [eventItem,...EPISODE_COUPON_DISPLAY_REFERENCES,...EPISODE_SHOP_CURRENCY_DISPLAY_REFERENCES,...targetedSearchTraceReferences(),...marketItemReferences()]) {
+      const current = items.get(row.id);
+      if (!current) items.set(row.id,{...row});
+      else if (row.thumbnail_id) items.set(row.id,{...current,thumbnail_id:row.thumbnail_id,
+        ...(row.collect_qty && row.use_type===3 ? {collect_qty:row.collect_qty,effect:row.effect,use_type:row.use_type,desc:row.desc} : {})});
+    }
+    for (const [id, {rank, art}] of Object.entries(transcendenceTickets)) {
+      if (!items.has(id)) items.set(id, {id, name:`★${rank} Transcendence Ticket`,
+        desc:"Redeem as a Transcendence partner from My Info.", thumbnail_id:`${art}_THN`,
+        rank, use_type:0, effect:"", sell_price:0, collect_qty:0});
+    }
+    for (const chapter of episodeChapters.values()) for (const {ref_id:id} of chapter.reward?.item??[]) {
+      if (!items.has(id)) items.set(id,{id,name:id,desc:exchangeChoices(id).length ? "Redeem from My Info." : "",
+        rank:1,use_type:0,effect:"",sell_price:0,collect_qty:0,
+        thumbnail_id:artwork.items[id]?.sprite[0] ?? artwork.localPresentation.neutralEpisodeRewardTile.sprite[0]});
+    }
+    return {...base,item:[...items.values()],
       global_item:[...base.global_item,...bait.global_item,...rupee.global_item,...dorm.global_item]};
   }
 
@@ -2272,12 +2876,12 @@ export class ServerState {
       const initial=captured?.policy.floors.find(policy=>policy.floor===captured.policy.initial_floor)??run.policy;
       if(series) {
         normalizeMirageSeries(series,run);
-        if(this.mirageReentryPolicy&&JSON.stringify(series.policy)!==JSON.stringify(this.mirageReentryPolicy))throw new TypeError("Configured Mirage re-entry policy differs from captured series");
+        if(!this.preserveCapturedMiragePolicy&&this.mirageReentryPolicy&&JSON.stringify(series.policy)!==JSON.stringify(this.mirageReentryPolicy))throw new TypeError("Configured Mirage re-entry policy differs from captured series");
       }else if(this.mirageReentryPolicy) {
         series=this.terminalMirageSeries(game,run);
-        if(!series)throw new TypeError("Existing Mirage attempt has no captured re-entry policy");
+        if(!series&&!this.preserveCapturedMiragePolicy)throw new TypeError("Existing Mirage attempt has no captured re-entry policy");
       }
-      if(this.miragePolicy&&JSON.stringify(initial)!==JSON.stringify(this.miragePolicy))throw new TypeError("Configured Mirage policy differs from captured run");
+      if(!this.preserveCapturedMiragePolicy&&this.miragePolicy&&JSON.stringify(initial)!==JSON.stringify(this.miragePolicy))throw new TypeError("Configured Mirage policy differs from captured run");
       this.validateMiragePolicies(game,run,series?.policy.floors??[run.policy]);
     }
   }
@@ -2286,9 +2890,19 @@ export class ServerState {
    * This provisional value is never stored by validation or ordinary reads. */
   private terminalMirageSeries(game:LocalGameState,run:MirageRun):MirageSeries|undefined {
     if(this.mirageReentryAdoption!=="terminal-local"||!this.mirageReentryPolicy)return undefined;
+    let policy = this.mirageReentryPolicy;
+    if (this.preserveCapturedMiragePolicy) {
+      if (run.cache.inst_base.state!==0 || run.policy.floor!==policy.initial_floor ||
+          Math.floor(Date.now()/1000)<run.cache.inst_base.begin_ltime) return undefined;
+      policy = configuredMirageReentry({
+        payment: policy.payment, daily_attempts: policy.daily_attempts, day_offset_minutes: policy.day_offset_minutes,
+        on_unavailable: policy.on_unavailable, floors: policy.floors.filter(floor=>floor.floor!==policy.initial_floor),
+        transitions: policy.transitions,
+      }, run.policy);
+    }
     if([...game.starter_cards,...game.recruited_cards].some(card=>card.mirage_remain_hp!==1000))
       throw new TypeError("Terminal Mirage adoption requires every owned Hunter to be released at HP1000");
-    return adoptTerminalMirageSeries(this.mirageReentryPolicy,run,Math.floor(Date.now()/1000));
+    return adoptTerminalMirageSeries(policy,run,Math.floor(Date.now()/1000));
   }
 
   private enrollMirage(game:LocalGameState,policy:MiragePolicy,now:number):MirageRun {
@@ -2309,12 +2923,14 @@ export class ServerState {
     return run;
   }
 
-  private commitMirage(pvid:number,game:LocalGameState,next:LocalGameState,run:MirageRun,series?:MirageSeries) {
-    const old=this.mirageRuns.get(pvid),oldSeries=this.mirageSeries.get(pvid),before={gold:game.gold,gacha_free_qty:game.gacha_free_qty,gacha_iap_qty:game.gacha_iap_qty,starter_cards:game.starter_cards,recruited_cards:game.recruited_cards};
+  private commitMirage(pvid:number,game:LocalGameState,next:LocalGameState,run:MirageRun,series?:MirageSeries,grantItems=false) {
+    const old=this.mirageRuns.get(pvid),oldSeries=this.mirageSeries.get(pvid),before={gold:game.gold,gacha_free_qty:game.gacha_free_qty,gacha_iap_qty:game.gacha_iap_qty,starter_cards:game.starter_cards,recruited_cards:game.recruited_cards,items:game.items,next_item_inst_id:game.next_item_inst_id,economy_counters:game.economy_counters};
     const updatedSeries=series??(oldSeries?{...structuredClone(oldSeries),highest:Math.max(oldSeries.highest,run.cache.inst_base.highest)}:undefined);
     if(updatedSeries)this.mirageSeries.set(pvid,normalizeMirageSeries(updatedSeries,run));
-    Object.assign(game,{gold:next.gold,gacha_free_qty:next.gacha_free_qty,gacha_iap_qty:next.gacha_iap_qty,starter_cards:next.starter_cards,recruited_cards:next.recruited_cards});this.mirageRuns.set(pvid,run);
-    try{this.persist();}catch(error){Object.assign(game,before);if(old)this.mirageRuns.set(pvid,old);else this.mirageRuns.delete(pvid);if(oldSeries)this.mirageSeries.set(pvid,oldSeries);else this.mirageSeries.delete(pvid);throw error;}
+    Object.assign(game,{gold:next.gold,gacha_free_qty:next.gacha_free_qty,gacha_iap_qty:next.gacha_iap_qty,starter_cards:next.starter_cards,recruited_cards:next.recruited_cards});
+    if(grantItems)Object.assign(game,{items:next.items,next_item_inst_id:next.next_item_inst_id,economy_counters:next.economy_counters});
+    this.mirageRuns.set(pvid,run);
+    try{this.persist();}catch(error){Object.assign(game,before);if(before.economy_counters===undefined)delete game.economy_counters;if(old)this.mirageRuns.set(pvid,old);else this.mirageRuns.delete(pvid);if(oldSeries)this.mirageSeries.set(pvid,oldSeries);else this.mirageSeries.delete(pvid);throw error;}
   }
 
   private mirageWire(run:MirageRun,series?:MirageSeries) {
@@ -2358,7 +2974,15 @@ export class ServerState {
             this.commitMirage(pvid,game,next,run);
           }
         }
-        if(!run&&["entry","inst_base","inst_enemy","ref_stair_list","ref_hero"].some(key=>Object.hasOwn(payload,key))&&!["entry","inst_base","inst_enemy","ref_stair_list","ref_hero"].some(key=>["1",1,true].includes(payload[key] as never)))return this.envelope({});
+        const sections = [["entry","entry"],["inst_base","inst_base"],["inst_enemy","inst_enemy"],["ref_stair_list","ref_stair"],["ref_hero","ref_hero"]];
+        const hasSectionFlags = sections.some(([key]) => Object.hasOwn(payload, key));
+        const selected = sections.filter(([key]) => ["1",1,true].includes(payload[key] as never));
+        if (!run && hasSectionFlags) {
+          if (!selected.length) return this.envelope({});
+          // Village checks the floor on login, before the player opens Mirage.
+          if (selected.length === 1 && selected[0][0] === "inst_base")
+            return this.envelope({inst_base: mirageLobby().inst_base});
+        }
         if(!run) {
           if(!this.miragePolicy||this.mirageMode!=="local-configured")return refuse("Mirage policy unavailable");
           if(game.active_battle?.state==="active"||game.arena.active||game.search.active||this.dispatches.get(pvid)?.active)return refuse("Finish active combat/dispatch before Mirage enrollment");
@@ -2370,8 +2994,7 @@ export class ServerState {
           this.commitMirage(pvid,game,next,run,series);
         }
         const wire=this.mirageWire(run,series) as Record<string,unknown>;
-        const flags=[["entry","entry"],["inst_base","inst_base"],["inst_enemy","inst_enemy"],["ref_stair_list","ref_stair"],["ref_hero","ref_hero"]];
-        if(flags.some(([key])=>Object.hasOwn(payload,key)))return this.envelope(Object.fromEntries(flags.filter(([key])=>["1",1,true].includes(payload[key] as never)).map(([,key])=>[key,wire[key]])));
+        if (hasSectionFlags) return this.envelope(Object.fromEntries(selected.map(([,key]) => [key,wire[key]])));
         return this.envelope(wire);
       }
       if(!run||this.mirageMode!=="local-configured")return refuse("Mirage mutations are disabled");
@@ -2410,8 +3033,19 @@ export class ServerState {
         const advanced=advanceMirageReward(run),previous=next.gold;
         if(!Number.isSafeInteger(previous)||previous<0||previous+advanced.gold>0xffffffff)return refuse("Mirage gold overflow");
         next.gold+=advanced.gold;run=advanced.run;
-        if(run.cache.inst_base.state===0)for(const card of [...next.starter_cards,...next.recruited_cards])card.mirage_remain_hp=1000;
-        this.commitMirage(pvid,game,next,run);return this.envelope({...advanced.receipt,user:{gold:{prev:previous,cur:next.gold}}});
+        let fragments;
+        if(run.cache.inst_base.state===0) {
+          for(const card of [...next.starter_cards,...next.recruited_cards])card.mirage_remain_hp=1000;
+          const daily = dailyMirageFragments(next.economy_counters,run.cache.inst_base.floor,now,
+            Number(process.env.BLUSTONE_MIRAGE_FLOOR_FRAGMENTS ?? 0));
+          if (daily) {
+            next.economy_counters = daily.counters;
+            fragments = addEconomyItem(next, daily.item.ref_id, daily.item.qty);
+          }
+        }
+        this.commitMirage(pvid,game,next,run,undefined,fragments!==undefined);
+        return this.envelope({...advanced.receipt,...(fragments ? { item: [fragments] } : {}),
+          user:{gold:{prev:previous,cur:next.gold}}});
       }
       return refuse("Mirage reset/revive/floor assignment remains unreconstructed");
     }catch(error){return refuse(error instanceof Error?error.message:"Mirage operation failed");}
@@ -2523,46 +3157,27 @@ export class ServerState {
         }
         return this.envelope({ ...neutral, item: [], user });
       }
-      const itemRef = chapter.id === "E15" && this.selectionFixtureRedemption &&
-        this.selectionRoster(account, "023").length && rewards.length === 1 &&
-        rewards[0].ref_id === "GC9" && rewards[0].qty === 1 ? "GC9" : SEARCH_CAPSULE_ID;
-      if (!rewards.length || chapter.reward.free_iap || chapter.reward.iap || rewards.some((row) =>
-          row.ref_id !== itemRef || !Number.isSafeInteger(row.qty) || row.qty <= 0))
-        return refuse("Episode reward material references are not reconstructed");
+      if (!rewards.length || chapter.reward.free_iap || chapter.reward.iap) return refuse("Invalid Episode reward");
       const required = episodeStoryIds(chapter);
-      if (!required.length || required.some((id) => !game.episode_progress.cleared_ids.includes(id)))
+      if (!required.length || required.some(id => !game.episode_progress.cleared_ids.includes(id)))
         return refuse("Episode stories are not all cleared");
-      // Never repeat an additive native receipt after a settled claim.
-      if (game.episode_progress.reward_ids.includes(chapter.id)) return this.envelope({ ...neutral, item: [], user: null });
-      const qty = rewards.reduce((sum, row) => sum + row.qty, 0);
-      let item = game.items.find((row) => row.ref_id === itemRef && row.lock === 0);
-      if (!Number.isSafeInteger(qty) || qty > 0x7fffffff || (item && (!Number.isSafeInteger(item.qty) || item.qty < 0 || item.qty + qty > 0xffffffff)) ||
-          (!item && (!Number.isSafeInteger(game.next_item_inst_id) || game.next_item_inst_id < 1 || game.next_item_inst_id >= Number.MAX_SAFE_INTEGER ||
-            game.items.some((row) => Number.isSafeInteger(Number(row.inst_id)) && Number(row.inst_id) >= game.next_item_inst_id))))
-        return refuse("Episode inventory capacity exceeded");
-      let receiptId: unknown;
-      try { receiptId = item ? wireItemInstance(item).inst_id : game.next_item_inst_id; }
+      if (game.episode_progress.reward_ids.includes(chapter.id)) return this.envelope({...neutral,item:[],user:null});
+      const planned = structuredClone(game);
+      let identities;
+      try { identities = planned.items.map(row => exactItemIdentity(row.inst_id)); }
       catch { return refuse("Episode inventory identity is invalid"); }
-      const previousItem = item;
-      if (previousItem && game.items.some((row) => row !== previousItem && String(row.inst_id) === String(previousItem.inst_id)))
-        return refuse("Episode inventory identity is duplicated");
-      const previousQty = item?.qty ?? 0;
-      const previousNext = game.next_item_inst_id;
-      if (!item) {
-        item = { inst_id: game.next_item_inst_id++, ref_id: itemRef, qty: 0, lock: 0 };
-        game.items.push(item);
-      }
-      item.qty += qty;
-      game.episode_progress.reward_ids.push(chapter.id);
-      try { this.persist(); }
-      catch {
-        game.episode_progress.reward_ids.pop();
-        game.next_item_inst_id = previousNext;
-        if (previousItem) previousItem.qty = previousQty;
-        else game.items.splice(game.items.indexOf(item), 1);
-        return refuse("Episode reward could not be saved");
-      }
-      return this.envelope({ ...neutral, item: [{ inst_id: receiptId, ref_id: item.ref_id, added: qty }], user: null });
+      if (new Set(identities).size !== identities.length) return refuse("Episode inventory identity is duplicated");
+      const needsNewStack = rewards.some(reward => !planned.items.some(row => row.ref_id === reward.ref_id && row.lock === 0));
+      if (needsNewStack && identities.some(id => Number.isSafeInteger(Number(id)) && Number(id) >= planned.next_item_inst_id))
+        return refuse("Episode inventory capacity exceeded");
+      let item;
+      try {
+        item = rewards.map(row => addEconomyItem(planned,row.ref_id,row.qty));
+      } catch { return refuse("Episode inventory capacity exceeded"); }
+      planned.episode_progress.reward_ids.push(chapter.id);
+      try { this.commitCampaignMutation(account,game,planned); }
+      catch { return refuse("Episode reward could not be saved"); }
+      return this.envelope({...neutral,item,user:null});
     }
     if (route !== "/episode/Read") return refuse("Episode reward settlement is not reconstructed");
     // Native client reports reading/clearing, including deferred offline retries.
@@ -2585,8 +3200,18 @@ export class ServerState {
     const game = this.gameByPvid.get(account.pvid) ?? this.gameFor(account);
     const ids = specialSupplyIds(payload.id_list);
     if (!ids) return this.failure(2001, "Special Supply requires a JSON array of numeric IDs");
+    if (ids.some(id=>id>0xffffffff)) this.finalizeBlitzWeek(account,Date.now());
     const rows = ids.map((id) => game.special_supply.rows.find((row) => row.id === id));
     if (rows.some((row) => !row)) return this.failure(2001, "Owned Special Supply not found");
+    if (rows.some(r=>r?.blitz)) {
+      if (rows.some(r=>r?.blitz && Math.floor(Date.now()/1000)<r.blitz.available))
+        return this.failure(2001,"Blitz parcel is still in its result window");
+      let paid;
+      try {paid=this.collectBlitzParcel(account,game,rows as SpecialSupplyRow[]);}
+      catch(error){if(error instanceof RangeError)return this.failure(2001,error.message);throw error;}
+      return this.envelope({target_inst_id:ids,...(paid.cur!==paid.prev && {user:{gold:{prev:paid.prev,cur:paid.cur}}}),
+        ...(paid.item.length && {item:paid.item})});
+    }
     const fresh = rows.filter((row) => row && !row.claimed);
     const amount = fresh.reduce((sum, row) => sum + row!.gold, 0);
     if (!Number.isSafeInteger(game.gold) || game.gold < 0 || !Number.isSafeInteger(game.gold + amount) || game.gold + amount > 0xffffffff)
@@ -2606,20 +3231,36 @@ export class ServerState {
     return this.envelope({ target_inst_id: ids, ...(amount ? { user: { gold: { prev, cur: game.gold } } } : {}) });
   }
 
+  private stageDailyParcel(game:LocalGameState,now:number) {
+    const day=fuelCycle(now).day;
+    if(day<=(game.economy_counters?.parcelDay??-1))return false;
+    const rows=game.special_supply.rows.filter(row=>!row.stage_id.startsWith("daily_"));
+    const id=game.special_supply.next_id;
+    if(rows.filter(r=>!r.blitz).length>=100 || id>=0xffffffff)return false;
+    rows.push({id,stage_id:"daily_"+day,gold:500,claimed:false});
+    game.special_supply={next_id:id+1,rows};
+    game.economy_counters={...game.economy_counters,parcelDay:day};
+    return true;
+  }
+
   specialSupplyInventory(payload: Record<string, unknown>, headers: Record<string, string>) {
     const account = this.accountFor(payload, headers);
+    this.finalizeBlitzWeek(account,Date.now());
     const game = this.gameByPvid.get(account.pvid) ?? this.gameFor(account);
+    const next={...game};
+    if (this.stageDailyParcel(next,Date.now())) this.commitCampaignMutation(account,game,next);
     return this.envelope({ special: specialSupplyList(game.special_supply), gacha_specific: this.selectionRoster(account, "023") });
   }
 
   supplyInventory(payload: Record<string, unknown>, headers: Record<string, string>, refresh = false) {
     const account = this.accountFor(payload, headers);
+    this.finalizeBlitzWeek(account,Date.now());
     const now = Date.now();
     try { fuelCycle(now); }
     catch { return this.failure(2001, "Invalid Supply clock"); }
-    const game = this.loadGame(account, now, { recordSupplyVisit: !refresh });
-    const data = refresh ? supplyActivities(game.supply_fuel_claim_day, now)
-      : supplyInstances(game.supply_fuel_claim_day, now, game.login_bonus);
+    const game = this.loadGame(account, now, { recordSupplyVisit: !refresh, recordDailyParcel: true });
+    const data = refresh ? supplyActivities(game.supply_fuel_claim_day, now,game.economy_counters)
+      : supplyInstances(game.supply_fuel_claim_day, now, game.login_bonus,game.economy_counters);
     return this.envelope({ ...data, special: specialSupplyList(game.special_supply) });
   }
 
@@ -2631,25 +3272,54 @@ export class ServerState {
     if (!Number.isSafeInteger(count) || count < 1 || count !== game.login_bonus.eligible)
       return this.failure(2001, "Login bonus day is not currently offered");
     if (game.login_bonus.claimed.includes(count)) return this.failure(2001, "Login bonus already received");
-    const nextGold = game.gold + LOGIN_BONUS_GOLD;
+    const award = loginBonusAward(count);
+    const nextGold = game.gold + award.gold;
     if (!Number.isSafeInteger(game.gold) || game.gold < 0 || nextGold > 0xffffffff)
       return this.failure(2001, "Invalid gold balance");
-    if (!Number.isSafeInteger(game.vip_exp) || game.vip_exp < 0 || game.vip_exp + LOGIN_BONUS_VIP_EXP > 0xffffffff)
+    if (!Number.isSafeInteger(game.vip_exp) || game.vip_exp < 0 || game.vip_exp + award.veteranExp > 0xffffffff)
       return this.failure(2001, "Veteran EXP capacity exceeded");
-    const prevVipExp = game.vip_exp;
-    const prevGold = game.gold;
+    const nextFree = game.gacha_free_qty + award.freeManda;
+    if (![game.gacha_free_qty, game.gacha_iap_qty].every(qty => Number.isSafeInteger(qty) && qty >= 0 && qty <= 0xffffffff) ||
+        nextFree > 0xffffffff)
+      return this.failure(2001, "Manda capacity exceeded");
+
+    const before = {
+      gold: game.gold, vip_exp: game.vip_exp, gacha_free_qty: game.gacha_free_qty,
+      items: game.items, next_item_inst_id: game.next_item_inst_id,
+    };
+    const planned = award.coupon ? { ...game, items: game.items.map(item => ({ ...item })) } : undefined;
+    let coupon;
+    try { if (planned && award.coupon) coupon = addEconomyItem(planned, award.coupon, 1); }
+    catch { return this.failure(2001, "Login coupon could not be added"); }
+
     game.gold = nextGold;
-    game.vip_exp += LOGIN_BONUS_VIP_EXP;
+    game.vip_exp += award.veteranExp;
+    game.gacha_free_qty = nextFree;
+    if (planned) {
+      game.items = planned.items;
+      game.next_item_inst_id = planned.next_item_inst_id;
+    }
     game.login_bonus.claimed.push(count);
     try { this.persist(); }
     catch (error) {
-      game.gold = prevGold;
-      game.vip_exp = prevVipExp;
+      Object.assign(game, before);
       game.login_bonus.claimed.pop();
       throw error;
     }
-    return this.envelope({ reward: { user: { gold: { cur: game.gold }, vip_exp: { prev: prevVipExp, cur: game.vip_exp } } }, inst: loginBonusInstance(game.login_bonus),
-      dailyquest_min_stage: "", daily_quest: [], linear_quest: [] });
+
+    return this.envelope({
+      reward: {
+        ...(coupon ? { item: [coupon] } : {}),
+        user: {
+          gold: { cur: game.gold }, vip_exp: { prev: before.vip_exp, cur: game.vip_exp },
+          iap: {
+            paid: { prev: game.gacha_iap_qty, cur: game.gacha_iap_qty },
+            free: { prev: before.gacha_free_qty, cur: game.gacha_free_qty },
+          },
+        },
+      },
+      inst: loginBonusInstance(game.login_bonus), dailyquest_min_stage: "", daily_quest: [], linear_quest: [],
+    });
   }
 
   /** Native reward CB indexes target_inst.id/status and user.ap.cur/charge time.
@@ -2658,12 +3328,12 @@ export class ServerState {
   claimActivitySupply(payload: Record<string, unknown>, headers: Record<string, string>) {
     const account = this.accountFor(payload, headers);
     const now = Date.now();
-    if (payload.id !== FIXTURE_FUEL_ID) return this.failure(2001, "unknown Supply activity");
+
     let cycle;
     try { cycle = fuelCycle(now); }
     catch { return this.failure(2001, "Invalid Supply clock"); }
     const game = this.gameByPvid.get(account.pvid) ?? this.gameFor(account);
-    if (fuelStatus(game.supply_fuel_claim_day, now) !== 1) return this.failure(2001, "Supply already received");
+    if (!supplyActivities(game.supply_fuel_claim_day,now,game.economy_counters).activity.some(row=>row.id===payload.id && row.status===1)) return this.failure(2001, "Supply already received");
     // Plan regeneration without gameFor's intermediate write. The reward and
     // AP/BP anchors must commit together, or retain the exact previous state.
     const planned = { ...game };
@@ -2679,11 +3349,13 @@ export class ServerState {
       return this.failure(2001, "Supply charge time exceeds native capacity");
     const previous = { ap: game.ap, bp: game.bp, ap_updated_at: game.ap_updated_at,
       bp_updated_at: game.bp_updated_at, supply_fuel_claim_day: game.supply_fuel_claim_day };
+    const counters = game.economy_counters;
+    game.economy_counters = {...counters,activityTimestamp:now,...(payload.id===FIXTURE_FUEL_ID?{}:{secondActivityDay:cycle.day})};
     Object.assign(game, { ap, bp: planned.bp, ap_updated_at: planned.ap_updated_at,
       bp_updated_at: planned.bp_updated_at, supply_fuel_claim_day: cycle.day });
     try { this.persist(); }
-    catch (error) { Object.assign(game, previous); throw error; }
-    return this.envelope({ target_inst: { id: FIXTURE_FUEL_ID, status: 2 },
+    catch (error) { Object.assign(game,previous); if(counters===undefined)delete game.economy_counters; else game.economy_counters=counters; throw error; }
+    return this.envelope({ target_inst: { id: payload.id, status: 2 },
       user: { ap: { cur: game.ap, ap_charge_time: charge } } });
   }
 
@@ -2709,10 +3381,10 @@ export class ServerState {
 
   private redeemSelectionFixture(account: Account, game: LocalGameState, payload: Record<string, unknown>) {
     const target = payload.target_ref_id;
-    if ((target !== "023" && target !== "052") || !this.selectionRoster(account, target).length ||
+    if (typeof target !== "string" || ![3,4].some(rank => recruitableIdsByRank(rank).includes(target)) ||
         Object.hasOwn(payload, "target_id") || Object.hasOwn(payload, "qty"))
       return this.failure(2001, "Invalid selection target");
-    const ref = target === "023" ? "GC9" : "GC12";
+    const ref = recruitableIdsByRank(3).includes(target) ? "GC9" : "GC12";
     const rawId = payload.inst_id;
     const id = typeof rawId === "string" || (typeof rawId === "number" && Number.isSafeInteger(rawId))
       ? String(rawId) : "";
@@ -2756,8 +3428,7 @@ export class ServerState {
 
   useAdvancementTicket(payload:Record<string,unknown>,headers:Record<string,string>) {
     const account=this.accountFor(payload,headers),game=this.gameByPvid.get(account.pvid);
-    if (this.selectionFixtureRedemption && game && Object.hasOwn(payload, "target_ref_id") &&
-        String(account.pvid) === this.selectionFixtureOwner)
+    if (game && Object.hasOwn(payload, "target_ref_id"))
       return this.redeemSelectionFixture(account, game, payload);
     if(this.quickAdvancement==="disabled"||!game)return this.failure(2001,"Item effects and consumption settlement are not reconstructed");
     if(game.active_battle?.state==="active"||game.arena.active||game.search.active)return this.failure(2001,"Finish active combat before quick advancement");
@@ -2770,17 +3441,89 @@ export class ServerState {
     return this.envelope(plan.receipt);
   }
 
+  private knownOvercomeItems() {
+    return new Set([...itemReference().item, ...marketItemReferences()].map(row=>row.id));
+  }
+
+  hunterAwakeningReference() {
+    return awakeningReference(starterReference);
+  }
+
+  awakenHunter(payload: Record<string, unknown>, headers: Record<string, string>) {
+    const account = this.accountFor(payload, headers), game = this.gameByPvid.get(account.pvid);
+    if (!game || game.active_battle?.state === "active" || game.arena.active || game.search.active)
+      return this.failure(2001, "Awakening requires an idle owned Hunter");
+    const committed = new Set(this.dispatches.get(account.pvid)?.active?.deck ?? []);
+    const maxExp = starterLevels.card.find(row => row.rank === 5 && row.level === 30)!.min_exp;
+    let plan;
+    try {
+      assertOwnedCardCompatibility(game);
+      plan = planAwakening(payload, game, this.hunterAwakeningReference(), committed, maxExp);
+    } catch (error) {
+      return this.failure(2001, error instanceof Error ? error.message : "Invalid Awakening request");
+    }
+    const next = structuredClone(game);
+    next.items = plan.items;
+    next.gold = plan.gold;
+    const target = [...next.starter_cards, ...next.recruited_cards].find(card => card.inst_id === plan.id)!;
+    target.awk_step = plan.step;
+    this.commitCampaignMutation(account, game, next);
+    return this.envelope(plan.receipt);
+  }
+
+  transcendAwakenedHunter(payload: Record<string, unknown>, headers: Record<string, string>) {
+    const account = this.accountFor(payload, headers), game = this.gameByPvid.get(account.pvid);
+    const refuse = (error: string) => this.envelope(null, {result_code: 2001, code: 2001, error});
+    if (!game || game.active_battle?.state === "active" || game.arena.active || game.search.active)
+      return refuse("Finish active combat before Awakened Transcendence");
+    let plan;
+    try {
+      assertOwnedCardCompatibility(game);
+      const dispatched = new Set(this.dispatches.get(account.pvid)?.active?.deck ?? []);
+      const protectedSources = new Set([game.leader_inst_id, ...this.gemProtectedCardIds(game),
+        ...dispatched, ...game.decks.flatMap(deck => deck.list)]);
+      plan = planAwakenedTranscendence(payload, game, this.hunterAwakeningReference(), starterReference,
+        protectedSources, dispatched);
+    } catch (error) {
+      return refuse(error instanceof Error ? error.message : "Invalid Awakened Transcendence request");
+    }
+    const before = {gold: game.gold, items: game.items, starter_cards: game.starter_cards, recruited_cards: game.recruited_cards};
+    const previousCount = plan.target.awk_overcome;
+    game.starter_cards = game.starter_cards.filter(card => !plan.partners.has(card.inst_id));
+    game.recruited_cards = game.recruited_cards.filter(card => !plan.partners.has(card.inst_id));
+    plan.target.awk_overcome = plan.count;
+    game.items = plan.items;
+    game.gold = plan.gold;
+    try { this.persist(); } catch (error) {
+      Object.assign(game, before);
+      plan.target.awk_overcome = previousCount;
+      throw error;
+    }
+    return this.envelope({user: {gold: {prev: before.gold, cur: game.gold}, deck: partyDeck(game)},
+      achievement: [], dailyquest_min_stage: "", daily_quest: [], linear_quest: [], removed_item: plan.removed_item});
+  }
+
   hunterOvercomeReference() {
     const policy=this.configuredOvercomePolicy??this.capturedOvercomePolicy;
     return policy?hunterOvercomeWire(policy):undefined;
   }
 
-  private validateOvercomeHistory() {
-    const policy=this.configuredOvercomePolicy??this.capturedOvercomePolicy;if(!policy)return;
-    if(policy.items.some(row=>this.fishingItems.some(fish=>fish.id===row.id)))throw new TypeError("Transcendence item reference collides with imported fishing data");
-    const counts=[...this.gameByPvid.values()].flatMap(game=>[...game.starter_cards,...game.recruited_cards]).map(card=>card.overcome_cnt??0);
-    if(counts.some(value=>typeof value!=="number"||!Number.isInteger(value)||value<0||value>3))throw new TypeError("Unsupported captured ordinary transcendence count");
-    if(counts.some(value=>typeof value==="number"&&value>0)&&!this.capturedOvercomePolicy)throw new TypeError("Existing transcendence history has no bound effect policy; refusing silent retuning");
+  private validateOvercomeHistory(adoptUnbound = false): boolean {
+    const policy = this.configuredOvercomePolicy ?? this.capturedOvercomePolicy;
+    if (!policy) return false;
+    if (policy.items.some(row => this.fishingItems.some(fish => fish.id === row.id)))
+      throw new TypeError("Transcendence item reference collides with imported fishing data");
+    const counts = [...this.gameByPvid.values()]
+      .flatMap(game => [...game.starter_cards, ...game.recruited_cards]).map(card => card.overcome_cnt ?? 0);
+    if (counts.some(value => typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 3))
+      throw new TypeError("Unsupported captured ordinary transcendence count");
+    if (this.capturedOvercomePolicy || !counts.some(value => typeof value === "number" && value > 0)) return false;
+    if (!adoptUnbound)
+      throw new TypeError("Existing transcendence history has no bound effect policy; refusing silent retuning");
+    // Older saves retain the count without its original stat effects. Bind the
+    // bundled revival policy once, without changing any Hunter or settling a bill.
+    this.capturedOvercomePolicy = policy;
+    return true;
   }
 
   overcomeHunter(payload:Record<string,unknown>,headers:Record<string,string>) {
@@ -2827,8 +3570,26 @@ export class ServerState {
   }
 
   cardInventory(payload: Record<string, unknown>, headers: Record<string, string>) {
-    const game = this.gameFor(this.accountFor(payload, headers));
+    const account = this.accountFor(payload,headers);
+    const game = this.gameFor(account);
     assertOwnedCardCompatibility(game);
+    // Older opening saves may have acknowledged Westfield before the gift existed.
+    const captain = openingGymCaptain(game);
+    if (captain && !game.cleared_stage_ids.includes("n_01_08") &&
+        game.tutorial.some(row => row.type === 8 && row.step === 0 && row.is_cleared)) {
+      const capped = Number(captain.exp) >= trainingCurve(captain)!.maxExp;
+      // Rank-one MAX enters the native advancement guide even when the Raise
+      // receipt was lost before the client could acknowledge tutorial 8/1.
+      const needsPartner = capped ? game.gym_advancement_partner_id === undefined : game.gym_training_partner_id === undefined;
+      if (needsPartner) {
+        const next = structuredClone(game);
+        // A full dorm can still be read. Issue the partner once a slot is freed.
+        if (next.starter_cards.length + next.recruited_cards.length < hunterCapacity(next)) {
+          openingGymPartner(next,capped ? "advance" : "train");
+          this.commitCampaignMutation(account,game,next);
+        }
+      }
+    }
     return this.envelope([...game.starter_cards, ...game.recruited_cards]);
   }
 
@@ -2847,6 +3608,43 @@ export class ServerState {
       return this.failure(2001, "invalid tutorial type/step");
     }
     const previous = game.tutorial.find((row) => row.type === type && row.step === step);
+    if (type === 2 && step <= 2 && game.opening_recruit !== undefined) {
+      if (!previous?.is_cleared && (!game.cleared_stage_ids.includes("n_01_03") ||
+          (step >= 1 && game.opening_recruit <= 0) ||
+          (step === 2 && !game.tutorial.some(row => row.type === 2 && row.step === 1 && row.is_cleared))))
+        return this.failure(2001,"Complete the Area 3 recruit steps in order");
+      if (!previous?.is_cleared) {
+        const next = structuredClone(game);
+        if (step === 0 && next.opening_recruit === -1) {
+          if (next.gacha_free_qty > 0xffffffff - 30) return this.failure(2001,"Recruit gift exceeds the wallet");
+          next.gacha_free_qty += 30;
+          next.opening_recruit = 0;
+        }
+        next.tutorial = mergeTutorialRows(next.tutorial,[{type,step,is_cleared:1}]);
+        this.commitCampaignMutation(account,game,next);
+      }
+      return this.envelope({type,step});
+    }
+    if (type === 8 && step <= 1 && game.opening_recruit !== undefined &&
+        !game.cleared_stage_ids.includes("n_01_08")) {
+      if (!game.cleared_stage_ids.includes("n_01_07")) return this.failure(2001,"Clear Snowfields Area 7 before entering the Gym");
+      const captain = openingGymCaptain(game);
+      if (captain) {
+        const capped = Number(captain.exp) >= trainingCurve(captain)!.maxExp;
+        if (step === 1 && (!capped || !game.tutorial.some(row => row.type === 8 && row.step === 0 && row.is_cleared)))
+          return this.failure(2001,"Finish the Captain's training before advancement");
+        const lesson = step === 1 || (capped && !game.gym_training_partner_id) ? "advance" : "train";
+        const next = structuredClone(game);
+        let partner;
+        try { partner = openingGymPartner(next,lesson); }
+        catch (error) { return this.failure(2001,error instanceof Error ? error.message : "Opening Trainer unavailable"); }
+        if (!previous?.is_cleared || next.next_card_inst_id !== game.next_card_inst_id) {
+          next.tutorial = mergeTutorialRows(next.tutorial,[{type,step,is_cleared:1}]);
+          this.commitCampaignMutation(account,game,next);
+        }
+        return this.envelope({type,step,...(partner ? {card:[partner]} : {})});
+      }
+    }
     if (type === 37 && step === 1 && !previous?.is_cleared) {
       const target = hunterSearchReference().ref[0];
       const trace = HUNTER_TRACE_ITEMS.find((row) => row.cardId === target.target_card_id);
@@ -2865,7 +3663,7 @@ export class ServerState {
         exchanged = exchangeHunterTraces({ item_inst_id: ownedTrace.inst_id, cnt: 1 }, game, () => {
           game.tutorial = mergeTutorialRows(previousTutorial, [{ type, step, is_cleared: 1 }]);
           this.persist();
-        });
+        }, true);
       } catch (error) {
         // The shared handler restores its debit, cards, allocator and book;
         // this caller owns the additional tutorial replacement in that write.
@@ -3048,6 +3846,8 @@ export class ServerState {
         return this.failure(2001, "deck contains invalid, unowned or ambiguous slots");
       }
       const members = row.list.filter((id) => id !== 0);
+      if (members.some(id => starterReference.find(ref => ref.id === ownedRefs.get(Number(id)))?.base.is_source === 1))
+        return this.failure(2001, "Training partners cannot join a formation");
       // Native ordinary crew selection rejects a second instance of the same
       // Hunter reference. Distinct instance IDs do not bypass that type1 rule.
       // Other deck types retain their independently established admission.
@@ -3090,7 +3890,7 @@ export class ServerState {
     const account=this.accountFor(payload,headers),game=this.gameByPvid.get(account.pvid);
     if(!game)return this.failure(2001,"Owned leader snapshot is unavailable");
     let plan;
-    try{plan=planLeaderSelection(payload.target_inst_id,game,new Set(starterReference.map(row=>row.base.id)));}
+    try{plan=planLeaderSelection(payload.target_inst_id,game,new Set(starterReference.filter(row=>row.base.is_source===0).map(row=>row.base.id)));}
     catch(error){return this.failure(2001,error instanceof Error?error.message:"Invalid leader selection");}
     if(!plan.changed)return this.envelope(plan.leader_inst_id);
     const before=game.leader_inst_id;game.leader_inst_id=plan.leader_inst_id;
@@ -3145,7 +3945,9 @@ export class ServerState {
     const targetId = Number(payload.target_inst_id);
     const target = inventory.find((card) => card.inst_id === targetId);
     const refuse = (reason: string) => this.failure(2001, reason);
-    if (!Number.isSafeInteger(targetId) || !target) return refuse("training target is not owned");
+    if (!Number.isSafeInteger(targetId) || !target ||
+        starterReference.find(row => row.id === target.ref_id)?.base.is_source !== 0)
+      return refuse("training target is not an owned playable Hunter");
     if ((game.active_battle?.state === "active" && game.active_battle.deck_inst_ids.includes(targetId)) ||
         game.search.active?.deck_inst_ids.includes(targetId) || game.arena.active?.deck_inst_ids.includes(targetId))
       return refuse("training target is in an active battle");
@@ -3164,7 +3966,8 @@ export class ServerState {
       ...(game.active_battle?.state === "active" ? game.active_battle.deck_inst_ids : []),
       ...(game.arena.active?.deck_inst_ids ?? []), ...(game.search.active?.deck_inst_ids ?? [])]);
     const sourceCards = sources.map((id) => inventory.find((card) => card.inst_id === id));
-    if (sourceCards.some((card) => !card || Number(card.lock) !== 0 || protectedIds.has(card.inst_id))) {
+    if (sourceCards.some((card) => !card || Object.hasOwn(transcendenceTickets, card.ref_id) ||
+        Number(card.lock) !== 0 || protectedIds.has(card.inst_id))) {
       return refuse("training source is missing, locked or in use");
     }
     const targetCurve = trainingCurve(target);
@@ -3174,7 +3977,10 @@ export class ServerState {
     // Native UpdateTraningInfo charges GetCardRaisePrice(SOURCE.rank) per card;
     // the one-row price fixture covers every supported positive rank.
     let cost:number;
-    try{cost=this.hunterTrainingGold(account,sourceCards.map(card=>raisePrice(Number(card!.rank))));}
+    const guided = payload.is_tuto === 1 || payload.is_tuto === "1";
+    const pair = guided && isOpeningGymPair(game,"train",targetId,sources);
+    if (guided && game.opening_recruit !== undefined && !pair) return refuse("Select the Captain and the issued Gym partner");
+    try{cost=pair ? 0 : this.hunterTrainingGold(account,sourceCards.map(card=>raisePrice(Number(card!.rank))));}
     catch(error){return refuse(error instanceof Error?error.message:"Guild training fee unavailable");}
     if (!Number.isInteger(game.gold)||game.gold<cost||game.gold>0xffff_ffff) return refuse("not enough or invalid training gold");
     const prevGold = game.gold;
@@ -3234,7 +4040,8 @@ export class ServerState {
       ...(game.active_battle?.state === "active" ? game.active_battle.deck_inst_ids : []),
       ...(game.arena.active?.deck_inst_ids ?? []), ...(game.search.active?.deck_inst_ids ?? [])]);
     const materials = sources.map((id) => inventory.find((card) => card.inst_id === id));
-    if (materials.some((card) => !card || Number(card.lock) !== 0 || protectedIds.has(card.inst_id) ||
+    if (materials.some((card) => !card || Object.hasOwn(transcendenceTickets, card.ref_id) ||
+        Number(card.lock) !== 0 || protectedIds.has(card.inst_id) ||
         Number(card.awk_step) !== 0 || Number(card.rank) !== Number(target.rank)))
       return refuse("advancement source is missing, locked, in use, awake or wrong grade");
     const reference = starterReference.find((row) => row.base.id === target.ref_id);
@@ -3242,7 +4049,10 @@ export class ServerState {
         !starterLevels.card.some((row) => row.rank === transition.rank && row.level === 1))
       return refuse("next-rank reference is not reconstructed");
     let cost:number;
-    try{cost=this.hunterTrainingGold(account,materials.map(card=>rankUpPrice(Number(card!.rank))));}
+    const guided = payload.is_tuto === 1 || payload.is_tuto === "1";
+    const pair = guided && isOpeningGymPair(game,"advance",targetId,sources);
+    if (guided && game.opening_recruit !== undefined && !pair) return refuse("Select the Captain and the issued Gym partner");
+    try{cost=pair ? 0 : this.hunterTrainingGold(account,materials.map(card=>rankUpPrice(Number(card!.rank))));}
     catch(error){return refuse(error instanceof Error?error.message:"Guild advancement fee unavailable");}
     if (!Number.isInteger(game.gold)||game.gold<cost||game.gold>0xffff_ffff) return refuse("not enough or invalid advancement gold");
     let nextBook:LocalGameState["card_book"];
@@ -3289,8 +4099,15 @@ export class ServerState {
         route === "/relation/FriendRequest" ? payload.target_pvid : payload.target_friend_id,
         profile, blocked, Date.now());
       if (JSON.stringify(plan.next) !== JSON.stringify(current)) {
+        const drafts = new Map<number,LocalGameState>();
+        if (this.socialObjectiveEnabled && route === "/relation/FriendReqAccept") {
+          const accepted = plan.next.relations.find(row=>row.friend_id===Number(payload.target_friend_id) && row.state==="accepted")!;
+          const now = Date.now();
+          this.stageSocialPeer(drafts,accepted.to_pvid,accepted.from_pvid,now);
+          this.stageSocialPeer(drafts,accepted.from_pvid,accepted.to_pvid,now);
+        }
         this.socialFriends = plan.next;
-        try { this.persist(); }
+        try { this.commitOwnedGames(drafts); }
         catch { this.socialFriends = before; return this.failure(2001, "Unable to persist local friend operation"); }
       }
       return this.envelope(plan.receipt);
@@ -3356,8 +4173,11 @@ export class ServerState {
         return this.envelope(readSocialLikeCount(current, account.pvid, payload.target_pvid, context));
       if (route !== "/relation/ToggleLike") return this.failure(2001, "Unknown like operation");
       const plan = planSocialLikeToggle(current, account.pvid, payload.target_pvid, context);
+      const drafts = new Map<number,LocalGameState>();
+      if (this.socialObjectiveEnabled && plan.receipt.is_like === 1)
+        this.stageSocialPeer(drafts,account.pvid,plan.receipt.target_pvid,Date.now());
       this.socialLikes = plan.next;
-      try { this.persist(); }
+      try { this.commitOwnedGames(drafts); }
       catch { this.socialLikes = before; return this.failure(2001, "Unable to persist local like operation"); }
       return this.envelope(plan.receipt);
     } catch (error) {
@@ -3507,10 +4327,12 @@ export class ServerState {
     const dispatch=this.dispatches.get(account.pvid)?.active;
     if(dispatch)return this.envelope({area_achieve:this.areaRewardClaims(game),area_progress:this.areaProgressSnapshot(game),stage:stageAchieveList(game),
       mission:game.missions,missions:game.missions,entrust:{...dispatchStartWire(this.dispatchProjection(dispatch,Math.floor(Date.now()/1000))),pass:{...dispatch.pass}}});
-    const pass=this.dispatchInstantMode==="local-entitled"?this.dispatchPolicy?.passes[String(account.pvid)]:undefined;
+    const ownerPass=this.dispatchInstantMode==="local-entitled"?this.dispatchPolicy?.passes[String(account.pvid)]:undefined;
+    const campaignTimed=this.dispatchMode==="campaign-timed"&&dispatchStageCleared(game,"n_01_05");
+    const pass=ownerPass??(campaignTimed?NO_DISPATCH_PASS:undefined);
     if(pass)return this.envelope({area_achieve:this.areaRewardClaims(game),area_progress:this.areaProgressSnapshot(game),stage:stageAchieveList(game),
       mission:game.missions,missions:game.missions,entrust:{...dispatchStartWire({entrust_id:"0",stage_id:"",cnt:0,complete_second:0,
-        skip_price:this.dispatchPolicy!.skip_price,entrust_second_per_cost:this.dispatchPolicy!.entrust_second_per_cost,list:[]}),pass:{...pass}}});
+        skip_price:this.dispatchPolicy?.skip_price??0,entrust_second_per_cost:this.dispatchPolicy?.entrust_second_per_cost??150,list:[]}),pass:{...pass}}});
     if (process.env.BLUSTONE_SKIP_MISSION_TUTORIAL === "1") {
       // The stage map's markers and the progress counter are driven from here.
       // An experiment that published these catalogs as JSON objects (on the
@@ -3536,13 +4358,13 @@ export class ServerState {
   }
 
   mirageBlocks(route:string,payload:Record<string,unknown>,headers:Record<string,string>):boolean {
-    if(!this.mirageRuns.size||!(/^\/(gym|card_handler|gem)\//.test(route)||["/world/UseItem","/world/SetDeck","/world/SetLeader","/shop/SellCard","/mission/Start","/mission/Entrust","/mission/EntrustByIAP","/arena/BattleStart","/explore/Begin","/world/GetFriendlyBattleInfo"].includes(route)))return false;
+    if(!this.mirageRuns.size||!(/^\/(gym|card_handler|gem)\//.test(route)||["/world/UseItem","/world/SetDeck","/world/SetLeader","/shop/SellCard","/mission/Start","/mission/Entrust","/mission/EntrustByIAP","/arena/BattleStart","/explore/Begin","/explore/Entrust","/world/GetFriendlyBattleInfo"].includes(route)))return false;
     return (this.mirageRuns.get(this.accountFor(payload,headers).pvid)?.cache.inst_base.state??0)!==0;
   }
 
   dispatchBlocks(route:string,payload:Record<string,unknown>,headers:Record<string,string>):boolean {
     if(!this.dispatches.size)return false;
-    if(!(/^\/(gym|card_handler|gem)\//.test(route)||["/world/SetDeck","/shop/SellCard","/mission/Start","/arena/BattleStart","/explore/Begin","/world/GetFriendlyBattleInfo"].includes(route)))return false;
+    if(!(/^\/(gym|card_handler|gem)\//.test(route)||["/world/SetDeck","/shop/SellCard","/mission/Start","/arena/BattleStart","/explore/Begin","/explore/Entrust","/world/GetFriendlyBattleInfo"].includes(route)))return false;
     const actor=this.accountFor(payload,headers);
     return !!this.dispatches.get(actor.pvid)?.active;
   }
@@ -3554,9 +4376,14 @@ export class ServerState {
     const prior=this.dispatches.get(account.pvid),journal=prior??{active:null,last_id:"0",last_deck:[]},now=Math.floor(Date.now()/1000);
     const tutorialStart = route === "/mission/Entrust" && (payload.is_tuto === 1 || payload.is_tuto === "1");
     if (tutorialStart) {
-      if (game.opening_dispatch !== "ready" || game.cleared_stage_ids.includes("n_01_05") ||
+      // The client starts the training scene after the first Lapis encounter
+      // even if the newly recruited Scar wins. Preserve that legitimate clear.
+      const trainedRouteWin = Number(game.opening_recruit) > 0 &&
+        ["01","02","03","04","05"].every(n => game.cleared_stage_ids.includes("n_01_" + n)) &&
+        !game.cleared_stage_ids.includes("n_01_06");
+      if (!(game.opening_dispatch === "ready" || (game.opening_dispatch === undefined && trainedRouteWin)) ||
           game.active_battle || game.search.active || game.arena.active || journal.active && !journal.active.guided)
-        return refuse("Guided Dispatch requires the opening Lapis defeat and an idle party");
+        return refuse("Guided Dispatch requires the opening Lapis encounter and an idle party");
       try {
         const req = parseExpeditionEntrustRequest(payload);
         if (req.stage_id !== "n_01_04" || req.cnt !== 20 || ![1,2].includes(req.deck_type))
@@ -3568,6 +4395,7 @@ export class ServerState {
           let id: string;
           do { id = String(crypto.randomInt(1, 2 ** 47)); } while (id === journal.last_id);
           job = openingDispatchJob(next, req.deck_type, id, now);
+          next.opening_dispatch = "ready";
         }
         const data = {...dispatchStartWire(this.dispatchProjection(job, now)),user:{ap:next.ap,ap_charge_time:resourceChargeTime(next,"ap")}};
         if (!journal.active || recovered)
@@ -3577,7 +4405,8 @@ export class ServerState {
     }
     const guided = journal.active?.guided === true;
     const guidedEndReplay = route === "/mission/EndEntrust" && !journal.active && game.opening_dispatch === journal.last_id;
-    if (this.dispatchMode !== "local-timed" && !guided && !guidedEndReplay) return refuse("Local timed dispatch is unavailable");
+    if (this.dispatchMode === "disabled" && !guided && !guidedEndReplay && !journal.active && journal.last_id === "0")
+      return refuse("Local timed dispatch is unavailable");
     if (guided && route === "/mission/SkipEntrust") {
       const job = journal.active!;
       // Android displays zero but submits the ordinary time-based estimate even
@@ -3627,6 +4456,7 @@ export class ServerState {
         if(recovered)this.commitDispatch(account.pvid,game,next,journal,prior);
         return this.envelope(data);
       }
+      if(this.dispatchMode==="disabled")return refuse("Local timed dispatch is unavailable");
       const stage=starterStages.stage.find(row=>row.id===payload.stage_id&&/^n_/.test(row.id));
       if(!stage)return this.failure(2001,"Dispatch stage is not published ordinary content");
       const next=structuredClone(game);regenerateResources(next);
@@ -3638,7 +4468,10 @@ export class ServerState {
         const benefit=guildId?selectedGuildBenefit(this.guildLevels!,guild!.contribution,"intrust"):null;
         let id:string;do{id=crypto.randomBytes(8).readBigUInt64LE().toString();}while(id==="0"||id===journal.last_id);
         // Native instant builder omits is_tuto; it is the normal deck2 path.
-        job=planDispatchStart(next,account.pvid,this.dispatchPolicy!,instant?{...payload,is_tuto:0}:payload,id,now,stage,benefit);
+        const campaignTimed=this.dispatchMode==="campaign-timed"&&!instant;
+        const terms=campaignTimed?campaignDispatchTerms(stage.id):this.dispatchPolicy;
+        if(!terms)return refuse("Dispatch stage has no repeat reward terms");
+        job=planDispatchStart(next,account.pvid,terms,instant?{...payload,is_tuto:0}:payload,id,now,stage,benefit,campaignTimed);
         if(next.ap>=next.max_ap)next.ap_updated_at=Date.now();next.ap-=job.snapshot.cnt*stage.ap_cost;
         const data={...dispatchStartWire(instant?job.snapshot:this.dispatchProjection(job,now)),user:{ap:next.ap,ap_charge_time:resourceChargeTime(next,"ap")}};
         if(instant) {
@@ -3701,7 +4534,8 @@ export class ServerState {
       const rows=job.deck.map(id=>{
         const card=[...next.starter_cards,...next.recruited_cards].find(row=>row.inst_id===id);if(!card)throw new TypeError("Dispatch Hunter ownership changed");
         const curve=trainingCurve(card);if(!curve)throw new TypeError("Dispatch Hunter curve unavailable");
-        const prev=Number(card.exp),cur=Math.max(prev,Math.min(curve.maxExp,prev+job.card_exp*job.snapshot.cnt));if(cur>0x7fff_ffff)throw new TypeError("Dispatch Hunter EXP exceeds safe setter range");
+        const award = job.guided_scar_exp?.inst_id === id ? job.guided_scar_exp.total : job.card_exp * job.snapshot.cnt;
+        const prev=Number(card.exp),cur=Math.max(prev,Math.min(curve.maxExp,prev+award));if(cur>0x7fff_ffff)throw new TypeError("Dispatch Hunter EXP exceeds safe setter range");
         card.exp=cur;return {inst_id:String(id),prev,cur};
       });
       const items=applyDispatchItems(next,job);
@@ -3712,7 +4546,52 @@ export class ServerState {
 
   private commitDispatch(pvid:number,game:LocalGameState,next:LocalGameState,journal:DispatchJournal,prior:DispatchJournal|undefined) {
     const before={...game};Object.assign(game,next);this.dispatches.set(pvid,journal);
-    try{this.persist();}catch(error){Object.assign(game,before);if(prior)this.dispatches.set(pvid,prior);else this.dispatches.delete(pvid);throw error;}
+    try{this.persist();}catch(error){
+      for(const key of Object.keys(next))if(!Object.hasOwn(before,key))delete (game as unknown as Record<string,unknown>)[key];
+      Object.assign(game,before);if(prior)this.dispatches.set(pvid,prior);else this.dispatches.delete(pvid);throw error;
+    }
+  }
+
+  jewelMineAction(route: string, payload: Record<string, unknown>, headers: Record<string, string>) {
+    const account = this.accountFor(payload, headers);
+    if (route.startsWith("/reference/")) return this.envelope(this.jewelMineEnabled ? jewelMineReference(route) : []);
+    const game = this.gameByPvid.get(account.pvid);
+    if (route === "/lobby/GetGemGachaInfo")
+      return this.envelope(this.jewelMineEnabled ? jewelMineInstance(game?.economy_counters, Date.now()) : {});
+    if (!this.jewelMineEnabled || !game || (route !== "/gem/DailyFreeGacha" && route !== "/gem/PaidGacha"))
+      return this.failure(2001, "Jewel Mine draw is unavailable");
+    this.validateOwnedGems(game);
+    const now = Date.now();
+    let draw, material;
+    const next = { ...game, items: game.items.map(item => ({ ...item })) };
+    try {
+      draw = planJewelMine(game, this.gemReferences, route, payload, now);
+      if (draw.materials) material = addEconomyItem(next, JEWEL_POLISH_MATERIAL_ID, draw.materials);
+    } catch (error) {
+      return this.failure(2001, error instanceof Error ? error.message : "Jewel Mine draw failed");
+    }
+    const before = {
+      owned_gems: game.owned_gems, economy_counters: game.economy_counters, items: game.items,
+      next_item_inst_id: game.next_item_inst_id, gacha_free_qty: game.gacha_free_qty, gacha_iap_qty: game.gacha_iap_qty,
+    };
+    game.owned_gems = [...(before.owned_gems ?? []), ...draw.gems];
+    game.economy_counters = draw.counters;
+    game.gacha_free_qty = draw.gacha_free_qty;
+    game.gacha_iap_qty = draw.gacha_iap_qty;
+    if (material) { game.items = next.items; game.next_item_inst_id = next.next_item_inst_id; }
+    try { this.persist(); }
+    catch (error) {
+      Object.assign(game, before);
+      if (before.owned_gems === undefined) delete game.owned_gems;
+      if (before.economy_counters === undefined) delete game.economy_counters;
+      throw error;
+    }
+    return this.envelope({
+      ...jewelMineInstance(draw.counters, now),
+      user: { iap_qty: game.gacha_iap_qty, free_iap_qty: game.gacha_free_qty },
+      gem: gemWireRows(draw.gems),
+      ...(material ? { item: [material] } : {}),
+    });
   }
 
   gemInventory(payload: Record<string, unknown>, headers: Record<string, string>) {
@@ -3752,7 +4631,8 @@ export class ServerState {
 
   polishGem(payload:Record<string,unknown>,headers:Record<string,string>) {
     const account=this.accountFor(payload,headers),game=this.gameByPvid.get(account.pvid),policy=this.gemPolishPolicies?.get(account.pvid);
-    if(this.gemPolishMode!=="local-supplied-sequence"||!game||!policy)return this.failure(2001,"Supplied Gem polishing is unavailable");
+    if(!game||(!this.jewelMineEnabled&&(this.gemPolishMode!=="local-supplied-sequence"||!policy)))
+      return this.failure(2001,"Gem polishing is unavailable");
     const prior=this.gemPolishJournals.get(account.pvid);let plan;
     try {
       assertOwnedCardCompatibility(game);this.validateOwnedGems(game);
@@ -3769,7 +4649,19 @@ export class ServerState {
         if(!guild||!this.guildLevels)throw new TypeError("Gem polishing requires current Guild INFO and benefit references");
         benefit=selectedGuildBenefit(this.guildLevels,guild.contribution,"gem_level_up");
       }
-      plan=planGemPolish(prior??policy,game.owned_gems??[],game.gold,payload,nativeGuildSaleValue(quote.price,benefit));
+      const fee = nativeGuildSaleValue(quote.price,benefit), supplied = prior ?? policy;
+      const reference = this.gemReferences.find(row => row.id === gem.ref_id);
+      if (this.jewelMineEnabled && reference?.id.startsWith("local_jewel_") &&
+          !supplied?.plans.some(entry => entry.inst_id === id)) {
+        const local = planJewelPolish(game, reference, payload, fee);
+        const before = { gold: game.gold, items: game.items, owned_gems: game.owned_gems };
+        Object.assign(game, { gold: local.gold, items: local.items, owned_gems: local.gems });
+        try { this.persist(); }
+        catch (error) { Object.assign(game, before); throw error; }
+        return this.envelope(local.receipt);
+      }
+      if (!supplied) return this.failure(2001,"Supplied Gem polishing is unavailable");
+      plan=planGemPolish(supplied,game.owned_gems??[],game.gold,payload,fee);
     }catch(error){if(error instanceof TypeError)return this.failure(2001,error.message);throw error;}
     const before={gold:game.gold,gems:game.owned_gems};
     game.gold=plan.gold;game.owned_gems=plan.gems;this.gemPolishJournals.set(account.pvid,plan.journal);
@@ -3898,6 +4790,24 @@ export class ServerState {
     const couponOnlyType = [3, "3", 4, "4", 7, "7", 8, "8"].some((type) => type === payload.gacha_type);
     if (couponOnlyType || (couponInstance !== undefined && couponInstance !== 0 && couponInstance !== "0")) {
       const game = this.gameByPvid.get(account.pvid) ?? this.gameFor(account);
+      const planned = structuredClone(game);
+      const matches = planned.items.filter(row=>String(row.inst_id)===String(couponInstance));
+      const item = matches[0];
+      const ticket:Record<string,{type:string;count:number;rank?:number}> = {
+        GC2:{type:"1",count:1},GC8:{type:"4",count:1,rank:3},GC10:{type:"2",count:11},GC11:{type:"8",count:1,rank:4},
+      };
+      const quote = item && Object.hasOwn(ticket,item.ref_id) ? ticket[item.ref_id] : undefined;
+      if (matches.length===1 && quote && String(payload.cnt)===String(quote.count) && String(payload.gacha_type)===quote.type &&
+          !item.lock && Number.isInteger(item.qty) && item.qty>0 && item.qty<=0xffffffff) {
+        let cards;
+        try { cards=grantCouponHunters(planned,quote.count,quote.rank); }
+        catch { return this.failure(2001,"Recruitment capacity reached"); }
+        item.qty--;
+        this.commitCampaignMutation(account,game,planned);
+        return this.envelope({cnt:cards.length,card:cards.length===1?cards[0]:cards,
+          consumed_inst_list:[{inst_id:wireItemInstance(item).inst_id,qty:1}],
+          user:{iap_qty:game.gacha_iap_qty,free_iap_qty:game.gacha_free_qty,gold:{cur:game.gold}}});
+      }
       return this.envelope({
         cnt: 0, card: null,
         user: { iap_qty: game.gacha_iap_qty, free_iap_qty: game.gacha_free_qty, gold: { cur: game.gold } },
@@ -3908,24 +4818,27 @@ export class ServerState {
     assertOwnedCardCompatibility(game);
     // Select a published recruit without replacing the old002 reference or
     // starter snapshot. The pool/prices remain deterministic local fixtures.
-    const recruitId = (process.env.BLUSTONE_RECRUIT_CARD ?? FIXTURE_GACHA_CARD.id).trim();
+    const guided = game.opening_recruit !== undefined &&
+      game.cleared_stage_ids.includes("n_01_03") &&
+      !game.tutorial.some(row => row.type === 2 && row.step === 1 && row.is_cleared) &&
+      String(payload.cnt) === "1" && String(payload.gacha_type) === "1" && String(payload.bonus_level) === "2";
+    const recruitId = "032";
+    if (guided && Number(game.opening_recruit) > 0) {
+      const owned = game.recruited_cards.find(card => card.inst_id === game.opening_recruit && card.ref_id === "032");
+      return this.envelope({cnt:owned ? 1 : 0,
+        card:owned ? {...owned,index_id:0,is_duplicate:0,reward:{ref_id:"032",qty:1}} : null,
+        user:{iap_qty:game.gacha_iap_qty, free_iap_qty:game.gacha_free_qty,gold:{cur:game.gold}},cost:0,granted:0});
+    }
     const recruitReference = starterReference.find((card) => card.base.id === recruitId && card.base.is_main === 0);
     // Only standard native single1/bundle11 counts/prices are reconstructed.
     const requested = Number(payload.cnt ?? DEFAULT_GACHA_DRAWS);
-    const price = gachaCost(requested);
+    const price = guided ? 30 : gachaCost(requested);
+    // A client already on the ordinary map can omit the 2/0 request. In that
+    // flow settle the displayed first-visit gift and its fee in one write.
+    const guideGift = guided && game.opening_recruit === -1 ? 30 : 0;
     const cost = price ?? 0;
-    // Native recruitment banner promises at least one three-star in10+1.
-    // Deterministic local pool: preserve the selected recruit on other draws,
-    // substitute one already published born-rank>=3 hunter when needed.
-    // Original probabilities/featured pool remain unknown; never fabricate an
-    // unpublished reference or debit a bundle unable to honor the guarantee.
-    const guaranteedReference = requested === 11 ? starterReference.find((card) =>
-      card.base.is_main === 0 && referenceRecruitRank(card.base.id) >= 3) : undefined;
-    const needsGuarantee = requested === 11 && referenceRecruitRank(recruitId) < 3;
-    const draws = FIXTURE_GACHA_CARD_ENABLED && recruitReference && price !== null &&
-      (!needsGuarantee || guaranteedReference) ? requested : 0;
-
-    const affordable = draws > 0 && cost <= game.gacha_iap_qty + game.gacha_free_qty;
+    const draws = price !== null && (!guided || recruitReference) ? requested : 0;
+    const affordable = draws > 0 && cost <= game.gacha_iap_qty + game.gacha_free_qty + guideGift;
     const granted = affordable ? draws : 0;
     const nextCardId = Math.max(game.next_card_inst_id,
       ...[...game.starter_cards, ...game.recruited_cards].map((entry) => entry.inst_id + 1));
@@ -3941,22 +4854,21 @@ export class ServerState {
     let regdate=0;
     if(granted>0)try{regdate=hunterRegistrationTime(Date.now());}catch{return this.failure(2001,"Hunter registration clock unavailable");}
     const before={gacha_free_qty:game.gacha_free_qty,gacha_iap_qty:game.gacha_iap_qty,next_card_inst_id:game.next_card_inst_id,
-      book:game.card_book,count:game.recruited_cards.length};
-    if (affordable && cost > 0) {
-      // Native confirmation says green Manda is used first (screenshot94).
-      // Free/paid displayed values match these pools; charge TOTAL once.
-      const freeSpent = Math.min(cost, game.gacha_free_qty);
-      game.gacha_free_qty -= freeSpent;
-      game.gacha_iap_qty -= cost - freeSpent;
-    }
-
-    // Keep allocator above all restored/bootstrap instances, even after a
-    // roster-size change or migration from a save with an obsolete counter.
-    game.next_card_inst_id = nextCardId;
-    const instances = Array.from({ length: granted }, (_, index) => {
-      const id = needsGuarantee && index === 10 ? guaranteedReference!.base.id : recruitId;
-      return {...cardInstance(game.next_card_inst_id + index, id, referenceRecruitRank(id)),regdate};
+      book:game.card_book,count:game.recruited_cards.length,openingRecruit:game.opening_recruit};
+    const rolls = granted && !guided ? rollPaidRecruitment(granted, game.economy_counters?.pity ?? 0,
+      () => crypto.randomInt(0x100000000) / 0x100000000) : undefined;
+    const instances = Array.from({length:granted}, (_,index) => {
+      const id = rolls?.draws[index].refId ?? recruitId;
+      return {...cardInstance(nextCardId + index,id,referenceRecruitRank(id)),regdate};
     });
+    const previousCounters = game.economy_counters;
+    if (granted) {
+      if (rolls) game.economy_counters = {...previousCounters,pity:rolls.pity};
+      const freeSpent = Math.min(cost,game.gacha_free_qty + guideGift);
+      game.gacha_free_qty += guideGift - freeSpent;
+      game.gacha_iap_qty -= cost - freeSpent;
+      game.next_card_inst_id = nextCardId;
+    }
     const previousRefs = new Set(game.card_book.map((card) => card.ref_id));
     const card = instances.map((instance, index) => {
       const instId = instance.inst_id;
@@ -3975,11 +4887,14 @@ export class ServerState {
       };
     });
     if (granted > 0) {
+      if (guided) game.opening_recruit = instances[0].inst_id;
       game.recruited_cards.push(...instances);
       game.card_book = mergeCardBook(game.card_book, instances);
       game.next_card_inst_id += granted;
       try{this.persist();}catch(error){
         game.gacha_free_qty=before.gacha_free_qty;game.gacha_iap_qty=before.gacha_iap_qty;game.next_card_inst_id=before.next_card_inst_id;
+        if (guided) game.opening_recruit = before.openingRecruit;
+        if (previousCounters === undefined) delete game.economy_counters; else game.economy_counters = previousCounters;
         game.recruited_cards.splice(before.count);game.card_book=before.book;throw error;
       }
     }
@@ -4001,24 +4916,24 @@ export class ServerState {
     });
   }
 
-  private fightChipMarketEnabled() {
-    return process.env.BLUSTONE_LOCAL_FIGHT_CHIP_MARKET === "1" &&
-      LOCAL_MOWGLI_TRACE_EXCHANGE && Boolean(this.stateFile);
-  }
-
-  fightChipMarket(route: string, payload: Record<string, unknown>, headers: Record<string, string>) {
-    if (!this.fightChipMarketEnabled()) return undefined;
-    if (route === "/reference/GetShop") return this.envelope(fightChipMarketReference());
+  marketAction(route: string, payload: Record<string, unknown>, headers: Record<string, string>) {
+    if (route === "/reference/GetShop") return this.envelope(marketReference());
     const account = this.accountFor(payload, headers);
-    const game = this.gameByPvid.get(account.pvid) ?? this.gameFor(account);
+    const game = this.gameFor(account);
     const now = Date.now();
-    if (route === "/lobby/GetShopInst") return this.envelope({ list: [fightChipMarketStock(game, now)] });
+    const stock = marketStock(game, now).list;
+    if (route === "/lobby/GetShopInst") return this.envelope({list:stock});
     if (route === "/shop/Refresh") {
-      const stock = fightChipMarketStock(game, now);
-      return payload.shop_id === stock.shop_id ? this.envelope(stock) : undefined;
+      const shop = stock.find(row => row.shop_id === payload.shop_id);
+      return shop ? this.envelope(shop) : undefined;
     }
-    const receipt = buyFightChipOffer(game, payload, now, () => this.persist());
-    return receipt ? this.envelope(receipt) : undefined;
+    const planned = structuredClone(game);
+    let receipt;
+    try { receipt = transactMarket(route,payload,planned,now); }
+    catch { return this.failure(2001,"Market transaction unavailable"); }
+    if (!receipt) return undefined;
+    this.commitCampaignMutation(account,game,planned);
+    return this.envelope(receipt);
   }
 
   pieceExchange(payload: Record<string, unknown>, headers: Record<string, string>) {
@@ -4029,15 +4944,19 @@ export class ServerState {
     return "error" in result ? this.failure(result.code ?? 2001, result.error) : this.envelope(result.data);
   }
 
+  weeklyArenaRewards(payload:Record<string,unknown>={},headers:Record<string,string>={}) {
+    let serverId=this.selectedServer;
+    // GetBattle is a public reference and may arrive before account binding.
+    try { serverId=this.resolveAccount(payload,headers).serverId; } catch {}
+    return arenaWeeklyPreview([...this.gameByPvid].filter(([id])=>this.accountsByPvid.get(id)?.serverId===serverId)
+      .map(([,game])=>game),Date.now());
+  }
+
   arenaAction(route: string, payload: Record<string, unknown>, headers: Record<string, string>) {
     if(route==="/arena/GetMyRank")return this.arenaRankingAction(route,payload,headers);
     if (route === "/arena/RefreshRival") {
       this.resolveAccount(payload, headers);
       return this.failure(2001, "No Fight Club rival refresh is available");
-    }
-    if (route === "/arena/WeeklyReward") {
-      this.resolveAccount(payload, headers);
-      return this.failure(2001, "No finalized Fight Club weekly reward is available");
     }
     const account = this.accountFor(payload, headers);
     let rank=1;
@@ -4046,8 +4965,62 @@ export class ServerState {
     // do not synchronize AP or BP.
     const game = this.gameByPvid.get(account.pvid);
     if (!game) return this.failure(2001, "Fight Club requires a saved game");
-    const result = arenaRequest(route, payload, account.pvid, game, () => this.persist(),account.arenaComments,rank,this.arenaSeasonNo(account));
-    return "error" in result ? this.failure(2001, result.error) : this.envelope(result.data);
+    const now=Date.now(),season=this.arenaSeasonNo(account);
+    const peers=[...this.gameByPvid].filter(([id])=>this.accountsByPvid.get(id)?.serverId===account.serverId)
+      .map(([pvid,game])=>({pvid,game}));
+    const quote = route==="/arena/Enter" || route==="/arena/WeeklyReward" ? weeklyArenaQuote(account.pvid,peers,now,season) : undefined;
+    if (route==="/arena/WeeklyReward") {
+      if(!quote)return this.failure(2001,"No unclaimed weekly result");
+      const planned=structuredClone(game);
+      planned.honor+=quote.honor;planned.gacha_free_qty+=quote.freeManda;
+      if(Math.max(planned.honor,planned.gacha_free_qty)>0xffffffff)return this.failure(2001,"Weekly reward exceeds wallet capacity");
+      (planned.economy_counters??={})[quote.claimKey]=1;
+      this.commitCampaignMutation(account,game,planned);
+      return this.envelope({user:{reward:{...quote.metadata,exp:{prev:0,cur:0},gold:{prev:0,cur:0},
+        honor:{prev:planned.honor-quote.honor,cur:planned.honor},free_iap:{prev:planned.gacha_free_qty-quote.freeManda,cur:planned.gacha_free_qty}}}});
+    }
+    let rivals: ArenaOpponent[]=[];
+    const activeOpponent=game.arena.active?.opponent;
+    if(route==="/arena/FindRival" && activeOpponent) rivals=[activeOpponent];
+    else if((route==="/arena/BattleStart" && !activeOpponent) ||
+        (route==="/arena/FindRival" && game.arena.active?.target_pvid!==ARENA_RIVAL_PVID)) {
+      const refs=new Set(starterReference.map(row=>row.base.id));
+      for(const peer of peers) {
+        if(peer.pvid===account.pvid || peer.pvid===ARENA_RIVAL_PVID ||
+            (game.arena.active && peer.pvid!==game.arena.active.target_pvid) ||
+            (route==="/arena/BattleStart" && peer.pvid!==Number(payload.target_pvid)))continue;
+        const details=this.accountsByPvid.get(peer.pvid)!;
+        if(Object.hasOwn(account.socialBlocks??{},String(peer.pvid)) || Object.hasOwn(details.socialBlocks??{},String(account.pvid)))continue;
+        const mirrorBase=arenaPeerMirrorBase(peer.pvid);
+        if(mirrorBase===undefined)continue;
+        try {
+          const ids=new Set<number|string>([...game.starter_cards,...game.recruited_cards,
+            ...peer.game.starter_cards,...peer.game.recruited_cards].map(card=>card.inst_id));
+          for(const owner of [game,peer.game])for(const gem of owner.owned_gems??[])ids.add(String(gem.inst_id));
+          const rival=ownedDefenseRival({pvid:peer.pvid,nickname:details.nickname,profile_status:this.profileStatus(peer.pvid),arenaComments:details.arenaComments},
+            peer.game,refs,ids,this.gemReferences,mirrorBase);
+          rival.battle.season_no=season;
+          rivals.push(rival);
+        } catch { continue; }
+      }
+    }
+    if(route==="/arena/FindRival" && rivals.length>1) {
+      // ParseFindRival overwrites one target as it traverses the array.
+      rivals.sort((a,b)=>a.battle.pvid-b.battle.pvid);
+      rivals=[rivals[(game.arena.win+game.arena.lose)%rivals.length]];
+    }
+    if(!rivals.length)rivals.push(arenaRival(season));
+    const planned=structuredClone(game);
+    let changed=false;
+    const result=arenaRequest(route,payload,account.pvid,planned,()=>{changed=true;},account.arenaComments,rank,season,rivals,now);
+    if("error" in result)return this.failure(2001,result.error);
+    const reply=result.data as any;
+    if(route==="/arena/Enter")reply.user.is_weekly_reward=Number(Boolean(quote));
+    if(route==="/arena/BattleComplete" && game.arena.active && !planned.arena.active && game.arena.active.target_pvid!==ARENA_RIVAL_PVID) {
+      recordRankedMatch(planned,game.arena.active.target_pvid,now,season);
+    }
+    if(changed)this.commitCampaignMutation(account,game,planned);
+    return this.envelope(reply);
   }
 
   private arenaSeasonNo(actor: Account): number {
@@ -4145,6 +5118,14 @@ export class ServerState {
     return this.envelope({user:{battle}});
   }
 
+  searchReference(payload: Record<string, unknown>, headers: Record<string, string>) {
+    // Keep anonymous catalogue reads side-effect free. A returning guest that
+    // already paid for a Search needs its original stage until that attempt ends.
+    const authenticated = payload.otp || payload.token || payload.vs_token || payload.vsToken || this.sessionPvid(headers);
+    const active = authenticated ? this.gameByPvid.get(this.resolveAccount(payload, headers).pvid)?.search.active : null;
+    return this.envelope(hunterSearchReference(active));
+  }
+
   searchAction(route: string, payload: Record<string, unknown>, headers: Record<string, string>) {
     const account = this.accountFor(payload, headers);
     // Search consumes its own capsule currency. Its idle reads and receipts
@@ -4155,7 +5136,11 @@ export class ServerState {
     // capsules/helpers, spend Manda, advance logs or publish an earned reward.
     const planned = structuredClone(game);
     let changed = false;
-    const result = searchBattleRequest(route, payload, planned, () => { changed = true; });
+    const markChanged = () => { changed = true; };
+    const result = route === "/explore/Entrust"
+      ? planSearchDispatch(payload, planned, () => expeditionPartyStrength(planned, this.gemReferences,
+          this.gemCombinations, this.configuredOvercomePolicy), markChanged)
+      : searchBattleRequest(route, payload, planned, markChanged);
     if ("error" in result) return this.failure(2001, result.error);
     if (changed) {
       // The synchronous writer sees the complete planned transaction, while
@@ -4237,9 +5222,19 @@ export class ServerState {
     // The instrumented client currently sends an empty stage_id after the
     // reconstructed stage-map tap. Keep the local lifecycle deterministic
     // while the native request seam is still being repaired.
-    const stageId = requestedStageId.length > 1 ? requestedStageId : "n_01_01";
+    const stageId = requestedStageId || "n_01_01";
+    const stage = starterStages.stage.find(row => row.id === stageId);
+    if (!stage && !(this.options.legacyCardIds && LEGACY_PAD_NODE_IDS.includes(stageId)))
+      return this.envelope({ accepted: false, stage_id: stageId, error_code: "UNKNOWN_STAGE" }, { result_code: 2001, code: 2001 });
+    const campaignIndex = campaignStageIds.indexOf(stageId);
+    if (campaignIndex >= RECOVERED_CAMPAIGN_STAGE_IDS.length && !earnedStageOrders(game, stageId).length) {
+      const previous = campaignStageIds[campaignIndex - 1];
+      if (!previous || !earnedStageOrders(game, previous).length) return this.failure(2001, "Clear the preceding Expedition first");
+    }
     if (game.card_instance_namespace === 1) {
-      const ownedIds = new Set([...game.starter_cards, ...game.recruited_cards].map((card) => card.inst_id));
+      const playable = new Set(starterReference.filter(row => row.base.is_source === 0).map(row => row.id));
+      const ownedIds = new Set([...game.starter_cards, ...game.recruited_cards]
+        .filter(card => playable.has(card.ref_id)).map(card => card.inst_id));
       const provided = [1, 2, 3, 4].map((slot) => Number(payload[`deck_inst_id_${slot}`] ?? 0));
       if (provided.some((id) => !Number.isSafeInteger(id) || id < 0 || (id !== 0 && !ownedIds.has(id))))
         return this.envelope({ accepted: false, stage_id: stageId, error_code: "DECK_NOT_OWNED" }, { result_code: 2001, code: 2001 });
@@ -4284,8 +5279,7 @@ export class ServerState {
     // Native StageConfirm callback e8e670 gates admission ONLY on result_code.
     // accepted:false with code1 still writes MissionAutoPlayResult and enters scene4.
     // Failure2001 is local policy; Complete retains its distinct success-code refusals.
-    const stage = starterStages.stage.find(row => row.id === stageId);
-    const terms = stage && snowfieldBattleTerms(stageId);
+    const terms = snowfieldBattleTerms(stageId);
     const fuel = stage?.ap_cost ?? 1;
     if (game.ap < fuel) return this.envelope({ accepted: false, stage_id: stageId, error_code: "AP_EMPTY" }, { result_code: 2001, code: 2001 });
     const apRefundCap = Math.max(game.max_ap, game.ap);
@@ -4313,7 +5307,7 @@ export class ServerState {
       stars: 0,
       ap_spent: fuel,
       ...(terms ? {win_rewards: {card_exp: terms.cardExp, replay_gold: terms.replayGold, team_exp: terms.teamExp,
-        ...(openingProgressionEnabled ? {level_up_fuel:60 as const} : {}),
+        ...(openingProgressionEnabled ? {level_terms:expeditionLevelTerms()} : {}),
         ...(stageId === "n_01_05" && starterStageMonstersByStageId[stageId]?.show_thumbnail.includes("017") ? {lapis:true as const} : {})}} : {}),
       ap_refund_cap: apRefundCap,
     };
@@ -4499,17 +5493,30 @@ export class ServerState {
     const quest = priorQuest ?? this.planInitialLocalQuests(pvid);
     const nextQuest = quest && this.questMode === "local-fixed" && acceptedNormalVictory
       ? recordLocalQuestWin(quest, active.battle_id, stageId) : quest;
-    const itemDrops = acceptedNormalVictory ? earnSearchCapsule(game) : [];
+    let bounty;
+    try { bounty = acceptedNormalVictory ? expeditionIncome(game, stageId, now) : {gold:0, freeManda:0, postCampaignBounty:false, item:[]}; }
+    catch (error) {
+      if (error instanceof RangeError) return this.failure(2001, "Expedition inventory capacity exceeded");
+      throw error;
+    }
+    const itemDrops = bounty.item;
+    // The victory panel has four item slots. Keep an earned Search capsule usable
+    // immediately. Inventory sync includes every other earned stack.
+    const resultItems = itemDrops.slice(0, 4);
+    const extraCapsule = itemDrops.slice(4).find(row => row.ref_id === SEARCH_CAPSULE_ID);
+    if (extraCapsule) resultItems[3] = extraCapsule;
     const mission = game.missions.find((item) => item.stage_id === stageId);
     // Settle the server's offer at Start even if the operator switches profiles
     // during a pending battle. Older reservations used the 10-Rupee fixture.
     const balanceQuote = campaignFirstClearGold(stageId, true);
     const acceptedQuote = mission?.reward_gold === balanceQuote ? balanceQuote : 10;
-    const rewardGold = firstClear ? acceptedQuote : cleared ? active.win_rewards?.replay_gold ?? 0 : 0;
-    const rewardExp = firstClear ? active.win_rewards?.team_exp ?? FIXTURE_STAGE_CLEAR_EXP : 0;
+    const rewardGold = (firstClear ? acceptedQuote : cleared ? active.win_rewards?.replay_gold ?? 0 : 0) + bounty.gold;
+    const rewardExp = (firstClear ? active.win_rewards?.team_exp ?? FIXTURE_STAGE_CLEAR_EXP : 0) +
+      (bounty.postCampaignBounty ? active.win_rewards?.level_terms?.dailyTeamExp ?? 0 : 0);
+    if (game.exp + rewardExp > 0xffffffff) return this.failure(2001,"Expedition team EXP exceeds native capacity");
     const previousOrders = earnedStageOrders(game, stageId);
     if (firstClear && itemDrops.length) recordVictoryNotice(game.mail, stageId, now);
-    if (firstClear && acceptedNormalVictory) earnSpecialSupply(game.special_supply, stageId);
+
     if (firstClear) game.cleared_stage_ids.push(stageId);
     // **[RECOVERED]** `achieve[].order` is written through
     // `CSRPlayData::SetStageAchieve(stage_id, order)` (L1808-1897) into the
@@ -4529,17 +5536,24 @@ export class ServerState {
     game.active_stage_id = "";
     const goldBefore = game.gold;
     const expBefore = game.exp;
+    const previousFreeManda = game.gacha_free_qty;
+    if (game.gold + rewardGold > 0xffffffff || game.gacha_free_qty + bounty.freeManda > 0xffffffff)
+      return this.failure(2001,"Expedition wallet capacity exceeded");
+    game.gacha_free_qty += bounty.freeManda;
     game.gold += rewardGold;
     game.exp += rewardExp;
     const priorMaxAp = game.max_ap;
-    const levelsGained = teamLevel(game.exp) - teamLevel(expBefore);
-    if (levelsGained > 0 && active.win_rewards?.level_up_fuel === 60) {
-      const award = levelsGained * active.win_rewards.level_up_fuel;
-      if (game.ap + award > 0xffffffff || game.max_ap + levelsGained > 0xffffffff)
+    const previousLevel = teamLevel(expBefore), currentLevel = teamLevel(game.exp);
+    if (currentLevel > previousLevel && active.win_rewards) {
+      const {level_terms,level_up_fuel} = active.win_rewards;
+      const gained = currentLevel - previousLevel;
+      const award = level_terms ? expeditionLevelAward(level_terms,previousLevel,currentLevel)
+        : {fuel:gained*(level_up_fuel ?? 0),capacity:level_up_fuel ? gained : 0};
+      if (game.ap + award.fuel > 0xffffffff || game.max_ap + award.capacity > 0xffffffff)
         return this.failure(2001, "Level-up Fuel exceeds native capacity");
-      game.max_ap += levelsGained;
-      game.ap += award;
-      if (game.ap >= game.max_ap) game.ap_updated_at = now;
+      game.max_ap += award.capacity;
+      game.ap += award.fuel;
+      if (award.fuel && game.ap >= game.max_ap) game.ap_updated_at = now;
     }
     if (mission && cleared) {
       mission.state = 2;
@@ -4571,6 +5585,8 @@ export class ServerState {
       // client only ever stores `cur`, so prev == cur - delta is exact.
       user: {
         gold: { prev: goldBefore, cur: game.gold },
+        free_iap: {prev:previousFreeManda,cur:game.gacha_free_qty},
+        iap_qty:game.gacha_iap_qty, free_iap_qty:game.gacha_free_qty,
         exp: { prev: expBefore, cur: game.exp, level: { prev: teamLevel(expBefore), cur: teamLevel(game.exp) },
           max_ap: { prev: priorMaxAp, cur: game.max_ap } },
         max_ap: { prev: priorMaxAp, cur: game.max_ap },
@@ -4587,7 +5603,7 @@ export class ServerState {
       // [RECOVERED] ARRAY of {inst_id, added, ref_id} -> CSRInventory::AddItem.
       // AddItem(inst_id, ref_id, added) increments the native quantity. Its
       // original ELF signature and helper confirm the additive final argument.
-      item: itemDrops,
+      item: resultItems,
       // [RECOVERED] OBJECT keyed by the decimal card serial -> SetCardExp.
       // Each value is DIRECT {prev,cur}; SetCardExp recalculates native level.
       card: cardExp,
@@ -4888,6 +5904,39 @@ export class ServerState {
     const account=this.webProfileAccount(raw),game=this.gameByPvid.get(account.pvid);
     if(!game)throw new NativeAuthError(2001,"Profile owned snapshot is unavailable");
     return profileEditView(account.nickname,account.profileSettings,game.gacha_free_qty,game.gacha_iap_qty);
+  }
+
+  webExchanges(raw:unknown) {
+    const account = this.webProfileAccount(raw), game = this.gameByPvid.get(account.pvid);
+    if (!game) throw new Error("Inventory unavailable");
+    const itemRows = game.items.filter(item=>item.qty>0 && !item.lock)
+      .map(item=>({id:String(item.inst_id),name:item.ref_id,qty:item.qty,choices:exchangeChoices(item.ref_id)}))
+      .filter(item=>item.choices.length);
+    return {pendingCoupons:game.mail.received.filter(row=>row.social_coupon === "pending").map(row=>row.id),
+      sequence:game.economy_counters?.exchange ?? 0,rows:[...itemRows,...boutiqueExchangeRows(game)]};
+  }
+
+  redeemWebExchange(raw:unknown,payload:Record<string,unknown>) {
+    const account = this.webProfileAccount(raw), game = this.gameByPvid.get(account.pvid);
+    if (!game || typeof payload.id!=="string" || typeof payload.choice!=="string" || typeof payload.sequence!=="number")
+      return this.failure(2001,"Invalid exchange");
+    const planned = structuredClone(game);
+    let reward;
+    try {
+      if (payload.id === "boutique-ticket" || payload.id === "boutique-manda") {
+        boutiqueInstances(game);
+        const sequence = payload.sequence;
+        if (sequence !== (game.economy_counters?.exchange ?? 0) || !Number.isSafeInteger(sequence+1))
+          throw new Error("Exchange has changed. Reopen the page.");
+        if (payload.id === "boutique-manda" && !["boutique-single","boutique-bundle"].includes(payload.choice))
+          throw new Error("Invalid Boutique draw");
+        reward = payload.id === "boutique-ticket" ? buyCostumeWithTickets(planned,payload.choice)
+          : drawCostumes(planned,payload.choice === "boutique-bundle");
+        planned.economy_counters = {...planned.economy_counters,exchange:sequence+1};
+      } else reward = exchangeChapterItem(planned,payload.id,payload.choice,payload.sequence);
+    } catch (error) { return this.failure(2001,error instanceof Error ? error.message : "Exchange unavailable"); }
+    this.commitCampaignMutation(account,game,planned);
+    return this.envelope({reward});
   }
 
   updateWebProfile(raw:unknown,patch:unknown) {

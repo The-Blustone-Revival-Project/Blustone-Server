@@ -29,8 +29,8 @@ function profileStamps(profile) {
   return values;
 }
 function peerProfiles() {
-  return readdirSync(path.join(repoRoot,'config/profiles')).filter(name=>/^current.*\.json$/.test(name)&&name!=='current-restoration-fever.json')
-    .map(name=>readJson('config/profiles/'+name));
+  return readdirSync(path.join(repoRoot,'tests/fixtures/historical-game-data')).filter(name=>/^current.*\.json$/.test(name)&&name!=='current-restoration-fever.json')
+    .map(name=>readJson('tests/fixtures/historical-game-data/'+name));
 }
 
 /** Pure inactive continuation of the reviewed169-group restoration selection.
@@ -38,7 +38,7 @@ function peerProfiles() {
  * No source profile, payload, server, environment or saved account is mutated. */
 export function prepareRestorationFeverProfile(profile,{resourceRoot=repoRoot,sourceProfiles=peerProfiles(),originals=restorationFeverOriginals(),
   ledger=readJson('resources/manifests/imported-files.json')}={}) {
-  const baseline=readJson('config/profiles/current-restoration.json'),baseNames=baseline.env.BLUSTONE_PACKAGE_NAMES.split(',');
+  const baseline=readJson('tests/fixtures/historical-game-data/current-restoration.json'),baseNames=baseline.env.BLUSTONE_PACKAGE_NAMES.split(',');
   if(baseNames.length!==169||new Set(baseNames).size!==169||baseline.expectedPackages!==169)
     throw new Error('Restore the reviewed169-group source profile');
   stamp(profile?.resourceStamp,'declared Restoration fever source resourceStamp');
@@ -91,8 +91,8 @@ export function writeRestorationFeverCandidate(candidate,destination) {
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   if(process.argv.slice(2).some(arg=>arg!=='--inspect-only')||process.argv.slice(2).length>1)throw new Error('Usage: prepare-restoration-fever.mjs [--inspect-only]');
-  const candidate=prepareRestorationFeverProfile(readJson('config/profiles/current-restoration.json'));
-  const destination=path.join(repoRoot,'config/profiles/current-restoration-fever.json');
+  const candidate=prepareRestorationFeverProfile(readJson('tests/fixtures/historical-game-data/current-restoration.json'));
+  const destination=path.join(repoRoot,'tests/fixtures/historical-game-data/current-restoration-fever.json');
   if(!process.argv.includes('--inspect-only'))writeRestorationFeverCandidate(candidate,destination);
   console.log(JSON.stringify({preparedOnly:true,packages:candidate.expectedPackages,stamp:candidate.resourceStamp,
     addedOriginals:RESTORATION_FEVER_NAMES.length,nativeValidation:'PENDING',inspectOnly:process.argv.includes('--inspect-only')}));

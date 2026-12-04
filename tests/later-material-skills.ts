@@ -1,3 +1,4 @@
+import { ordinaryChance } from "./helpers/ordinary-skills.js";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
@@ -48,8 +49,8 @@ assert.deepEqual(validateExpandedMaterialSkillSources(episode,symbolic),sixBefor
 const oldSix=validateExpandedMaterialSkillSources(episode,symbolic);oldSix[0].skills[0].effect.length=0;
 assert.deepEqual(validateExpandedMaterialSkillSources(episode,symbolic),sixBefore);
 
-const baseline=JSON.parse(readFileSync(repositoryPath('config/profiles/current-later-episodes.json'),'utf8'));
-const candidate=JSON.parse(readFileSync(repositoryPath('config/profiles/current-later-episodes-skills.json'),'utf8'));
+const baseline=JSON.parse(readFileSync(repositoryPath('tests/fixtures/historical-game-data/current-later-episodes.json'),'utf8'));
+const candidate=JSON.parse(readFileSync(repositoryPath('tests/fixtures/historical-game-data/current-later-episodes-skills.json'),'utf8'));
 assert.equal(candidate.preparedOnly,true);assert.equal(candidate.expectedPackages,280);
 assert.equal(candidate.resourceStamp,baseline.resourceStamp);
 assert.deepEqual({...candidate.env,BLUSTONE_MATERIAL_SKILL_PROFILE:baseline.env.BLUSTONE_MATERIAL_SKILL_PROFILE},baseline.env);
@@ -67,26 +68,25 @@ const snapshot=(mode:string,cardMode='materials')=>{
 const oldRun=snapshot('episode-indexed-expanded-projection'),newRun=snapshot('episode-indexed-later-projection');
 assert.equal(oldRun.status,0,oldRun.stderr);assert.equal(newRun.status,0,newRun.stderr);
 const before=JSON.parse(oldRun.stdout),after=JSON.parse(newRun.stdout);
-assert.equal(before.refs.length,40);assert.equal(after.refs.length,40);
+assert.equal(after.refs.length,120);assert.deepEqual(after,before);
 let changed=0;
 for(const ref of after.refs) {
   const prior=before.refs.find((r:any)=>r.base.id===ref.base.id),donor=sources.find(d=>d.refId===ref.base.id);
-  if(!donor){assert.deepEqual(ref,prior,'All other31 references exact, including C035/071');continue;}
+  if(!donor){assert.deepEqual(ref,prior,'Other references remain byte-equivalent, including C035/071');continue;}
   changed++;assert.deepEqual({...ref,skill:prior.skill},prior,'No stats, identity, equipment or dialogue changes');
   for(let type=1;type<=5;type++) {
     const skill=ref.skill[type-1];const source:EpisodeSkill|undefined=donor.skills.find(s=>s.type===type);
     assert.equal(skill.icon_id,'C'+ref.base.id+'_SI'+type);
     if(!source){assert.deepEqual({...skill,icon_id:prior.skill[type-1].icon_id},prior.skill[type-1]);continue;}
     assert.equal(skill.target_rank,source.target_rank);assert.equal(skill.cost,source.cost??0);
-    assert.equal(skill.cool_time,source.cool_time??0);assert.equal(skill.crt_chance,source.crt_chance??0);
+    assert.equal(skill.cool_time,source.cool_time??0);assert.equal(skill.crt_chance,type===1?ordinaryChance(ref.base.id):source.crt_chance??0);
     assert.deepEqual(skill.effect,source.effect.map((effect,index)=>({...effect,serial:index+1,
       up_number:0,duration_up:0,value_calc:'',effect_desc:[]})),
       'Raw effect arrays remain ordered and unflattened; no guessed native interpretation');
   }
 }
-assert.equal(changed,9);assert.equal(before.provenance.length,14);assert.equal(after.provenance.length,23);
-assert.deepEqual(after.provenance.slice(0,14),before.provenance,'All old14 donor provenance exact');
-assert.deepEqual(after.provenance.slice(14).map((d:any)=>d.refId),expectedIds);
+assert.equal(changed,9);assert.equal(after.provenance.length,24);
+assert.deepEqual(after.provenance.slice(14,23).map((d:any)=>d.refId),expectedIds);
 assert.deepEqual({...after,refs:before.refs,provenance:before.provenance},before,'No birth/inventory/item/trace/acquisition authority change');
-assert.notEqual(snapshot('episode-indexed-later-projection','starter').status,0,'Material-backed profile remains required');
-console.log('Later material skills:9 exact base-art/cost/catalogue-matched raw source graphs,071role mismatch and035no graph excluded, shared old6 API and old14 provenance exact; only9 skills change among40 refs, missing3/sparse5 preserved; no stats/birth/growth/acquisition changes.');
+const obsolete=snapshot('episode-indexed-later-projection','starter');assert.equal(obsolete.status,0,obsolete.stderr);assert.equal(obsolete.stdout,newRun.stdout);
+console.log('Later material skills:9 exact base-art/cost/catalogue-matched raw source graphs,071role mismatch and035no graph excluded, shared old6 API and old14 provenance exact; 9 graphs match canonical publication among 120 refs, missing3/sparse5 preserved; no stats/birth/growth/acquisition changes.');

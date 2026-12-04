@@ -38,7 +38,8 @@ def prepare(resources):
  if not archive.exists():shutil.copy2(resources,archive)
  if sha(archive)!=sha(resources):raise ValueError('Staged bundle differs')
  manifest=json.loads((ROOT/'resources/manifests/imported-files.json').read_text())
- release_manifest={'version':version,'resource_profile':'current-e6','resource_stamp':'1634683','expected_packages':139,
+ game_data=json.loads((ROOT/'config/game-data.json').read_text(encoding='utf-8'))
+ release_manifest={'version':version,'game_data':'config/game-data.json','resource_stamp':game_data['resourceStamp'],'expected_packages':game_data['expectedPackages'],
                    'bundle':{'name':archive.name,'bytes':archive.stat().st_size,'sha256':sha(archive)},'imported_files':manifest}
  (out/'RESOURCE-MANIFEST.json').write_text(json.dumps(release_manifest,indent=2)+'\n',encoding='utf-8')
  (out/'SHA256SUMS.txt').write_text(''.join(sha(p)+'  '+p.name+'\n' for p in [archive,out/'RESOURCE-MANIFEST.json']),encoding='utf-8')

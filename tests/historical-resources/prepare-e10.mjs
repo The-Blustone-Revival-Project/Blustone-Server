@@ -36,8 +36,8 @@ function profileStamps(profile) {
   return values;
 }
 function peerProfiles() {
-  return readdirSync(path.join(repoRoot,'config/profiles')).filter(name=>/^current.*\.json$/.test(name)&&name!=='current-e10.json')
-    .map(name=>readJson('config/profiles/'+name));
+  return readdirSync(path.join(repoRoot,'tests/fixtures/historical-game-data')).filter(name=>/^current.*\.json$/.test(name)&&name!=='current-e10.json')
+    .map(name=>readJson('tests/fixtures/historical-game-data/'+name));
 }
 
 /** Pure inactive continuation of the reviewed205-group restoration selection.
@@ -45,7 +45,7 @@ function peerProfiles() {
  * No source profile, payload, server, environment or saved account is mutated. */
 export function prepareE10Profile(profile,{resourceRoot=repoRoot,sourceProfiles=peerProfiles(),originals=episode10Originals(),
   ledger=readJson('resources/manifests/imported-files.json')}={}) {
-  const baseline=readJson('config/profiles/current-e9.json'),baseNames=baseline.env.BLUSTONE_PACKAGE_NAMES.split(',');
+  const baseline=readJson('tests/fixtures/historical-game-data/current-e9.json'),baseNames=baseline.env.BLUSTONE_PACKAGE_NAMES.split(',');
   if(baseNames.length!==205||new Set(baseNames).size!==205||baseline.expectedPackages!==205)
     throw new Error('Restore the reviewed205-group source profile');
   stamp(profile?.resourceStamp,'declared E10 source resourceStamp');
@@ -99,8 +99,8 @@ export function writeE10Candidate(candidate,destination) {
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   if(process.argv.slice(2).some(arg=>arg!=='--inspect-only')||process.argv.slice(2).length>1)
     throw new Error('Usage: prepare-e10.mjs [--inspect-only]');
-  const candidate=prepareE10Profile(readJson('config/profiles/current-e9.json'));
-  const destination=path.join(repoRoot,'config/profiles/current-e10.json');
+  const candidate=prepareE10Profile(readJson('tests/fixtures/historical-game-data/current-e9.json'));
+  const destination=path.join(repoRoot,'tests/fixtures/historical-game-data/current-e10.json');
   if(!process.argv.includes('--inspect-only'))writeE10Candidate(candidate,destination);
   console.log(JSON.stringify({preparedOnly:true,packages:candidate.expectedPackages,stamp:candidate.resourceStamp,
     addedOriginals:E10_ORIGINAL_NAMES.length,nativeValidation:'PENDING',inspectOnly:process.argv.includes('--inspect-only')}));

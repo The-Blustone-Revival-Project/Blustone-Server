@@ -1,3 +1,6 @@
+import {validateBlitzEntry,type BlitzEntry} from "./guild-blitz.js";
+import { validateExpeditionLevelTerms, type ExpeditionLevelTerms } from "./campaign-reward-policy.js";
+import {hunterRegistrationTime} from "./hunter-registration.js";
 import {normalizeDormExpansion,type DormExpansion} from "./dorm-expansion.js";
 /**
  * Small persistent local-game model used by the compatibility handlers.
@@ -11,7 +14,9 @@ import {normalizeDormExpansion,type DormExpansion} from "./dorm-expansion.js";
 
 // Bootstrap supplies the initial owned snapshot and monotone allocator start.
 // It does not import this game model, so this edge cannot close a cycle.
-import { FIXTURE_GACHA_FIRST_INST_ID, starterInventory, starterReference } from "./bootstrap.js";
+import { normalizeEconomyCounters } from "./economy-inventory.js";
+import { normalizeBoutiqueInventory, type OwnedBoutiqueSkin } from "./boutique.js";
+import { cardInstance, FIXTURE_GACHA_FIRST_INST_ID, starterInventory, starterReference } from "./bootstrap.js";
 import { normalizeFuelShop, type FuelShopState } from "./shop-fuel.js";
 import { emptyArena, normalizeArena, type ArenaState } from "./arena.js";
 import { emptySearch, normalizeSearch, type SearchState } from "./search-battle.js";
@@ -96,12 +101,14 @@ export interface LocalBattleState {
   /** Actual fuel charged at Start; absent legacy attempts are not inferred. */
   ap_spent?: number;
   /** Optional saved Start quote for the balanced Snowfields. */
-  win_rewards?: { card_exp: number; replay_gold: number; level_up_fuel?: 60; team_exp?: number; lapis?: true };
+  win_rewards?: { card_exp: number; replay_gold: number; level_up_fuel?: 60; level_terms?: ExpeditionLevelTerms; team_exp?: number; lapis?: true };
   /** Refund ceiling preserves fuel that already exceeded the normal cap. */
   ap_refund_cap?: number;
 }
 
 export interface LocalGameState {
+  economy_counters?: Record<string,number>;
+  skin_inventory?: OwnedBoutiqueSkin[];
   /** Versioned local card-ID namespace; original production numbering unknown. */
   card_instance_namespace?: 1;
   ap: number;
@@ -146,6 +153,10 @@ export interface LocalGameState {
   active_battle: LocalBattleState | null;
   /** "ready" after the earned Lapis loss, otherwise the collected guided job ID. */
   opening_dispatch?: string;
+  /** Fresh opening only: -1 before the gift, 0 when funded, then the recruit instance ID. */
+  opening_recruit?: number;
+  gym_training_partner_id?: number;
+  gym_advancement_partner_id?: number;
   arena: ArenaState;
   search: SearchState;
   active_stage_id: string;
@@ -173,6 +184,7 @@ export interface LocalGameState {
   /** UTC day of last local fuel claim; -1 means never. Original schedule unknown. */
   supply_fuel_claim_day: number;
   login_bonus: LoginBonusState;
+  blitz_entry?: BlitzEntry;
   mail: MailState;
   special_supply: SpecialSupplyState;
   episode_progress: EpisodeProgress;
@@ -233,8 +245,8 @@ export interface LocalTutorialState {
  * `type`/`step` pairs below the four named gates are a deliberate superset: the
  * full tutorial enum is not yet named from the native binary, so the replica
  * clears a range of types/steps rather than pretending to know the exact table.
- * Extra cleared entries are harmless - `SetState` only raises the stored state -
- * but the four named gates are the ones with confirmed call sites.
+ * Account responses override gates that the player can complete in-game. The
+ * native parser assigns the reported state when it refreshes these rows.
  */
 export const tutorialGates: LocalTutorialState[] = [
   // CSRPopUpTitle::ProcessTutorial - skip the opening title tutorial.
@@ -274,10 +286,19 @@ export function completeTutorialList(): LocalTutorialState[] {
 
 export const DEFAULT_RESOURCE_CAPS = { ap: 50, bp: 10 } as const;
 
-export function createLocalGameState(): LocalGameState {
+export function createLocalGameState(snowfieldsParty = false): LocalGameState {
+  if (snowfieldsParty && !["009","004","032"].every(id => starterReference.some(row => row.base.id === id)))
+    throw new Error("The Snowfields opening party requires Captain, Tyltyl and Scar references");
+  // Westfield selects the oldest owned Hunter for the first training. Keep a
+  // stable acquisition order even when both starters enter in one transaction.
+  const joined = snowfieldsParty ? hunterRegistrationTime(Date.now()) : 0;
+  const roster = snowfieldsParty ? [
+    {...cardInstance(1,"009",1),regdate:Math.max(0,joined-1)},
+    {...cardInstance(2,"004",1),regdate:joined},
+  ] : starterInventory;
   const frontliner = starterInventory.find((card) =>
     [1, 2].includes(starterReference.find((ref) => ref.base.id === card.ref_id)?.base.role ?? 0));
-  const initialMembers = frontliner && frontliner.inst_id !== 1 ? [frontliner.inst_id, 1] : [1];
+  const initialMembers = snowfieldsParty ? [1, 2] : frontliner && frontliner.inst_id !== 1 ? [frontliner.inst_id, 1] : [1];
   return {
     ap: DEFAULT_RESOURCE_CAPS.ap,
     bp: DEFAULT_RESOURCE_CAPS.bp,
@@ -293,8 +314,8 @@ export function createLocalGameState(): LocalGameState {
     leader_inst_id: 1,
     items: [],
     recruited_cards: [],
-    starter_cards: starterInventory.map((card) => ({ ...card })),
-    card_book: mergeCardBook(starterInventory),
+    starter_cards: roster.map((card) => ({ ...card })),
+    card_book: mergeCardBook(roster),
     // [FIXTURE starter formation] Offense/Defense first, captain support next.
     // Explicitly saved player formations are never rewritten by this default.
     decks: [{ type: 1, list: Array.from({ length: 5 }, (_, index) => initialMembers[index] ?? 0) }],
@@ -315,9 +336,10 @@ export function createLocalGameState(): LocalGameState {
     fuel_shop: normalizeFuelShop(undefined),
     bp_shop: normalizeFuelShop(undefined),
     next_item_inst_id: 1,
-    gacha_iap_qty: GACHA_STARTING_BALANCE,
-    gacha_free_qty: GACHA_STARTING_BALANCE,
-    next_card_inst_id: FIXTURE_GACHA_FIRST_INST_ID,
+    gacha_iap_qty: snowfieldsParty ? 0 : GACHA_STARTING_BALANCE,
+    gacha_free_qty: snowfieldsParty ? 0 : GACHA_STARTING_BALANCE,
+    next_card_inst_id: snowfieldsParty ? roster.length + 1 : FIXTURE_GACHA_FIRST_INST_ID,
+    ...(snowfieldsParty ? {opening_recruit: -1} : {}),
     tutorial: [{ type: 0, step: 5, is_cleared: 1 }],
   };
 }
@@ -333,19 +355,14 @@ export const GACHA_STARTING_BALANCE = 300_000;
 /** Native standard prices/counts:30/1 and300/11, direct units, no x100.
  * Overrides are explicit local controls; original banners/nonstandard counts
  * remain unknown. See analysis/research/recruitment-price-currency.md. */
-function recruitPriceSetting(value: string | undefined, fallback: number) {
-  if (value === undefined || value === "") return fallback;
-  const number = Number(value);
-  if (!Number.isSafeInteger(number) || number < 0) throw new Error("Invalid local recruitment price");
-  return number;
-}
-export const GACHA_COST = recruitPriceSetting(process.env.BLUSTONE_GACHA_COST, 300);
-export const GACHA_SINGLE_COST = recruitPriceSetting(process.env.BLUSTONE_GACHA_SINGLE_COST, 30);
+export const GACHA_COST = 300;
+export const GACHA_SINGLE_COST = 30;
 
 export function normalizeLocalGameState(raw: unknown): LocalGameState {
   const fallback = createLocalGameState();
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return fallback;
   const value = raw as Record<string, unknown>;
+  const skinInventory = value.skin_inventory === undefined ? undefined : normalizeBoutiqueInventory(value.skin_inventory);
   if (value.card_instance_namespace !== undefined && value.card_instance_namespace !== 1)
     throw new Error("Unsupported card instance namespace; refusing to overwrite ownership");
   if (value.supply_fuel_claim_day !== undefined &&
@@ -364,7 +381,17 @@ export function normalizeLocalGameState(raw: unknown): LocalGameState {
       !(typeof value.opening_dispatch === "string" && /^[1-9][0-9]{0,19}$/.test(value.opening_dispatch) &&
         BigInt(value.opening_dispatch) <= 0xffff_ffff_ffff_ffffn))
     throw new TypeError("Invalid saved Snowfields tutorial Dispatch");
+  if (value.opening_recruit !== undefined &&
+      (!Number.isSafeInteger(value.opening_recruit) || Number(value.opening_recruit) < -1))
+    throw new TypeError("Invalid Snowfields recruit identity");
+  for (const key of ["gym_training_partner_id","gym_advancement_partner_id"] as const) {
+    if (value[key] !== undefined && (!Number.isSafeInteger(value[key]) || Number(value[key]) < 1))
+      throw new TypeError("Invalid opening Gym partner identity");
+  }
   const normalized: LocalGameState = {
+    ...(typeof value.gym_training_partner_id === "number" ? {gym_training_partner_id:value.gym_training_partner_id} : {}),
+    ...(typeof value.gym_advancement_partner_id === "number" ? {gym_advancement_partner_id:value.gym_advancement_partner_id} : {}),
+    ...(typeof value.opening_recruit === "number" ? {opening_recruit:value.opening_recruit} : {}),
     ...(typeof value.opening_dispatch === "string" ? {opening_dispatch: value.opening_dispatch} : {}),
     ...(value.card_instance_namespace === 1 ? { card_instance_namespace: 1 as const } : {}),
     ap: integer("ap", fallback.ap),
@@ -382,6 +409,7 @@ export function normalizeLocalGameState(raw: unknown): LocalGameState {
       return value as number;
     })(),
     honor: Math.max(0, integer("honor", fallback.honor)),
+    ...(value.economy_counters === undefined ? {} : { economy_counters:normalizeEconomyCounters(value.economy_counters) }),
     ...(value.fight_chip_market_serial === undefined ? {} : {fight_chip_market_serial: (() => {
       const serial = value.fight_chip_market_serial;
       if (typeof serial !== "number" || !Number.isSafeInteger(serial) || serial < 0 || serial > 0xffffffff)
@@ -449,6 +477,7 @@ export function normalizeLocalGameState(raw: unknown): LocalGameState {
     next_item_inst_id: Math.max(1, integer("next_item_inst_id", fallback.next_item_inst_id)),
     supply_fuel_claim_day: integer("supply_fuel_claim_day", -1),
     login_bonus: normalizeLoginBonus(value.login_bonus),
+    ...(value.blitz_entry === undefined ? {} : {blitz_entry:validateBlitzEntry(value.blitz_entry)}),
     mail: normalizeMail(value.mail),
     special_supply: normalizeSpecialSupply(value.special_supply),
     episode_progress: normalizeEpisodeProgress(value.episode_progress),
@@ -475,12 +504,13 @@ export function normalizeLocalGameState(raw: unknown): LocalGameState {
       return { ...deck, list: Array.from({ length: 5 }, (_, index) => members[index] ?? 0) };
     });
   }
+  if (skinInventory !== undefined) normalized.skin_inventory = skinInventory;
   normalized.card_book = mergeCardBook(normalized.card_book, normalized.starter_cards, normalized.recruited_cards);
   return normalized;
 }
 
 /** [FIXTURE] rates already advertised by GetExtra, not recovered balance data. */
-export const RESOURCE_REFRESH_SECONDS = { ap: 300, bp: 1800 } as const;
+export const RESOURCE_REFRESH_SECONDS = { ap: 360, bp: 1800 } as const;
 
 /** [RECOVERED] SyncAP/SyncBP store a NEXT-charge deadline in server seconds.
  * CalcAddtionalAP/BP computes trunc((now + interval - deadline) / interval).
@@ -531,7 +561,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function validWinRewards(value: unknown): value is NonNullable<LocalBattleState["win_rewards"]> {
   if (typeof value !== "object" || value === null) return false;
   const row = value as Record<string, unknown>;
-  return (row.lapis === undefined || row.lapis === true) && (row.team_exp === undefined || [30, 40, 100].includes(row.team_exp as number)) &&
+  if (row.level_terms !== undefined) {
+    validateExpeditionLevelTerms(row.level_terms);
+    if (row.level_up_fuel !== undefined) throw new TypeError("Ambiguous captured Expedition level rewards");
+  }
+  return (row.lapis === undefined || row.lapis === true) && (row.team_exp === undefined || [30, 40, 50, 60, 70, 100].includes(row.team_exp as number)) &&
     (row.level_up_fuel === undefined || row.level_up_fuel === 60) &&
     [row.card_exp, row.replay_gold].every(n => typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= 0x7fffffff);
 }

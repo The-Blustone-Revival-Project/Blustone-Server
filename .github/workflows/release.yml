@@ -34,9 +34,8 @@ jobs:
         run: |
           npm ci
           npm test
-          npm run build
           npm run resources:verify
-          npm run test:profiles
+          npm run test:historical-resources
           node scripts/verify-independent.mjs
       - name: Publish regular Latest semver release
         env:

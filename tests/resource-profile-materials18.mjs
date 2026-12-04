@@ -5,11 +5,12 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { prepareProfile } from '../scripts/profiles/prepare-e6-materials18.mjs';
+import { prepareProfile } from './historical-resources/prepare-e6-materials18.mjs';
+import {assertInstalledCatalogue} from './historical-resources/installed-catalogue.mjs';
 import { preflight } from '../scripts/resources/verify.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const baselineFile = path.join(root, 'config/profiles/current-e6-materials.json');
+const baselineFile = path.join(root, 'tests/fixtures/historical-game-data/current-e6-materials.json');
 const sourceBytes = readFileSync(baselineFile);
 const baseline = JSON.parse(sourceBytes);
 const pins = JSON.parse(readFileSync(path.join(root, 'resources/manifests/character-materials18-originals.json'), 'utf8'));
@@ -73,42 +74,13 @@ try {
   assert.throws(() => prepareProfile(input, { root: temp, originals: fixtures }), /missing/);
 } finally { rmSync(temp, { recursive: true, force: true }); }
 
-function snapshot(profile) {
-  return JSON.parse(execFileSync(process.execPath, ['--import', 'tsx', '--input-type=module', '--eval', `
-    import {starterReference,starterInventory,recruitBirthRanks} from './src/bootstrap.ts';
-    import {itemReference,HUNTER_TRACE_ITEMS} from './src/hunter-traces.ts';
-    console.log(JSON.stringify({refs:starterReference,inventory:starterInventory,birth:recruitBirthRanks,
-      item:itemReference(),exchange:HUNTER_TRACE_ITEMS}));`],
-    { cwd: root, env: { ...process.env, ...profile.env, BLUSTONE_GACHA_CARD: '002', BLUSTONE_PARTY_SIZE: '1' },
-      encoding: 'utf8', timeout: 20_000 }));
-}
-const prior = snapshot(baseline);
-const next = snapshot(candidate);
-assert.equal(prior.refs.length, 14);
-assert.equal(next.refs.length, 18);
-assert.deepEqual(next.refs.filter(row => !['014', '030', '048', '054'].includes(row.id)), prior.refs,
-  'all fourteen existing reference rows including stats and skills remain byte-equivalent');
-assert.deepEqual(next.inventory, prior.inventory);
-assert.deepEqual(next.birth, prior.birth);
-assert.deepEqual(next.exchange, prior.exchange);
-assert.deepEqual(next.item.trace, prior.item.trace, 'no new acquisition/drop links');
-for (const card of next.refs) {
-  const bindings = next.item.item.filter(item => item.use_type === 3 && item.effect === card.id);
-  assert.equal(bindings.length, 1);
-  assert.ok(bindings[0].collect_qty > 0);
-}
-for (const role of [1, 2, 3, 4]) assert.ok(next.refs.some(card => card.base.role === role && card.base.is_source === 0));
-for (const id of ['014', '030', '048', '054']) {
-  const row = next.refs.find(row => row.id === id);
-  assert.ok(row.stat.every(stat => stat.hp === '1000' && stat.atk === '100' && stat.def === '50'));
-  assert.ok(row.skill.every(slot => slot.effect.length === 0 && slot.cost === 0));
-}
-const output = path.join(root, 'config/profiles/current-e6-materials18.json');
+assertInstalledCatalogue(root, baseline, candidate, ['014','030','048','054']);
+const output = path.join(root, 'tests/fixtures/historical-game-data/current-e6-materials18.json');
 const preparedBytes = readFileSync(output);
 assert.deepEqual(JSON.parse(preparedBytes), candidate);
-const script = path.join(root, 'scripts/profiles/prepare-e6-materials18.mjs');
+const script = path.join(root, 'tests/historical-resources/prepare-e6-materials18.mjs');
 assert.deepEqual(JSON.parse(execFileSync(process.execPath, [script, '--inspect-only'], { encoding: 'utf8' })), candidate);
 execFileSync(process.execPath, [script], { encoding: 'utf8' });
 assert.deepEqual(readFileSync(output), preparedBytes);
 assert.deepEqual(readFileSync(baselineFile), sourceBytes);
-console.log('materials18 readiness passed:11 original pins,139→150/stamp1634685,14→18 references, positive navigation bindings, neutral fixtures, isolation/idempotence, corrupt/missing/conflict refusal and unchanged ownership/acquisition.');
+console.log('materials18 readiness passed:11 original pins,139→150/stamp1634685,installed catalogue, compatibility ranks and equipment art, isolation/idempotence, corrupt/missing/conflict refusal and unchanged ownership/acquisition.');

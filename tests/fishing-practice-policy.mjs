@@ -14,7 +14,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const recipeFiles=['items','catalogue','casts','sale-bindings'].map(name=>'config/policies/fishing-practice-'+name+'.json');
 const recipeBytes=recipeFiles.map(file=>readFileSync(path.join(root,file)));
 const [items,catalogue,casts,bindings]=recipeBytes.map(bytes=>JSON.parse(bytes));
-const profileFile=path.join(root,'config/profiles/current-restoration-fever-compatible-progression.json'),profileBytes=readFileSync(profileFile),profile=JSON.parse(profileBytes);
+const profileFile=path.join(root,'tests/fixtures/historical-game-data/current-restoration-fever-compatible-progression.json'),profileBytes=readFileSync(profileFile),profile=JSON.parse(profileBytes);
 const mirage=JSON.parse(readFileSync(path.join(root,'config/policies/mirage-local-zero-reward.json')));
 const reentry=JSON.parse(readFileSync(path.join(root,'config/policies/mirage-local-zero-reward-reentry.json')));
 const dir=mkdtempSync(path.join(tmpdir(),'blustone-fishing-practice-')),file=path.join(dir,'state.json'),savedEnv={...process.env},realNow=Date.now;

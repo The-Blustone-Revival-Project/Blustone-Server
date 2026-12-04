@@ -1,9 +1,10 @@
+import "./server-game-data.js";
 /** Reconstructed local fixtures. Field names come from native parsers;
  * balance values are provisional and are NOT recovered production data. */
 import { campaignFirstClearGold, openingProgressionEnabled, LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP, snowfieldBattleTerms } from "./campaign-reward-policy.js";
 
 import {
-  CAMPAIGN_STAGE_ROWS,
+  campaignAreaIds, campaignStageIds,
   FIXTURE_AREA_LEVEL_LIMIT,
   LEGACY_PAD_NODE_IDS,
   LEGACY_RECOVERED_STAGE_ID,
@@ -16,17 +17,20 @@ import {
   campaignMode,
 } from "./campaign.js";
 import { skillLevelRows } from "./skill-training.js";
-import { ordinaryHunterLevels } from "./hunter-levels.js";
+import { awakenedHunterLevels, ordinaryHunterLevels } from "./hunter-levels.js";
 import { fixtureSkillSlots } from "./skills.js";
 import { MATERIAL_SKILL_PROFILE } from "./material-skill-projection.js";
-import { snowfieldEncounters, snowfieldOpponents } from "./snowfield-encounters.js";
-import { balanceOrdinaryHunters, revivalBalanceEnabled } from "./revival-balance.js";
+import { snowfieldBoss, snowfieldEncounters, snowfieldOpponents, type MonsterSkill } from "./snowfield-encounters.js";
+import { expeditionEncounters } from "./expedition-enemies.js";
+import { campaignMaterialSources, revivalEquipmentReferences } from "./revival-services.js";
+import { economy, readBalanceTable } from "./economy-data.js";
+import { buildHunterCatalogue, canonicalRecruitRank } from "./hunter-catalogue.js";
+import { balanceOrdinaryHunters } from "./revival-balance.js";
 import { projectOrdinaryStats } from "./ordinary-stat-projection.js";
 import { additionalMaterialReferences } from "./character-materials.js";
-import { RECOVERED_MONSTER_NAMESPACES, requireSelectedMonsterArt } from "./monster-art.js";
+import { MONSTER_ART_OWNER, RECOVERED_MONSTER_NAMESPACES, requireSelectedMonsterArt } from "./monster-art.js";
 import { projectMaterialStats } from "./material-stat-projection.js";
 import { configuredEquipmentReferences } from "./equipment-reference-profile.js";
-import {HUNTER_MIN_RANK_PROFILE,projectHunterMinimumRanks} from "./hunter-minimum-rank.js";
 import {teamLevelReference} from "./team-level-reference.js";
 
 /**
@@ -219,17 +223,15 @@ const originalStarterReference = [...new Map([
   cardOneReference, ...(FIXTURE_GACHA_CARD_ENABLED ? gachaCardReference : []), ...additionalReferences,
 ].map((card) => [card.base.id, card])).values()];
 
-/** Opt-in reference coverage only. Original six references, owned cards and
- * recruitment pools remain unchanged. New material-backed rows deliberately
- * retain local stats and neutral skill slots by default; indexed Episode skills
- * and historical stats each require their separate opt-in. Original
- * ordinary combat magnitudes are unknown, not inferred from Episode artwork. */
-export const CARD_REFERENCE_PROFILE = process.env.BLUSTONE_CARD_REFERENCE_PROFILE ?? "starter";
+/** Assemble canonical birth rows with historical templates for legacy ownership.
+ * Keep the template grades intact so lower ranks remain available after the
+ * canonical first row. Catalogue publication does not grant Hunter instances. */
+export const CARD_REFERENCE_PROFILE:string = "materials";
 if (!["starter", "materials"].includes(CARD_REFERENCE_PROFILE))
   throw new Error("Unknown ordinary card reference profile");
 if(MATERIAL_SKILL_PROFILE!=="neutral"&&CARD_REFERENCE_PROFILE!=="materials")
   throw new TypeError("Material skill projection requires the materials card reference profile");
-export const starterReference = configuredEquipmentReferences(balanceOrdinaryHunters(projectHunterMinimumRanks([...originalStarterReference,
+export const starterReference = configuredEquipmentReferences(revivalEquipmentReferences(buildHunterCatalogue(balanceOrdinaryHunters([...originalStarterReference,
   ...(CARD_REFERENCE_PROFILE === "materials" ? additionalMaterialReferences({
     packageNames: (process.env.BLUSTONE_PACKAGE_NAMES ?? "").split(","),
     publishedIds: originalStarterReference.map((card) => card.base.id),
@@ -237,7 +239,7 @@ export const starterReference = configuredEquipmentReferences(balanceOrdinaryHun
     skillSlots: fixtureSkillSlots,
     projectStats: projectMaterialStats,
   }) : []),
-],HUNTER_MIN_RANK_PROFILE)));
+]))));
 
 /** Community birth grades apply to NEW grants only; preserve old rank1 saves. */
 export const recruitBirthRanks: Record<string, number> = { "002": 2, "003": 3, "004": 1, "005": 2, "006": 1 };
@@ -245,7 +247,7 @@ export const recruitBirthRanks: Record<string, number> = { "002": 2, "003": 3, "
 /** Existing legacy recruitment choices remain; projected references supply
  * the birth grade for material-backed identities absent from that old map. */
 export function referenceRecruitRank(refId:string) {
-  return recruitBirthRanks[refId]??(HUNTER_MIN_RANK_PROFILE==="legacy"?1:starterReference.find(row=>row.base.id===refId)?.stat[0]?.rank??1);
+  return canonicalRecruitRank(refId) ?? 1;
 }
 
 /**
@@ -284,7 +286,7 @@ const PARTY_SIZE = Math.max(1, Math.min(5, Number(process.env.BLUSTONE_PARTY_SIZ
  * **[FIXTURE]** every value except `ref_id`/`inst_id`. Nothing recovered
  * publishes a starter instance's rank, exp or gear levels.
  */
-export function cardInstance(instId: number, refId: string, rank = HUNTER_MIN_RANK_PROFILE==="legacy"?1:starterReference.find(row=>row.base.id===refId)?.stat[0]?.rank??1) {
+export function cardInstance(instId: number, refId: string, rank = referenceRecruitRank(refId)) {
   return {
     inst_id: instId, ref_id: refId, rank, rank_up_cnt: 0,
     overcome_cnt: 0, exp: 0, lock: 1, regdate: 0, mirage_remain_hp: 1000,
@@ -384,18 +386,16 @@ export const starterBookReference = [0, 1, 2, 3, 4].flatMap((card_role) =>
 );
 
 /** CSRUserLV::SetLevel consumes named arrays, not a flat list. Numbers are
- * provisional progression thresholds. Empty VIP benefits mean no paid bonus. */
+ * provisional progression thresholds. The native Dispatch slider reads its maximum from the benefit rows. */
 export const starterLevels = {
   user: teamLevelReference(),
   vip: [0, 1000].map((min_exp) => ({
     min_exp, title: "Local",
-    benefit: process.env.BLUSTONE_LAB_DISPATCH_SLIDER === "1"
-      ? [{ benefit_id: "UNLOCK_ENTRUST_RELAY", title: "Local Dispatch", desc: "", type: 0, param: "2" }]
-      : [],
+    benefit: [{benefit_id:"UNLOCK_ENTRUST_RELAY", title:"Dispatch", desc:"", type:0, param:String(economy.opening.dispatchRuns)}],
   })),
   vip_group: [],
   card: ordinaryHunterLevels,
-  skill: skillLevelRows, card_awk: [],
+  skill: skillLevelRows, card_awk: awakenedHunterLevels,
 };
 
 /**
@@ -680,14 +680,16 @@ export function areaAchieveRewards(areaId: string, stageCount: number): AreaAchi
       + `three chests permanently locked and un-claimable.`);
   }
   return Array.from({ length: FIXTURE_CHEST_COUNT }, (_unused, index) => {
-    const item = FIXTURE_CHEST_ITEMS[index % FIXTURE_CHEST_ITEMS.length];
+    const region = Math.max(0, Number(areaId.slice(-2)) - 1);
     return {
       area_id: areaId,
       achieve_cnt: stageCount * (index + 1),
-      gold: item.gold,
-      free_iap: 0,
+      gold: index === 2 ? 0 : (index === 0 ? economy.regions.starGold10 : economy.regions.starGold20)[region],
+      free_iap: index === 2 ? economy.regions.starManda30[region] : 0,
       iap: 0,
-      item_list: [{ id: item.id, qty: item.qty }],
+      item_list: index === 0 && region === 0 ? [{id:"local_rupee_coupon",qty:1}] :
+        [{id:index===2?"FMD1":"RP1",qty:(index===2 ? economy.regions.starManda30 :
+          index===0 ? economy.regions.starGold10 : economy.regions.starGold20)[region]}],
       card_list: [],
     };
   });
@@ -733,9 +735,8 @@ const LEGACY_AREA_SEEDS: AreaSeed[] = [
  * leaving **five visible cruise destinations** - which is what the airport scene
  * was missing.
  *
- * **[FIXTURE]** `title` / `desc` / `dialog_id` / `explore_id`. No recovered
- * string table supplies an English area title; `n_01` keeps its historical
- * "Snowfield" because that is the label already measured on screen.
+ * The opening region name and numbered areas appear in historical gameplay.
+ * Other region titles and descriptions are local until matched to footage.
  *
  * **[FIXTURE, safety-clamped] `level_limit` is 0 on every area.** `SetAreaState`
  * (0xe75cdc `:962-974`) locks an area whose `level_limit` exceeds
@@ -745,44 +746,50 @@ const LEGACY_AREA_SEEDS: AreaSeed[] = [
  * is a bounded placeholder, not recovered balance, and it is why the *other*
  * recovered gate (previous area's last stage cleared) is the live one.
  */
+const {areas: expeditionScenery} = readBalanceTable<{areas: Record<string, {
+  title: string; package: string; map: string; preparation: string; environment: string;
+}>}>("expedition-scenery");
+
 const CAMPAIGN_AREA_SEEDS: AreaSeed[] = [
   { id: "n_00", type: RECOVERED_CRUISE_AREA_TYPE, serial: 0, level_limit: 0,
     title: "Village", desc: "Local origin node", dialog_id: "", explore_id: "",
     // SetMarker hides ordinal0; the recovered CSV owns n_01_01 only in n_01.
     // A duplicate origin link misroutes the native return after its victory.
     stage_ids: [] },
-  { id: "n_01", type: RECOVERED_CRUISE_AREA_TYPE, serial: 1, level_limit: 0,
-    title: "Snowfield", desc: "Local expedition test area", dialog_id: "", explore_id: "",
-    stage_ids: RECOVERED_CAMPAIGN_STAGE_IDS.slice(0, 10) },
-  { id: "n_02", type: RECOVERED_CRUISE_AREA_TYPE, serial: 2, level_limit: 0,
-    title: "Glacier", desc: "Local expedition test area", dialog_id: "", explore_id: "",
-    stage_ids: RECOVERED_CAMPAIGN_STAGE_IDS.slice(10, 20) },
-  { id: "n_03", type: RECOVERED_CRUISE_AREA_TYPE, serial: 3, level_limit: 0,
-    title: "Red Rock", desc: "Local expedition test area", dialog_id: "", explore_id: "",
-    stage_ids: RECOVERED_CAMPAIGN_STAGE_IDS.slice(20, 30) },
-  { id: "n_04", type: RECOVERED_CRUISE_AREA_TYPE, serial: 4, level_limit: 0,
-    title: "Aurora Tundra", desc: "Local expedition test area", dialog_id: "", explore_id: "",
-    stage_ids: RECOVERED_CAMPAIGN_STAGE_IDS.slice(30, 40) },
-  { id: "n_05", type: RECOVERED_CRUISE_AREA_TYPE, serial: 5, level_limit: 0,
-    title: "Deep Cavern", desc: "Local expedition test area", dialog_id: "", explore_id: "",
-    stage_ids: RECOVERED_CAMPAIGN_STAGE_IDS.slice(40, 50) },
+  ...campaignAreaIds.map((id, index) => ({
+    id, type: RECOVERED_CRUISE_AREA_TYPE, serial: index + 1, level_limit: 0,
+    title: expeditionScenery[id].title, desc: "", dialog_id: "", explore_id: "",
+    stage_ids: campaignStageIds.filter(stage => stage.startsWith(id + "_")),
+  })),
 ];
 
 /** The area seeds for the active `BLUSTONE_CAMPAIGN` mode. */
 const AREA_SEEDS: AreaSeed[] =
   CAMPAIGN_MODE === "minimal" ? LEGACY_AREA_SEEDS : CAMPAIGN_AREA_SEEDS;
 
-// ST003 owns the red-rock map, preparation art and scrolling battlefield visible in
-// the 2019 Midgard footage. Smaller custom manifests can use the existing fallback.
-const snowfieldsScenery = revivalBalanceEnabled && CAMPAIGN_MODE === "full" &&
-  (process.env.BLUSTONE_PACKAGE_NAMES ?? "").split(",").includes("ST003.jet");
+const selectedPackages = new Set((process.env.BLUSTONE_PACKAGE_NAMES ?? "").split(",").map(name => name.trim()));
+function availableScenery(areaId: string) {
+  const scenery = expeditionScenery[areaId];
+  return CAMPAIGN_MODE === "full" && scenery && selectedPackages.has(scenery.package) ? scenery : undefined;
+}
 
-// The named profile adds the three original actor packs needed for these
-// encounters. Explicit fixture actors always retain the operator's selection.
+const campaignActorsAvailable = openingProgressionEnabled &&
+  Object.values(snowfieldOpponents).every(actor => selectedPackages.has(MONSTER_ART_OWNER[actor.res_prefix]));
 
+function campaignEncounter(stageId: string) {
+  if (!campaignActorsAvailable) return undefined;
+  const encounter = expeditionEncounters[stageId];
+  if (encounter && encounter.enemies.every(enemy => selectedPackages.has(MONSTER_ART_OWNER[enemy.art]))) return encounter;
+  return snowfieldEncounters[stageId];
+}
 
-function snowfieldEncounter(stageId: string) {
-  return openingProgressionEnabled ? snowfieldEncounters[stageId] : undefined;
+export function campaignSourceThumbnail(stageId: string): string {
+  const boss = campaignEncounter(stageId)?.sequence.at(-1) ?? (stageId === "n_01_01" ? "M001" : undefined);
+  if (!boss) return "";
+  if (boss === "017") return selectedPackages.has("C017_Q.jet") ? "C017_TH" : "";
+  const regionalBoss = expeditionEncounters[stageId]?.enemies.at(-1);
+  const monster = regionalBoss?.refId === boss ? regionalBoss.art : snowfieldOpponents[boss]?.res_prefix ?? boss;
+  return selectedPackages.has(MONSTER_ART_OWNER[monster]) ? monster + "_TH" : "";
 }
 
 /**
@@ -816,9 +823,8 @@ function buildArea(seed: AreaSeed): AreaRecord {
     dialog_id: seed.dialog_id,
     // [RECOVERED] the mission-map BACKDROP ART name, not an environment id -
     // see FIXTURE_AREA_BACKDROP_ART for the full chain and the measurement.
-    resource_id: snowfieldsScenery && seed.id === "n_01" &&
-      (!process.env.BLUSTONE_AREA_BACKDROP_ART || FIXTURE_AREA_BACKDROP_ART === "LOCAL_MAP")
-      ? "ST003BG" : FIXTURE_AREA_BACKDROP_ART,
+    resource_id: (!process.env.BLUSTONE_AREA_BACKDROP_ART || FIXTURE_AREA_BACKDROP_ART === "LOCAL_MAP")
+      ? availableScenery(seed.id)?.map ?? FIXTURE_AREA_BACKDROP_ART : FIXTURE_AREA_BACKDROP_ART,
     explore_id: seed.explore_id,
     stage,
     achieve_reward: areaAchieveRewards(seed.id, stage.length),
@@ -1117,8 +1123,8 @@ function stageRecord(stageId: string, serial: number) {
   // native table is keyed on. `gold`, `order`, `type`, `value` and `item` were
   // all being read and were missing.
   const terms = snowfieldBattleTerms(stageId);
-  const encounter = snowfieldEncounter(stageId);
-  const scenicStage = snowfieldsScenery && terms !== undefined;
+  const encounter = campaignEncounter(stageId);
+  const scenery = availableScenery(stageId.slice(0, -3));
   return {
     id: stageId,
     ap_cost: terms?.fuel ?? 1,
@@ -1128,20 +1134,21 @@ function stageRecord(stageId: string, serial: number) {
     enemy_atk_per: 100,
     enemy_hp_per: encounter?.hpPercent ?? 100,
     power: encounter?.power ?? 1,
-    title: process.env.BLUSTONE_LABEL_FIXTURE_STAGES === "1" ? `Local stage ${stageId}` : "First Expedition",
-    desc: "Local compatibility test encounter",
+    title: process.env.BLUSTONE_LABEL_FIXTURE_STAGES === "1" ? `Local stage ${stageId}` :
+      CAMPAIGN_MODE === "full" ? `Area ${campaignStageIds.indexOf(stageId) + 1}` : "First Expedition",
+    desc: CAMPAIGN_MODE === "full" ? "" : "Local compatibility test encounter",
     // [RECOVERED] this field is the ENVIRONMENT SELECTOR on the battle-scene
     // path, not an art name: `CSRGameBase::InitBackground` (0x9cbe8c) reads
     // `stage+0x70` and hands it to `OnInitBackground`, which uses it as a
     // `std::map<string,ENV_INFO>` key. See
     // {@link FIXTURE_STAGE_ENVIRONMENT_IDS} for the full chain and for why a
     // value that is not a real row is fatal rather than degraded.
-    res_prefix: scenicStage && !process.env.BLUSTONE_STAGE_ENVIRONMENT_ID?.trim() ? "3" : defaultStageScenery.res_prefix,
+    res_prefix: scenery && !process.env.BLUSTONE_STAGE_ENVIRONMENT_ID?.trim() ? scenery.environment : defaultStageScenery.res_prefix,
     // [RECOVERED] an ART name (the mission-map node thumbnail), not a selector.
     // It shares no namespace with `res_prefix` above or with the area's
     // `resource_id`; all three are separately named constants so one string can
     // never be published into two namespaces again.
-    thumb: scenicStage && !process.env.BLUSTONE_STAGE_THUMB_ART?.trim() ? "STI003B" : defaultStageScenery.thumb,
+    thumb: scenery && !process.env.BLUSTONE_STAGE_THUMB_ART?.trim() ? scenery.preparation : defaultStageScenery.thumb,
     story_id: "",
     begin_dialog_id: "",
     end_dialog_id: "",
@@ -1149,13 +1156,8 @@ function stageRecord(stageId: string, serial: number) {
     order: serial,
     type: 0,
     value: 0,
-    // The stage's participant list. MakeStageInst builds each battle
-    // participant and calls CSRCard::SetRefID with the instance's ref_id, so
-    // this needs the full instance field set to be usable; it is still empty
-    // because the array MakeStageInst actually iterates has not been
-    // identified. Populating it changed nothing, so it stays empty rather than
-    // carrying data known not to be read.
-    item: [],
+    // StageConfirm::OnReset reads up to four item references from stage+0x7c.
+    item: campaignMaterialSources(stageId).slice(0, expeditionEncounters[stageId]?.itemCount ?? 4),
   };
 }
 
@@ -1225,7 +1227,7 @@ export const starterStages = {
         ...PAD_NODE_IDS.map((stageId, index) => stageRecord(stageId, index)),
         stageRecord(RECOVERED_STAGE_ID, PAD_NODE_IDS.length),
       ]
-    : CAMPAIGN_STAGE_ROWS.map((row) => stageRecord(row.stage, Number(row.stage.slice(-2)))),
+    : campaignStageIds.map(id => stageRecord(id, Number(id.slice(-2)))),
 };
 
 /**
@@ -1402,7 +1404,7 @@ export function starterMonsterFor(monsterId: string) {
     attr_resist: "0",
     hp_page: "100",
     skill_start_time: 0,
-    skill_list: [],
+    skill_list: [] as MonsterSkill[],
     battle_skill_effect: [],
   };
 }
@@ -1412,14 +1414,25 @@ export type MonsterRecord = ReturnType<typeof starterMonsterFor>;
 /** Lapis shares her drawn Hunter identity with her ordinary Expedition foe.
  * The footage supplies strength, HP and pages. Attack and defence are local. */
 function snowfieldLapis(): MonsterRecord {
-  const base = starterReference.find(card => card.base.id === "017")?.base;
-  if (!base || base.res_prefix !== "C017") throw new Error("Snowfields requires original Lapis Hunter art");
-  return { ...starterMonsterFor("017"), title: base.name, attr: base.attr, role: base.role,
-    res_prefix: base.res_prefix, hp: "2700", hp_page: "10", atk: "90", def: "50" };
+  const hunter = starterReference.find(card => card.base.id === "017");
+  const active = hunter?.skill.find(slot => slot.type === 1);
+  if (hunter?.base.res_prefix !== "C017" || !active) throw new Error("Snowfields requires Lapis and her primary skill");
+  const {name, attr, role, res_prefix} = hunter.base;
+  return { ...starterMonsterFor("017"), ...snowfieldBoss.stats, title: name, attr, role, res_prefix,
+    skill_list: [{...snowfieldBoss.skill, name: active.name}] };
 }
 
 /** The default monster, kept as a named export for readers of the old fixture. */
 export const starterMonster = starterMonsterFor("M001");
+
+function expeditionMonsterEntries(): [string, MonsterRecord][] {
+  // Serve each actor only when its original owner package is selected.
+  // The versioned encounter key keeps AddMonster's cache distinct per stage.
+  return Object.values(expeditionEncounters).flatMap((encounter) =>
+    (encounter?.enemies ?? []).filter(enemy => selectedPackages.has(MONSTER_ART_OWNER[enemy.art])).map(({ refId, art, ...stats }): [string, MonsterRecord] => {
+      return [refId, { ...starterMonsterFor(art), ...stats, _server: refId, id: refId, ref_id: refId }];
+    }));
+}
 
 /**
  * What `/reference/GetMonster` publishes, keyed by exactly the ids that
@@ -1447,11 +1460,12 @@ export const starterMonster = starterMonsterFor("M001");
 export const starterMonsterTable: Record<string, MonsterRecord> = Object.fromEntries(
   [
     ...FIXTURE_MONSTER_IDS.map((id) => [id, starterMonsterFor(id)]),
-    ...(openingProgressionEnabled ? [["017", snowfieldLapis()]] : []),
-    ...(openingProgressionEnabled ? Object.entries(snowfieldOpponents).map(([id, stats]) => {
-      requireSelectedMonsterArt(id);
-      return [id, { ...starterMonsterFor(id), ...stats }];
+    ...(campaignActorsAvailable ? [["017", snowfieldLapis()]] : []),
+    ...(campaignActorsAvailable ? Object.entries(snowfieldOpponents).map(([id, stats]) => {
+      requireSelectedMonsterArt(stats.res_prefix);
+      return [id, { ...starterMonsterFor(stats.res_prefix), ...stats, _server: id, id, ref_id: id }];
     }) : []),
+    ...(campaignActorsAvailable ? expeditionMonsterEntries() : []),
   ],
 );
 
@@ -1755,7 +1769,7 @@ function wave(stageId: string, monsterId: string, thumbnails = FIXTURE_MONSTER_I
 
 /** Compose the stage-specific encounter, with the neutral single-opponent fallback. */
 function stageMonsterRecord(stageId: string): StageMonsterRecord {
-  const encounter = snowfieldEncounter(stageId);
+  const encounter = campaignEncounter(stageId);
   if (encounter) {
     const regulars = encounter.sequence.slice(0, -1).map(id => ({
       ...wave(stageId, id, encounter.preview), group: 0, next_spawn_ms: 1800,

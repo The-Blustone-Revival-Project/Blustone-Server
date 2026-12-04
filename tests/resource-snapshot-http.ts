@@ -127,6 +127,27 @@ try {
     assert.deepEqual(await get(snapshotMode.base,'/reslist_200.list'),await get(defaultMode.base,'/reslist_200.list'),mode+' manifest');
     assert.deepEqual(await get(snapshotMode.base,'/Tiny_200.pkg'),await get(defaultMode.base,'/Tiny_200.pkg'),mode+' package');
   }
+  // The raw UI JET and the unpacked database tree are distinct downloads.
+  const uiFile=path.join(assets,'UI_XML_RO.jet');
+  const uiDirectory=path.join(tree,'UI_XML_RO.db');
+  mkdirSync(uiDirectory);
+  const member=path.join(uiDirectory,'000001.ldb');
+  writeFileSync(uiFile,'original raw UI archive');
+  writeFileSync(member,'original unpacked member');
+  const uiConfig={BLUSTONE_PACKAGE_NAMES:'Tiny.jet,UI_XML_RO.jet'};
+  configure(false,uiConfig);const uiLive=await app();
+  configure(true,uiConfig);const uiSnapshot=await app();
+  const rawUI=await get(uiSnapshot.base,'/UI_XML_RO.jet');
+  const packedUI=await get(uiSnapshot.base,'/UI_XML_RO_200.pkg');
+  assert.equal(rawUI.bytes.toString(),'original raw UI archive');
+  assert.ok(packedUI.bytes.includes('original unpacked member'));
+  assert.ok(!packedUI.bytes.includes(rawUI.bytes));
+  writeFileSync(uiFile,'new raw UI archive');
+  writeFileSync(member,'new unpacked member');
+  assert.deepEqual(await get(uiSnapshot.base,'/UI_XML_RO.jet'),rawUI);
+  assert.deepEqual(await get(uiSnapshot.base,'/UI_XML_RO_200.pkg'),packedUI);
+  assert.equal((await get(uiLive.base,'/UI_XML_RO.jet')).bytes.toString(),'new raw UI archive');
+  assert.ok((await get(uiLive.base,'/UI_XML_RO_200.pkg')).bytes.includes('new unpacked member'));
   configure(true,{BLUSTONE_RESLIST_BOOTSTRAP_HEADER:'bootstrap diagnostic'});const bootstrap=await app();
   assert.equal((await get(bootstrap.base,'/reslist_200.list')).bytes.toString(),'bootstrap diagnostic\n');
   writeFileSync(path.join(assets,'Tiny.jet'),'after bootstrap diagnostic before actual snapshot');

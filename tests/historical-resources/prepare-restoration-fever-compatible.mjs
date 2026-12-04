@@ -14,15 +14,15 @@ function stamps(profile) {
     values.some(value=>value!==values[0]))throw new Error('Compatible restoration requires coherent positive signed32 stamps');
   return values.map(Number);
 }
-const peers=()=>readdirSync(path.join(root,'config/profiles')).filter(name=>/^current.*\.json$/.test(name)&&name!==outputName+'.json')
-  .map(name=>read('config/profiles/'+name));
+const peers=()=>readdirSync(path.join(root,'tests/fixtures/historical-game-data')).filter(name=>/^current.*\.json$/.test(name)&&name!==outputName+'.json')
+  .map(name=>read('tests/fixtures/historical-game-data/'+name));
 const policies=env=>Object.fromEntries(Object.entries(env).filter(([key])=>key!=='BLUSTONE_PACKAGE_NAMES'&&!stampKeys.includes(key)));
 
 /** Exact resource coverage from the verified170 preparation; every other policy
  * comes from the existing compatible140 runtime profile. No state or activation. */
 export function prepareCompatibleRestorationFeverProfile(profile,{resourceRoot=root,sourceProfiles=peers(),
-  resourceProfile=read('config/profiles/current-restoration-fever.json'),ledger=read('resources/manifests/imported-files.json')}={}) {
-  const runtime=read('config/profiles/current-e6-fever-compatible-progression.json');
+  resourceProfile=read('tests/fixtures/historical-game-data/current-restoration-fever.json'),ledger=read('resources/manifests/imported-files.json')}={}) {
+  const runtime=read('tests/fixtures/historical-game-data/current-e6-fever-compatible-progression.json');
   const oldNames=runtime.env.BLUSTONE_PACKAGE_NAMES.split(',');
   if(runtime.expectedPackages!==140||oldNames.length!==140||new Set(oldNames).size!==140)
     throw new Error('Restore the exact compatible140 runtime baseline');
@@ -57,7 +57,7 @@ export function writeCompatibleRestorationFeverCandidate(candidate,destination) 
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   if(process.argv.slice(2).some(arg=>arg!=='--inspect-only')||process.argv.slice(2).length>1)throw new Error('Usage: prepare-restoration-fever-compatible.mjs [--inspect-only]');
-  const candidate=prepareCompatibleRestorationFeverProfile(read('config/profiles/current-e6-fever-compatible-progression.json'));
-  if(!process.argv.includes('--inspect-only'))writeCompatibleRestorationFeverCandidate(candidate,path.join(root,'config/profiles/'+outputName+'.json'));
+  const candidate=prepareCompatibleRestorationFeverProfile(read('tests/fixtures/historical-game-data/current-e6-fever-compatible-progression.json'));
+  if(!process.argv.includes('--inspect-only'))writeCompatibleRestorationFeverCandidate(candidate,path.join(root,'tests/fixtures/historical-game-data/'+outputName+'.json'));
   console.log(JSON.stringify({preparedOnly:true,packages:170,stamp:candidate.resourceStamp,nativeValidation:'PENDING',inspectOnly:process.argv.includes('--inspect-only')}));
 }

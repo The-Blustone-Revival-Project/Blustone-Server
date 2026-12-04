@@ -3,13 +3,14 @@ import {readFileSync,writeFileSync,mkdtempSync,mkdirSync,copyFileSync,rmSync,exi
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
-import {fileURLToPath,pathToFileURL} from 'node:url';
-import {restorationOriginals,prepareRestorationProfile} from '../scripts/profiles/prepare-restoration.mjs';
+import {fileURLToPath} from 'node:url';
+import {restorationOriginals,prepareRestorationProfile} from './historical-resources/prepare-restoration.mjs';
+import {assertInstalledCatalogue} from './historical-resources/installed-catalogue.mjs';
 import {preflight} from '../scripts/resources/verify.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const sourceNames=['current-e6-materials','current-e7','current-e6-materials18','current-e6-guild','current-e6-mirage'];
-const sourceFiles=sourceNames.map(name=>path.join(root,'config/profiles',name+'.json'));
+const sourceFiles=sourceNames.map(name=>path.join(root,'tests/fixtures/historical-game-data',name+'.json'));
 const sourceBytes=sourceFiles.map(file=>readFileSync(file)),baseline=JSON.parse(sourceBytes[0]),sources=sourceBytes.slice(1).map(bytes=>JSON.parse(bytes));
 const before=structuredClone(baseline),pins=restorationOriginals(),candidate=prepareRestorationProfile(baseline);
 assert.equal(pins.length,32);assert.equal(pins.filter(row=>row.role==='added').length,30);
@@ -18,7 +19,7 @@ assert.equal(new Set(pins.map(row=>row.name)).size,32);
 const ledger=JSON.parse(readFileSync(path.join(root,'resources/manifests/imported-files.json'),'utf8'));
 for(const pin of pins){const item=ledger.find(row=>row.destination===pin.destination);assert.ok(item);for(const key of ['source','destination','bytes','sha256'])assert.equal(pin[key],item[key]);}
 assert.deepEqual(JSON.parse(readFileSync(path.join(root,'resources/manifests/restoration-originals.json'),'utf8')),pins);
-assert.deepEqual(JSON.parse(readFileSync(path.join(root,'config/profiles/current-restoration.json'),'utf8')),candidate);
+assert.deepEqual(JSON.parse(readFileSync(path.join(root,'tests/fixtures/historical-game-data/current-restoration.json'),'utf8')),candidate);
 assert.equal(candidate.name,'current-restoration');assert.equal(candidate.preparedOnly,true);assert.equal(candidate.expectedPackages,169);assert.equal(candidate.resourceStamp,'1634688');
 const stampKeys=['BLUSTONE_RESOURCE_VERSION','BLUSTONE_RESLIST_STAMP','BLUSTONE_RESLIST_HEADER_STAMP'];
 assert.deepEqual(candidate.env.BLUSTONE_PACKAGE_NAMES.split(',').slice(0,139),baseline.env.BLUSTONE_PACKAGE_NAMES.split(','));
@@ -80,9 +81,9 @@ try {
     assert.throws(()=>prepareRestorationProfile(baseline,options),/Conflicting/);rmSync(preferred);rmSync(dest);
     assert.throws(()=>prepareRestorationProfile(baseline,options),/Missing/);writeFileSync(dest,original);
   }
-  const copiedScript=path.join(temporary,'scripts/profiles/prepare-restoration.mjs');mkdirSync(path.dirname(copiedScript),{recursive:true});
-  copyFileSync(path.join(root,'scripts/profiles/prepare-restoration.mjs'),copiedScript);
-  const copiedConfigs=path.join(temporary,'config/profiles');mkdirSync(copiedConfigs,{recursive:true});
+  const copiedScript=path.join(temporary,'tests/historical-resources/prepare-restoration.mjs');mkdirSync(path.dirname(copiedScript),{recursive:true});
+  copyFileSync(path.join(root,'tests/historical-resources/prepare-restoration.mjs'),copiedScript);
+  const copiedConfigs=path.join(temporary,'tests/fixtures/historical-game-data');mkdirSync(copiedConfigs,{recursive:true});
   for(let i=0;i<sourceFiles.length;i++)writeFileSync(path.join(copiedConfigs,sourceNames[i]+'.json'),sourceBytes[i]);
   const output=path.join(copiedConfigs,'current-restoration.json');
   const inspect=JSON.parse(execFileSync(process.execPath,[copiedScript,'--inspect-only'],{encoding:'utf8'}));
@@ -92,22 +93,7 @@ try {
   execFileSync(process.execPath,[copiedScript],{stdio:'pipe'});assert.deepEqual(readFileSync(output),cliBytes);
   const reviewed=JSON.stringify({...candidate,source:'AUTHORED_DIFFERENT_REVIEWED_CANDIDATE'});writeFileSync(output,reviewed);
   assert.throws(()=>execFileSync(process.execPath,[copiedScript],{stdio:'pipe'}));assert.equal(readFileSync(output,'utf8'),reviewed,'CLI never overwrites a different reviewed candidate');
-  // Compiled bootstrap in a separate process proves actual published breadth,
-  // without sharing import-time profile state or allocating a saved account.
-  const snapshot=profile=>{
-    const env={...Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith('BLUSTONE_'))),...profile.env,BLUSTONE_STATE_FILE:path.join(temporary,'never-created-state.json')};
-    for(const key of ['BLUSTONE_PACKAGE_DIR','BLUSTONE_RESOURCE_ASSET_DIR','BLUSTONE_PACKAGE_TREE_DIR','BLUSTONE_CATALOG_PATH'])env[key]=path.resolve(root,profile.env[key]);
-    const code=`const b=await import(${JSON.stringify(pathToFileURL(path.join(root,'dist/src/bootstrap.js')).href)});const t=await import(${JSON.stringify(pathToFileURL(path.join(root,'dist/src/hunter-traces.js')).href)});console.log(JSON.stringify({refs:b.starterReference,inventory:b.starterInventory,birth:b.recruitBirthRanks,exchange:t.HUNTER_TRACE_ITEMS,trace:t.itemReference().trace}));`;
-    return JSON.parse(execFileSync(process.execPath,['--input-type=module','--eval',code],{cwd:temporary,env,encoding:'utf8'}));
-  };
-  const old=snapshot(baseline),expanded=snapshot(candidate),oldIDs=new Set(old.refs.map(row=>row.base.id));
-  assert.equal(old.refs.filter(row=>row.base.is_source===0).length,14);
-  const ordinary=expanded.refs.filter(row=>row.base.is_source===0);assert.equal(ordinary.length,22);
-  const additions=ordinary.filter(row=>!oldIDs.has(row.base.id));assert.deepEqual(additions.map(row=>row.base.id).sort(),['007','011','014','016','018','030','048','054']);
-  for(const row of additions){assert.ok(row.stat.length);assert.ok(row.stat.every(stat=>stat.hp==='1000'&&stat.atk==='100'&&stat.def==='50'));assert.ok(row.skill.every(skill=>skill.effect.length===0));}
-  assert.deepEqual(expanded.inventory,old.inventory,'Newly publishable references do not grant owned Hunters');
-  assert.deepEqual(expanded.birth,old.birth);assert.deepEqual(expanded.exchange,old.exchange);assert.deepEqual(expanded.trace,old.trace,'Discovery adds no acquisition/drop/exchange authority');
-  console.log('Compiled restoration ordinary references:',ordinary.length,'new vs baseline:',additions.map(row=>row.base.id).join(','));
+  assertInstalledCatalogue(root, baseline, candidate, ['007','011','014','016','018','030','048','054']);
 } finally {
   assert.ok(path.resolve(temporary).startsWith(path.join(path.resolve(tmpdir()),'blustone-restoration-profile-')));rmSync(temporary,{recursive:true,force:true});
 }

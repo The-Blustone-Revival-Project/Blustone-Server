@@ -19,7 +19,7 @@ def original(name):
 
 
 def audit():
-    profile = json.loads((ROOT / 'config/profiles/current-e10.json').read_text())
+    profile = json.loads((ROOT / 'tests/fixtures/historical-game-data/current-e10.json').read_text())
     selected = set(profile['env']['BLUSTONE_PACKAGE_NAMES'].split(','))
     data, index = original('DIAL-EN.jet')
     records = {r['name']: r for r in index['resources']}

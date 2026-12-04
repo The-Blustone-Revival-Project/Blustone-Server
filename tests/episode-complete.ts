@@ -64,7 +64,7 @@ try {
     const state=new ServerState('http://localhost',${JSON.stringify(stateFile)});
     const guest=state.registerGuest({device_id:'complete-skill-preservation'},{}).ret_data;
     const game=state.gameFor(state.accountFor({otp:guest.otp},{}));
-    const hunter=game.starter_cards.find(card=>card.ref_id==='001');
+    const hunter=game.starter_cards.find(card=>card.ref_id==='009');
     hunter.rank=5;hunter.skill_3_level=0;hunter.skill_4_level=7;hunter.skill_5_level=0;
     game.gold=11680;state.setDeck({otp:guest.otp,deck_info:[{type:1,list:[hunter.inst_id,0,0,0]}]},{});
   `], { cwd: root, encoding: "utf8", env: { ...process.env, BLUSTONE_ACTIVE_SKILLS: "episode-actives" } });
@@ -74,7 +74,7 @@ try {
   const { ServerState } = await import("../src/state.js");
   const state = new ServerState("http://localhost", stateFile);
   const game = state.gameFor(state.accountFor({ otp: saved.accounts[0].otp }, {}));
-  const hunter = game.starter_cards.find(card => card.ref_id === "001")!;
+  const hunter = game.starter_cards.find(card => card.ref_id === "009")!;
   assert.deepEqual([hunter.rank, hunter.skill_3_level, hunter.skill_4_level, hunter.skill_5_level], [5, 0, 7, 0]);
   assert.equal(game.gold, 11680);
   fixtureSkillSlots("001");

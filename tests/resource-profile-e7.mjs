@@ -5,11 +5,11 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { prepareProfile } from '../scripts/profiles/prepare-e7.mjs';
+import { prepareProfile } from './historical-resources/prepare-e7.mjs';
 import { preflight } from '../scripts/resources/verify.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const inputPath = path.join(root, 'config/profiles/current-e6.json');
+const inputPath = path.join(root, 'tests/fixtures/historical-game-data/current-e6.json');
 const sourceBytes = readFileSync(inputPath);
 const baseline = JSON.parse(sourceBytes);
 const pins = JSON.parse(readFileSync(path.join(root, 'resources/manifests/episode07-originals.json'), 'utf8'));
@@ -72,14 +72,14 @@ try {
   assert.throws(() => prepareProfile(testProfile, { root: temp, originals: testPins }), /missing/);
 } finally { rmSync(temp, { recursive: true, force: true }); }
 
-const outputPath = path.join(root, 'config/profiles/current-e7.json');
+const outputPath = path.join(root, 'tests/fixtures/historical-game-data/current-e7.json');
 const priorOutput = existsSync(outputPath) ? readFileSync(outputPath) : undefined;
-const inspect = JSON.parse(execFileSync(process.execPath, [path.join(root, 'scripts/profiles/prepare-e7.mjs'), '--inspect-only'], { encoding: 'utf8' }));
+const inspect = JSON.parse(execFileSync(process.execPath, [path.join(root, 'tests/historical-resources/prepare-e7.mjs'), '--inspect-only'], { encoding: 'utf8' }));
 assert.deepEqual(inspect, candidate);
 assert.equal(existsSync(outputPath), priorOutput !== undefined);
 if (priorOutput) assert.deepEqual(readFileSync(outputPath), priorOutput);
 if (priorOutput) {
-  execFileSync(process.execPath,[path.join(root,'scripts/profiles/prepare-e7.mjs')],{encoding:'utf8'});
+  execFileSync(process.execPath,[path.join(root,'tests/historical-resources/prepare-e7.mjs')],{encoding:'utf8'});
   assert.deepEqual(readFileSync(outputPath),priorOutput,'same prepared profile write is idempotent');
 }
 assert.deepEqual(readFileSync(inputPath), sourceBytes);

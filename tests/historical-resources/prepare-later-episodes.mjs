@@ -25,16 +25,16 @@ function stamps(profile) {
     values.some(value=>value!==values[0]))throw new Error('Later Episodes require coherent positive signed32 stamps');
   return values.map(Number);
 }
-const peers=()=>readdirSync(path.join(root,'config/profiles')).filter(name=>/^current.*\.json$/.test(name)&&name!==outputName+'.json')
-  .map(name=>read('config/profiles/'+name));
+const peers=()=>readdirSync(path.join(root,'tests/fixtures/historical-game-data')).filter(name=>/^current.*\.json$/.test(name)&&name!==outputName+'.json')
+  .map(name=>read('tests/fixtures/historical-game-data/'+name));
 const policies=env=>Object.fromEntries(Object.entries(env).filter(([key])=>key!=='BLUSTONE_PACKAGE_NAMES'&&!stampKeys.includes(key)));
 
 /** Pure inactive original resource union. Existing compatible E10 preparation
  * validates73 ancestor pins. Expanded runtime policies remain exactly210's. */
 export function prepareLaterEpisodesProfile(profile,{resourceRoot=root,sourceProfiles=peers(),
   originals=laterEpisodeOriginals(),ledger=read('resources/manifests/imported-files.json')}={}) {
-  const baseline=read('config/profiles/current-e10-expanded-character-progression.json');
-  const sibling=read('config/profiles/current-e10-compatible-progression.json');
+  const baseline=read('tests/fixtures/historical-game-data/current-e10-expanded-character-progression.json');
+  const sibling=read('tests/fixtures/historical-game-data/current-e10-compatible-progression.json');
   const verified=prepareE10CompatibleProfile(sibling,{resourceRoot,ledger,sourceProfiles:[]});
   const baseNames=baseline.env.BLUSTONE_PACKAGE_NAMES.split(',');
   const expectedPolicies={...policies(sibling.env),BLUSTONE_MATERIAL_SKILL_PROFILE:'episode-indexed-expanded-projection',
@@ -89,8 +89,8 @@ export function writeLaterEpisodesCandidate(candidate,destination) {
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   if(process.argv.slice(2).some(arg=>arg!=='--inspect-only')||process.argv.slice(2).length>1)
     throw new Error('Usage: prepare-later-episodes.mjs [--inspect-only]');
-  const candidate=prepareLaterEpisodesProfile(read('config/profiles/current-e10-expanded-character-progression.json'));
-  if(!process.argv.includes('--inspect-only'))writeLaterEpisodesCandidate(candidate,path.join(root,'config/profiles/'+outputName+'.json'));
+  const candidate=prepareLaterEpisodesProfile(read('tests/fixtures/historical-game-data/current-e10-expanded-character-progression.json'));
+  if(!process.argv.includes('--inspect-only'))writeLaterEpisodesCandidate(candidate,path.join(root,'tests/fixtures/historical-game-data/'+outputName+'.json'));
   console.log(JSON.stringify({preparedOnly:true,packages:280,stamp:candidate.resourceStamp,missingOriginalGroups:70,
     nativeValidation:'PENDING',variantReferenceConsumer:'PENDING',inspectOnly:process.argv.includes('--inspect-only')}));
 }

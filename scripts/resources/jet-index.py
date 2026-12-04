@@ -25,7 +25,8 @@ MAX_AT_FRAMES = 1024
 MAX_AT_TAG_BYTES = 4096
 MAX_AT_CAPTURE = 47 + MAX_AT_FRAMES * (14 + MAX_AT_TAG_BYTES)
 MAX_S2_IMAGES = 1024
-MAX_S2_CAPTURE = 50 + 16 * MAX_S2_IMAGES
+MAX_S2_RECTS = 1024
+MAX_S2_CAPTURE = 50 + 16 * (MAX_S2_IMAGES + MAX_S2_RECTS)
 MIRAGE_SHA256 = "d2cf0adca895de1174f35f507cf5e38a21b8e74572a5c895c50ad6c062f4374e"
 
 def decode_name(value: int) -> str:
@@ -132,12 +133,17 @@ def index_jet(data: bytes, *, max_inflated: int = MAX_INFLATED,
         payload = bytes(prefixes[resource["name"]])
         if payload[:2] != b"S2":
             continue
-        unsupported = {"supported": False, "reason": "Only bounded exact-EOF zero-auxiliary S2 image lists are decoded"}
+        unsupported = {"supported": False, "reason": "Only bounded exact-EOF S2 image and rectangle lists are decoded"}
         if resource["decoded_bytes"] != len(payload) or len(payload) < 50:
             resource["s2projection"] = unsupported
             continue
         count = struct.unpack_from("<I", payload, 42)[0]
-        if not 1 <= count <= MAX_S2_IMAGES or len(payload) != 50 + 16 * count or struct.unpack_from("<I", payload, 46 + 16 * count)[0] != 0:
+        rect_offset = 46 + 16 * count
+        if not 1 <= count <= MAX_S2_IMAGES or len(payload) < rect_offset + 4:
+            resource["s2projection"] = unsupported
+            continue
+        rect_count = struct.unpack_from("<I", payload, rect_offset)[0]
+        if rect_count > MAX_S2_RECTS or len(payload) != rect_offset + 4 + 16 * rect_count:
             resource["s2projection"] = unsupported
             continue
         transform = struct.unpack_from("<10f", payload, 2)
@@ -153,9 +159,16 @@ def index_jet(data: bytes, *, max_inflated: int = MAX_INFLATED,
             images.append({"image_encoded_name": str(image_key), "image_name": image_name,
                            "image_sha256": image["sha256"], "image_decoded_bytes": image["decoded_bytes"],
                            "point": {"x": x, "y": y}})
-        resource["s2projection"] = {"supported": True, "image_count": count, "auxiliary_count": 0,
+        resource["s2projection"] = {"supported": True, "image_count": count, "auxiliary_count": rect_count,
                                     "transform_hex": payload[2:42].hex(), "transform_float32": list(transform),
                                     "images": images}
+        if rect_count:
+            # CRMSprite2::Load appends CRMRect::Load results in source order.
+            # SetRect stores x, y, x + width and y + height in the four words.
+            resource["s2projection"]["rectangles"] = [
+                dict(zip(("left", "top", "right", "bottom"), corners))
+                for corners in struct.iter_unpack("<4i", payload[rect_offset + 4:])
+            ]
         if count == 1:
             resource["s2projection"].update(images[0])
     for resource in resources:

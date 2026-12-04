@@ -5,9 +5,9 @@ import { DEFAULT_RESOURCE_CAPS, RESOURCE_REFRESH_SECONDS } from "./game.js";
 import { rankUpRows, trainingPrices } from "./training.js";
 import { supplyReference } from "./supply.js";
 import { arenaReference, arenaStageReference, arenaRival, ARENA_RIVAL_PVID } from "./arena.js";
-import { hunterSearchReference } from "./hunter-search.js";
 import { searchHelperReference } from "./search-helpers.js";
 import { SEARCH_STAGE_ID, searchStageReference, searchStageMonsters } from "./search-stage.js";
+import { isTargetedStage, TARGETED_SEARCH_TIERS, TARGETED_SEARCH_STAGE_ID, targetedSearchReferences } from "./targeted-search.js";
 import { LOCAL_MAIL_PORTRAIT_PATH, LOCAL_MAIL_SENDER } from "./mail.js";
 
 /**
@@ -249,6 +249,9 @@ export function gameResponse(state: ServerState, route: string, payload: Record<
   if (route === "/lobby/GetItemInven") return state.itemInventory(payload, headers);
   if (route === "/lobby/GetMissionInst") return state.missionInventory(payload, headers);
   if (route === "/lobby/GetGemInven") return state.gemInventory(payload, headers);
+  if (["/reference/GetDailyFreeGemGacha", "/reference/GetPaidGemGacha", "/reference/GetMileageGemGacha",
+       "/lobby/GetGemGachaInfo", "/gem/DailyFreeGacha", "/gem/PaidGacha"].includes(route))
+    return state.jewelMineAction(route, payload, headers);
   if(route==="/reference/GetGem") return state.gemReferenceInventory(payload,headers);
   if (route === "/reference/GetGemCombinationEffect") return state.gemCombinationReference(payload,headers);
   if (route === "/reference/GetGemDisassemblePrice") return state.gemDisassembleReference(payload,headers);
@@ -320,8 +323,8 @@ export function gameResponse(state: ServerState, route: string, payload: Record<
   if (route === "/reference/GetItem") return state.envelope(state.itemReferenceDisplayRows());
   // RequestRef callback91abb8 indexes ret_data.ref/event_ref; RequestInst
   // callback91b22c passes ret_data directly to ParseInst. Entry reads only.
-  if (route === "/explore/GetRef") return state.envelope(hunterSearchReference());
-  if (["/explore/GetInst", "/explore/Begin", "/explore/End", "/explore/Retry", "/explore/Reset", "/abyss/GetHelperList"].includes(route))
+  if (route === "/explore/GetRef") return state.searchReference(payload, headers);
+  if (["/explore/GetInst", "/explore/Begin", "/explore/Entrust", "/explore/End", "/explore/Retry", "/explore/Reset", "/abyss/GetHelperList"].includes(route))
     return state.searchAction(route, payload, headers);
   if (route === "/reference/GetAbyss") return state.envelope(searchHelperReference());
   if (route.startsWith("/explore/")) return state.failure(2001, "Hunter search transaction is not reconstructed");
@@ -330,10 +333,9 @@ export function gameResponse(state: ServerState, route: string, payload: Record<
   if (route === "/gym/LevelUp") return state.trainCard(payload, headers);
   if (route === "/gym/RankUp") return state.rankUpCard(payload, headers);
   if (route === "/gym/Overcome") return state.overcomeHunter(payload,headers);
-  if (route === "/reference/GetCardAwaken") return state.envelope({ base: [], overcome: [], overcome_src_list: [] });
-  if (route === "/gym/Awaken" || route === "/gym/AwakenOvercome") {
-    return state.envelope(null, { result_code: 2001, code: 2001, error: "Hunter awakening is unavailable" });
-  }
+  if (route === "/reference/GetCardAwaken") return state.envelope(state.hunterAwakeningReference());
+  if (route === "/gym/Awaken") return state.awakenHunter(payload, headers);
+  if (route === "/gym/AwakenOvercome") return state.transcendAwakenedHunter(payload, headers);
   if (route === "/reference/GetCardOvercome") {
     return state.envelope(state.hunterOvercomeReference() ?? { effect: [], src: [] });
   }
@@ -357,8 +359,8 @@ export function gameResponse(state: ServerState, route: string, payload: Record<
   if (route === "/supply/ActivityReward") return state.claimActivitySupply(payload, headers);
   if (route === "/lobby/GetWeather") return state.envelope({ weather: 0, weather_id: "", end_time: 0 });
   if (route === "/lobby/GetNotiInfo") return state.envelope({ notice: [], popup: [], defense_endtime: 0 });
-  if (["/reference/GetShop", "/lobby/GetShopInst", "/shop/Refresh", "/shop/BuyItem"].includes(route)) {
-    const market = state.fightChipMarket(route, payload, headers);
+  if (["/reference/GetShop", "/lobby/GetShopInst", "/shop/Refresh", "/shop/Reset", "/shop/BuyItem"].includes(route)) {
+    const market = state.marketAction(route, payload, headers);
     if (market) return market;
   }
   if (route === "/lobby/GetShopInst") return state.envelope({ list: [] });
@@ -443,7 +445,7 @@ export function gameResponse(state: ServerState, route: string, payload: Record<
     });
   }
   if (route === "/reference/GetBattle") return state.envelope({
-    ...arenaReference(state.arenaWeeklyPreview),
+    ...arenaReference(),weekly_reward:state.weeklyArenaRewards(payload,headers),
     maintenance: 0,
     battle_server_maintenance: 0,
     server_maintenance: 0,
@@ -457,7 +459,8 @@ export function gameResponse(state: ServerState, route: string, payload: Record<
     // ret_data must be the stage array directly. An object here (we used to
     // wrap it as {stage:[...]}) is never indexed, leaving the native stage
     // table empty and every stage lookup empty.
-    return state.envelope([...starterStages.stage, searchStageReference(), arenaStageReference()]);
+    return state.envelope([...starterStages.stage, searchStageReference(),
+      ...(targetedSearchReferences().length ? [TARGETED_SEARCH_STAGE_ID, ...TARGETED_SEARCH_TIERS].map(id => searchStageReference(id)) : []), arenaStageReference()]);
   }
   if (route === "/reference/GetArea") {
     // Object form: `SetArea` reads ret_data.area[]. The stage links are nested
@@ -558,7 +561,7 @@ export function gameResponse(state: ServerState, route: string, payload: Record<
       ? starterStageMonstersByStageId
       : starterStageMonstersByMonsterId;
     const wavesFor = (stageId: string): StageMonsterRecord => {
-      if (stageId === SEARCH_STAGE_ID) return searchStageMonsters();
+      if (stageId === SEARCH_STAGE_ID || isTargetedStage(stageId)) return searchStageMonsters(stageId);
       const known = table[stageId];
       if (known) return known;
       // Unknown stage: borrow the recovered entry's waves but give them a

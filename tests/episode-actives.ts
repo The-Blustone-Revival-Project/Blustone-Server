@@ -98,7 +98,7 @@ try {
     const state=new ServerState('http://localhost',${JSON.stringify(filename)});
     const guest=state.registerGuest({device_id:'episode-active-preservation'},{}).ret_data;
     const auth={otp:guest.otp}; const game=state.gameFor(state.accountFor(auth,{}));
-    const target=game.starter_cards.find(card=>card.ref_id==='001');
+    const target=game.starter_cards.find(card=>card.ref_id==='009');
     target.rank=2;target.exp=840;target.skill_1_level=7;target.skill_2_level=0;
     game.gold=11580;game.exp=840;
     state.setDeck({...auth,deck_info:[{type:1,list:[target.inst_id,0,0,0]}]},{});

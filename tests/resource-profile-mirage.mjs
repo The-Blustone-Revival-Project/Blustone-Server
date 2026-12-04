@@ -3,11 +3,11 @@ import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,copyFileSync,rmSync} fr
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {prepareMirageProfile} from '../scripts/profiles/prepare-mirage.mjs';
+import {prepareMirageProfile} from './historical-resources/prepare-mirage.mjs';
 import {preflight} from '../scripts/resources/verify.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const file=path.join(root,'config/profiles/current-e6-materials.json');
+const file=path.join(root,'tests/fixtures/historical-game-data/current-e6-materials.json');
 const original=readFileSync(file),baseline=JSON.parse(original),before=structuredClone(baseline);
 const pins=JSON.parse(readFileSync(path.join(root,'resources/manifests/mirage-originals.json')));
 const imported=JSON.parse(readFileSync(path.join(root,'resources/manifests/imported-files.json')));
@@ -28,7 +28,7 @@ for(const key of stampKeys) assert.equal(candidate.env[key],'1634687');
 for(const [key,value] of Object.entries(baseline.env))
   if(!stampKeys.includes(key)&&key!=='BLUSTONE_PACKAGE_NAMES') assert.equal(candidate.env[key],value);
 assert.deepEqual(prepareMirageProfile(candidate),candidate);
-assert.deepEqual(JSON.parse(readFileSync(path.join(root,'config/profiles/current-e6-mirage.json'))),candidate);
+assert.deepEqual(JSON.parse(readFileSync(path.join(root,'tests/fixtures/historical-game-data/current-e6-mirage.json'))),candidate);
 assert.deepEqual(baseline,before,'Pure preparation must not alter its input');
 assert.deepEqual(readFileSync(file),original,'Preparation must preserve E6 baseline bytes');
 assert.equal(preflight(root,candidate),140);

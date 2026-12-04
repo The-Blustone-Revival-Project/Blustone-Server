@@ -4,21 +4,22 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
-import {prepareE10CompatibleProfile as prepare,writeE10CompatibleCandidate as write} from '../scripts/profiles/prepare-e10-compatible.mjs';
-import {restorationOriginals} from '../scripts/profiles/prepare-restoration.mjs';
-import {episode08Originals} from '../scripts/profiles/prepare-e8.mjs';
-import {episode09Originals} from '../scripts/profiles/prepare-e9.mjs';
-import {episode10Originals} from '../scripts/profiles/prepare-e10.mjs';
-import {FEVER_ORIGINAL} from '../scripts/profiles/prepare-restoration-fever.mjs';
+import {prepareE10CompatibleProfile as prepare,writeE10CompatibleCandidate as write} from './historical-resources/prepare-e10-compatible.mjs';
+import {restorationOriginals} from './historical-resources/prepare-restoration.mjs';
+import {episode08Originals} from './historical-resources/prepare-e8.mjs';
+import {episode09Originals} from './historical-resources/prepare-e9.mjs';
+import {episode10Originals} from './historical-resources/prepare-e10.mjs';
+import {FEVER_ORIGINAL} from './historical-resources/prepare-restoration-fever.mjs';
+import {assertInstalledCatalogue} from './historical-resources/installed-catalogue.mjs';
 import {preflight} from '../scripts/resources/verify.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),read=name=>JSON.parse(readFileSync(path.join(root,name),'utf8'));
 const outputName='current-e10-compatible-progression.json',environment={...process.env};
-const oldProfiles=new Map(readdirSync(path.join(root,'config/profiles')).filter(name=>name.endsWith('.json'))
-  .map(name=>[name,readFileSync(path.join(root,'config/profiles',name))]));
-const baseline=read('config/profiles/current-restoration-fever-compatible-progression.json'),before=structuredClone(baseline);
-const resource=read('config/profiles/current-e10.json'),resourceBefore=structuredClone(resource),candidate=prepare(baseline,{sourceProfiles:[]});
-assert.deepEqual(candidate,read('config/profiles/'+outputName));assert.equal(candidate.expectedPackages,210);
+const oldProfiles=new Map(readdirSync(path.join(root,'tests/fixtures/historical-game-data')).filter(name=>name.endsWith('.json'))
+  .map(name=>[name,readFileSync(path.join(root,'tests/fixtures/historical-game-data',name))]));
+const baseline=read('tests/fixtures/historical-game-data/current-restoration-fever-compatible-progression.json'),before=structuredClone(baseline);
+const resource=read('tests/fixtures/historical-game-data/current-e10.json'),resourceBefore=structuredClone(resource),candidate=prepare(baseline,{sourceProfiles:[]});
+assert.deepEqual(candidate,read('tests/fixtures/historical-game-data/'+outputName));assert.equal(candidate.expectedPackages,210);
 assert.equal(candidate.preparedOnly,true);assert.equal(candidate.resourceStamp,'1634695');assert.equal(preflight(root,candidate),210);
 const baseNames=baseline.env.BLUSTONE_PACKAGE_NAMES.split(','),resourceNames=resource.env.BLUSTONE_PACKAGE_NAMES.split(','),newNames=candidate.env.BLUSTONE_PACKAGE_NAMES.split(',');
 const missing=resourceNames.filter(name=>!baseNames.includes(name));assert.equal(missing.length,40);
@@ -37,26 +38,7 @@ for(const [name,bytes] of oldProfiles)if(/^current.*\.json$/.test(name)&&name!==
   const peer=JSON.parse(bytes);assert.ok(Number(fresh.resourceStamp)>Number(peer.resourceStamp??peer.env.BLUSTONE_RESOURCE_VERSION));
 }
 
-// Actual source bootstrap in isolated processes, without a TS/dist build,
-// sockets, accounts, save file or environment mutation in this process.
-const snapshot=profile=>{
-  const code=`import{starterReference,starterInventory,recruitBirthRanks}from'./src/bootstrap.ts';
-    import{HUNTER_TRACE_ITEMS,itemReference}from'./src/hunter-traces.ts';
-    console.log(JSON.stringify({refs:starterReference,inventory:starterInventory,births:recruitBirthRanks,eligible:HUNTER_TRACE_ITEMS,links:itemReference().trace}));`;
-  const result=spawnSync(process.execPath,['--import','tsx','--input-type=module','--eval',code],
-    {cwd:root,env:{...process.env,...profile.env},encoding:'utf8',timeout:30000,maxBuffer:2*1024*1024});
-  assert.equal(result.status,0,result.stderr);return JSON.parse(result.stdout);
-};
-const oldSnapshot=snapshot(baseline),newSnapshot=snapshot(candidate);
-assert.equal(oldSnapshot.refs.length,22);assert.equal(newSnapshot.refs.length,29);
-for(const ref of oldSnapshot.refs)assert.deepEqual(newSnapshot.refs.find(row=>row.base.id===ref.base.id),ref,'all adopted existing Hunter graphs/stats remain exact');
-const added=newSnapshot.refs.filter(row=>!oldSnapshot.refs.some(old=>old.base.id===row.base.id));
-assert.deepEqual(added.map(row=>row.base.id),['020','021','024','039','041','052','056']);
-for(const ref of added) {
-  assert.equal(ref.base.is_source,0);assert.equal(ref.stat[0].hp,'1000');assert.equal(ref.stat[0].atk,'100');assert.equal(ref.stat[0].def,'50');
-  assert.equal(ref.skill.length,5);assert.ok(ref.skill.every(slot=>slot.effect.length===0&&slot.cost===0),'new references retain explicit neutral mechanics');
-}
-assert.deepEqual({...newSnapshot,refs:oldSnapshot.refs},oldSnapshot,'art/reference expansion must not create inventory, births, exchange or acquisition authority');
+assertInstalledCatalogue(root, baseline, candidate, ['020','021','024','039','041','052','056']);
 const stamp=(profile,n)=>{profile.resourceStamp=String(n);for(const key of stampKeys)profile.env[key]=String(n);return profile;};
 assert.equal(prepare(stamp(structuredClone(baseline),1634900),{sourceProfiles:[]}).resourceStamp,'1634901');
 const peer=stamp(structuredClone(resource),1634800),advanced=prepare(candidate,{sourceProfiles:[peer]});
@@ -101,8 +83,8 @@ try {
   }
   const wrongResource=structuredClone(resource);wrongResource.env.BLUSTONE_PACKAGE_NAMES+=',CFE_PUB.jet';
   assert.throws(()=>prepare(baseline,{...options,resourceProfile:wrongResource}),/ordered|selection|complete/);
-  const sourceOnly=read('config/profiles/current-e9.json');assert.throws(()=>prepare(baseline,{...options,resourceProfile:sourceOnly}),/complete209/);
-  const command=path.join(root,'scripts/profiles/prepare-e10-compatible.mjs');
+  const sourceOnly=read('tests/fixtures/historical-game-data/current-e9.json');assert.throws(()=>prepare(baseline,{...options,resourceProfile:sourceOnly}),/complete209/);
+  const command=path.join(root,'tests/historical-resources/prepare-e10-compatible.mjs');
   const inspect=spawnSync(process.execPath,[command,'--inspect-only'],{cwd:dir,encoding:'utf8',timeout:20000});
   assert.equal(inspect.status,0,inspect.stderr);assert.equal(JSON.parse(inspect.stdout).inspectOnly,true);assert.equal(existsSync(path.join(dir,'config')),false);
   for(const args of [['--unknown'],['--inspect-only','--inspect-only'],['--inspect-only','--activate']]) {
@@ -114,5 +96,5 @@ try {
 assert.deepEqual(baseline,before);assert.deepEqual(resource,resourceBefore);
 assert.ok(Object.keys(process.env).length===Object.keys(environment).length&&Object.entries(environment).every(([key,value])=>process.env[key]===value),
   'Preparation must leave the process environment unchanged');
-for(const [name,bytes] of oldProfiles)assert.deepEqual(readFileSync(path.join(root,'config/profiles',name)),bytes,'every old and published candidate profile remains byte-exact');
-console.log('Compatible E10: exact170+40 ordered210/73 source pins, all adopted170 policies and22 references retained, seven neutral/unowned additions, fresh/future/idempotent/overflow/create-only/CLI/copy/ledger guards and real preflight PASS; inactive.');
+for(const [name,bytes] of oldProfiles)assert.deepEqual(readFileSync(path.join(root,'tests/fixtures/historical-game-data',name)),bytes,'every old and published candidate profile remains byte-exact');
+console.log('Compatible E10: exact170+40 ordered210/73 source pins, adopted historical policies and seven restored equipment sets, fresh/future/idempotent/overflow/create-only/CLI/copy/ledger guards and real preflight PASS; inactive.');

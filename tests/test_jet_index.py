@@ -85,6 +85,22 @@ class JetIndexTests(unittest.TestCase):
         nonfinite = bytearray(sprite);struct.pack_into("<f", nonfinite, 2, float("nan"))
         with self.assertRaises(ValueError): jet.index_jet(chunk("MRG001", bytes(nonfinite))+chunk(image_name,image))
 
+    def test_sprite_rectangle_list_after_images(self):
+        name = "TEX"
+        base = b"S2" + struct.pack("<10fIQii", *([0.0]*10), 1, jet.encode_name(name), 2, -3)
+        bounds = struct.pack("<I8i", 2, -149, 261, -149, 261, -8, -17, 22, 31)
+        texture = chunk(name, b"I2texture")
+        def project(tail):
+            return jet.index_jet(chunk("SPR",base + tail) + texture)["resources"][0]["s2projection"]
+        row = project(bounds)
+        self.assertEqual(row["image_name"],name)
+        self.assertEqual(row["auxiliary_count"],2)
+        self.assertEqual(row["rectangles"],[
+            {"left":-149,"top":261,"right":-149,"bottom":261},
+            {"left":-8,"top":-17,"right":22,"bottom":31}])
+        for wrong in [bounds[:-1], bounds+b"x", struct.pack("<I", jet.MAX_S2_RECTS+1)]:
+            self.assertFalse(project(wrong)["supported"])
+
     def test_unsupported_sprites_remain_indexed(self):
         short = jet.index_jet(chunk("ODD", b"S2short"))
         self.assertFalse(short["resources"][0]["s2projection"]["supported"])

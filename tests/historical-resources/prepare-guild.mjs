@@ -16,7 +16,7 @@ export function prepareGuildProfile(profile,{resourceRoot=root,originals,baselin
   const pins=originals??JSON.parse(readFileSync(path.join(resourceRoot,'resources/manifests/guild-originals.json'),'utf8'));
   if(!Array.isArray(pins)||pins.length!==1||pins[0].name!=='GUILD.jet') throw new Error('Invalid Guild original pin');
   const pin=pins[0],env=profile?.env;
-  const baseline=baselineNames??JSON.parse(readFileSync(path.join(root,'config/profiles/current-e6-materials.json'),'utf8')).env.BLUSTONE_PACKAGE_NAMES.split(',');
+  const baseline=baselineNames??JSON.parse(readFileSync(path.join(root,'tests/fixtures/historical-game-data/current-e6-materials.json'),'utf8')).env.BLUSTONE_PACKAGE_NAMES.split(',');
   if(!env||typeof env.BLUSTONE_PACKAGE_NAMES!=='string') throw new Error('Missing Guild baseline');
   const names=env.BLUSTONE_PACKAGE_NAMES.split(',');
   if(baseline.length!==139||new Set(names).size!==names.length||profile.expectedPackages!==names.length||
@@ -49,11 +49,11 @@ export function prepareGuildProfile(profile,{resourceRoot=root,originals,baselin
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   if(process.argv.slice(2).some(arg=>arg!=='--inspect-only')) throw new Error('Usage: prepare-guild.mjs [--inspect-only]');
-  const candidate=prepareGuildProfile(JSON.parse(readFileSync(path.join(root,'config/profiles/current-e6-materials.json'),'utf8')));
+  const candidate=prepareGuildProfile(JSON.parse(readFileSync(path.join(root,'tests/fixtures/historical-game-data/current-e6-materials.json'),'utf8')));
   const text=JSON.stringify(candidate,null,2)+'\n';
   if(process.argv.includes('--inspect-only')) console.log(text);
   else {
-    const file=path.join(root,'config/profiles/current-e6-guild.json');
+    const file=path.join(root,'tests/fixtures/historical-game-data/current-e6-guild.json');
     if(existsSync(file)) {if(readFileSync(file,'utf8')!==text) throw new Error('Existing Guild candidate differs; no overwrite or stamp regression');}
     else writeFileSync(file,text,{flag:'wx'});
     console.log('Prepared inactive Guild profile:140 packages/stamp'+candidate.resourceStamp);

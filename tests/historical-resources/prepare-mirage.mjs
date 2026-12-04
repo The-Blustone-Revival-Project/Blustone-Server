@@ -24,7 +24,7 @@ export function prepareMirageProfile(profile,{resourceRoot=root,originals}={}) {
     pins[i].destination!==`resources/runtime/assets/${name}`||
     pins[i].source!==`recovered-assets/phone-2026-09-18/extracted/split_PADResource/assets/${name}`))
     throw new Error('Invalid Mirage original pins');
-  const baseline=JSON.parse(readFileSync(path.join(root,'config/profiles/current-e6-materials.json'),'utf8')).env.BLUSTONE_PACKAGE_NAMES.split(',');
+  const baseline=JSON.parse(readFileSync(path.join(root,'tests/fixtures/historical-game-data/current-e6-materials.json'),'utf8')).env.BLUSTONE_PACKAGE_NAMES.split(',');
   const env=profile?.env;
   if(!env||typeof env.BLUSTONE_PACKAGE_NAMES!=='string') throw new Error('Missing Mirage baseline');
   const names=env.BLUSTONE_PACKAGE_NAMES.split(',');
@@ -60,11 +60,11 @@ export function prepareMirageProfile(profile,{resourceRoot=root,originals}={}) {
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   if(process.argv.slice(2).some(arg=>arg!=='--inspect-only')) throw new Error('Usage: prepare-mirage.mjs [--inspect-only]');
-  const candidate=prepareMirageProfile(JSON.parse(readFileSync(path.join(root,'config/profiles/current-e6-materials.json'),'utf8')));
+  const candidate=prepareMirageProfile(JSON.parse(readFileSync(path.join(root,'tests/fixtures/historical-game-data/current-e6-materials.json'),'utf8')));
   const text=JSON.stringify(candidate,null,2)+'\n';
   if(process.argv.includes('--inspect-only')) console.log(text);
   else {
-    const file=path.join(root,'config/profiles/current-e6-mirage.json');
+    const file=path.join(root,'tests/fixtures/historical-game-data/current-e6-mirage.json');
     if(existsSync(file)) {if(readFileSync(file,'utf8')!==text) throw new Error('Existing Mirage candidate differs; no overwrite or stamp regression');}
     else writeFileSync(file,text,{flag:'wx'});
     console.log('Prepared inactive Mirage profile:140 packages/stamp'+candidate.resourceStamp);

@@ -9,8 +9,8 @@ import type {Server} from 'node:http';
 import {repositoryPath} from '../src/paths.js';
 
 // Actual compiled app, no account/auth work, ephemeral loopback listener only.
-const profilePath=repositoryPath('config/profiles/current-restoration.json');
-const baselinePath=repositoryPath('config/profiles/current-e6-materials.json');
+const profilePath=repositoryPath('tests/fixtures/historical-game-data/current-restoration.json');
+const baselinePath=repositoryPath('tests/fixtures/historical-game-data/current-e6-materials.json');
 const profileBytes=readFileSync(profilePath),baselineBytes=readFileSync(baselinePath);
 const profile=JSON.parse(profileBytes.toString('utf8'));
 const baseline=JSON.parse(baselineBytes.toString('utf8'));

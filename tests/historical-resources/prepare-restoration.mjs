@@ -19,7 +19,7 @@ const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 function stamp(value) {
   if(typeof value!=='string'||!/^[1-9][0-9]*$/.test(value)||Number(value)>0x7fffffff)throw new Error('Invalid restoration signed32 stamp');return Number(value);
 }
-const baseline=()=>JSON.parse(readFileSync(path.join(root,'config/profiles/current-e6-materials.json'),'utf8'));
+const baseline=()=>JSON.parse(readFileSync(path.join(root,'tests/fixtures/historical-game-data/current-e6-materials.json'),'utf8'));
 
 /** Full import provenance:30 appended packs plus2 existing prerequisites.
  * Fixed manifest bytes establish identity before the independent ledger join. */
@@ -63,7 +63,7 @@ export function prepareRestorationProfile(profile,{resourceRoot=root,sourceProfi
     Object.keys(env).some(key=>!Object.hasOwn(canonical.env,key))||Object.keys(canonical.env).some(key=>!Object.hasOwn(env,key)))throw new Error('Restore separate original groups and baseline reference settings; no optional runtime flags');
   const pins=restorationOriginals();
   if(originals!==undefined&&JSON.stringify(originals)!==JSON.stringify(pins))throw new Error('Restoration manifest differs from source identity/provenance');
-  const sources=sourceProfiles??profileSources.map(([name])=>JSON.parse(readFileSync(path.join(root,'config/profiles',name+'.json'),'utf8')));
+  const sources=sourceProfiles??profileSources.map(([name])=>JSON.parse(readFileSync(path.join(root,'tests/fixtures/historical-game-data',name+'.json'),'utf8')));
   if(!Array.isArray(sources)||sources.length!==4)throw new Error('Invalid restoration source profiles');
   const stamps=stampKeys.map(key=>stamp(env[key]));if(profile.resourceStamp!==undefined)stamps.push(stamp(profile.resourceStamp));
   const sourceStamps=[];
@@ -95,7 +95,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   const candidate=prepareRestorationProfile(baseline()),pins=restorationOriginals();
   if(process.argv.includes('--inspect-only'))console.log(JSON.stringify(candidate,null,2));
   else {
-    const outputs=[['config/profiles/current-restoration.json',candidate],['resources/manifests/restoration-originals.json',pins]]
+    const outputs=[['tests/fixtures/historical-game-data/current-restoration.json',candidate],['resources/manifests/restoration-originals.json',pins]]
       .map(([file,value])=>[path.join(root,file),JSON.stringify(value,null,2)+'\n']);
     for(const [file,text] of outputs)if(existsSync(file)&&readFileSync(file,'utf8')!==text)throw new Error('Existing restoration candidate differs; refusing overwrite/stamp regression');
     for(const [file,text] of outputs)if(!existsSync(file))writeFileSync(file,text,{flag:'wx'});

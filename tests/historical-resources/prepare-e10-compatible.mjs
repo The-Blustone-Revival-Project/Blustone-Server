@@ -15,16 +15,16 @@ function stamps(profile) {
     values.some(value=>value!==values[0]))throw new Error('Compatible E10 requires coherent positive signed32 stamps');
   return values.map(Number);
 }
-const peers=()=>readdirSync(path.join(root,'config/profiles')).filter(name=>/^current.*\.json$/.test(name)&&name!==outputName+'.json')
-  .map(name=>read('config/profiles/'+name));
+const peers=()=>readdirSync(path.join(root,'tests/fixtures/historical-game-data')).filter(name=>/^current.*\.json$/.test(name)&&name!==outputName+'.json')
+  .map(name=>read('tests/fixtures/historical-game-data/'+name));
 const policies=env=>Object.fromEntries(Object.entries(env).filter(([key])=>key!=='BLUSTONE_PACKAGE_NAMES'&&!stampKeys.includes(key)));
 
 /** Pure inactive union. Both existing preparers validate original pins, source
  * ledgers and every preferred/fallback copy with isolated peer lists. Only this
  * new output gets a new globally fresh stamp; no existing profile is rewritten. */
 export function prepareE10CompatibleProfile(profile,{resourceRoot=root,sourceProfiles=peers(),
-  resourceProfile=read('config/profiles/current-e10.json'),ledger=read('resources/manifests/imported-files.json')}={}) {
-  const runtime=read('config/profiles/current-restoration-fever-compatible-progression.json');
+  resourceProfile=read('tests/fixtures/historical-game-data/current-e10.json'),ledger=read('resources/manifests/imported-files.json')}={}) {
+  const runtime=read('tests/fixtures/historical-game-data/current-restoration-fever-compatible-progression.json');
   const verifiedRuntime=prepareCompatibleRestorationFeverProfile(runtime,{resourceRoot,ledger,sourceProfiles:[]});
   const baseline=runtime.env.BLUSTONE_PACKAGE_NAMES.split(',');
   if(runtime.expectedPackages!==170||baseline.length!==170||new Set(baseline).size!==170||
@@ -65,8 +65,8 @@ export function writeE10CompatibleCandidate(candidate,destination) {
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   if(process.argv.slice(2).some(arg=>arg!=='--inspect-only')||process.argv.slice(2).length>1)
     throw new Error('Usage: prepare-e10-compatible.mjs [--inspect-only]');
-  const candidate=prepareE10CompatibleProfile(read('config/profiles/current-restoration-fever-compatible-progression.json'));
-  if(!process.argv.includes('--inspect-only'))writeE10CompatibleCandidate(candidate,path.join(root,'config/profiles/'+outputName+'.json'));
+  const candidate=prepareE10CompatibleProfile(read('tests/fixtures/historical-game-data/current-restoration-fever-compatible-progression.json'));
+  if(!process.argv.includes('--inspect-only'))writeE10CompatibleCandidate(candidate,path.join(root,'tests/fixtures/historical-game-data/'+outputName+'.json'));
   console.log(JSON.stringify({preparedOnly:true,packages:210,stamp:candidate.resourceStamp,missingOriginalGroups:40,
     nativeValidation:'PENDING',inspectOnly:process.argv.includes('--inspect-only')}));
 }

@@ -3,17 +3,17 @@ import {readFileSync,readdirSync,mkdtempSync,mkdirSync,copyFileSync,writeFileSyn
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {prepareCompatibleRestorationFeverProfile as prepare,writeCompatibleRestorationFeverCandidate as write} from '../scripts/profiles/prepare-restoration-fever-compatible.mjs';
-import {restorationOriginals} from '../scripts/profiles/prepare-restoration.mjs';
-import {FEVER_ORIGINAL} from '../scripts/profiles/prepare-restoration-fever.mjs';
+import {prepareCompatibleRestorationFeverProfile as prepare,writeCompatibleRestorationFeverCandidate as write} from './historical-resources/prepare-restoration-fever-compatible.mjs';
+import {restorationOriginals} from './historical-resources/prepare-restoration.mjs';
+import {FEVER_ORIGINAL} from './historical-resources/prepare-restoration-fever.mjs';
 import {preflight} from '../scripts/resources/verify.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const read=name=>JSON.parse(readFileSync(path.join(root,name),'utf8'));
-const oldProfiles=new Map(readdirSync(path.join(root,'config/profiles')).filter(name=>name.endsWith('.json'))
-  .map(name=>[name,readFileSync(path.join(root,'config/profiles',name))]));
-const baseline=read('config/profiles/current-e6-fever-compatible-progression.json');
-const resource=read('config/profiles/current-restoration-fever.json');
-const candidate=prepare(baseline,{sourceProfiles:[]}),saved=read('config/profiles/current-restoration-fever-compatible-progression.json');
+const oldProfiles=new Map(readdirSync(path.join(root,'tests/fixtures/historical-game-data')).filter(name=>name.endsWith('.json'))
+  .map(name=>[name,readFileSync(path.join(root,'tests/fixtures/historical-game-data',name))]));
+const baseline=read('tests/fixtures/historical-game-data/current-e6-fever-compatible-progression.json');
+const resource=read('tests/fixtures/historical-game-data/current-restoration-fever.json');
+const candidate=prepare(baseline,{sourceProfiles:[]}),saved=read('tests/fixtures/historical-game-data/current-restoration-fever-compatible-progression.json');
 const actualFresh=prepare(baseline);
 for(const [name,bytes] of oldProfiles)if(/^current.*\.json$/.test(name)&&name!=='current-restoration-fever-compatible-progression.json') {
   const peer=JSON.parse(bytes),stamp=Number(peer.resourceStamp??peer.env.BLUSTONE_RESOURCE_VERSION);
@@ -66,5 +66,5 @@ try {
   const wrongResource=structuredClone(resource);wrongResource.env.BLUSTONE_PACKAGE_NAMES+=',C024.jet';
   assert.throws(()=>prepare(baseline,{...options,resourceProfile:wrongResource}),/ordered|selection/);
 }finally{rmSync(dir,{recursive:true,force:true});}
-for(const [name,bytes] of oldProfiles)assert.deepEqual(readFileSync(path.join(root,'config/profiles',name)),bytes);
+for(const [name,bytes] of oldProfiles)assert.deepEqual(readFileSync(path.join(root,'tests/fixtures/historical-game-data',name)),bytes);
 console.log('Compatible restoration170: verified33 pins, exact140 runtime policies,170 original group order, all older profiles preserved, future/overflow/admission/ledger/copy/create-only guards passed; inactive.');

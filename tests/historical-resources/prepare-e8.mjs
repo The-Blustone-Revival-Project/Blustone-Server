@@ -35,8 +35,8 @@ function profileStamps(profile) {
   return values;
 }
 function peerProfiles() {
-  return readdirSync(path.join(repoRoot,'config/profiles')).filter(name=>/^current.*\.json$/.test(name)&&name!=='current-e8.json')
-    .map(name=>readJson('config/profiles/'+name));
+  return readdirSync(path.join(repoRoot,'tests/fixtures/historical-game-data')).filter(name=>/^current.*\.json$/.test(name)&&name!=='current-e8.json')
+    .map(name=>readJson('tests/fixtures/historical-game-data/'+name));
 }
 
 /** Pure inactive continuation of the reviewed169-group restoration selection.
@@ -44,7 +44,7 @@ function peerProfiles() {
  * No source profile, payload, server, environment or saved account is mutated. */
 export function prepareE8Profile(profile,{resourceRoot=repoRoot,sourceProfiles=peerProfiles(),originals=episode08Originals(),
   ledger=readJson('resources/manifests/imported-files.json')}={}) {
-  const baseline=readJson('config/profiles/current-restoration.json'),baseNames=baseline.env.BLUSTONE_PACKAGE_NAMES.split(',');
+  const baseline=readJson('tests/fixtures/historical-game-data/current-restoration.json'),baseNames=baseline.env.BLUSTONE_PACKAGE_NAMES.split(',');
   if(baseNames.length!==169||new Set(baseNames).size!==169||baseline.expectedPackages!==169)
     throw new Error('Restore the reviewed169-group source profile');
   stamp(profile?.resourceStamp,'declared E8 source resourceStamp');
@@ -96,8 +96,8 @@ export function writeE8Candidate(candidate,destination) {
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
-  const candidate=prepareE8Profile(readJson('config/profiles/current-restoration.json'));
-  const destination=path.join(repoRoot,'config/profiles/current-e8.json');
+  const candidate=prepareE8Profile(readJson('tests/fixtures/historical-game-data/current-restoration.json'));
+  const destination=path.join(repoRoot,'tests/fixtures/historical-game-data/current-e8.json');
   if(!process.argv.includes('--inspect-only'))writeE8Candidate(candidate,destination);
   console.log(JSON.stringify({preparedOnly:true,packages:candidate.expectedPackages,stamp:candidate.resourceStamp,
     addedOriginals:E8_ORIGINAL_NAMES.length,nativeValidation:'PENDING',inspectOnly:process.argv.includes('--inspect-only')}));

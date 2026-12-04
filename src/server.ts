@@ -1,3 +1,4 @@
+import "./server-game-data.js";
 import {MIRAGE_RESOURCE_SOURCES} from "./mirage-resources.js";
 import {MIRAGE_BACKGROUND_SOURCE} from "./mirage-backgrounds.js";
 import { repositoryPath } from "./paths.js";
@@ -28,18 +29,21 @@ export interface AppContext {
   routes: readonly RouteDefinition[];
 }
 
-interface ResourcePackage {
-  name: string;
+interface ResourceFile {
   packageName: string;
-  signature: string;
-  packageMd5: string;
-  size: number;
-  stamp: string;
-  step: number;
   filePath: string;
+  stamp: string;
   snapshotRaw?: Buffer;
   snapshotPayload?: Buffer;
   snapshotModified?: Date;
+}
+
+interface ResourcePackage extends ResourceFile {
+  name: string;
+  signature: string;
+  packageMd5: string;
+  size: number;
+  step: number;
 }
 
 const coreRoutes = new Set([
@@ -50,7 +54,7 @@ const coreRoutes = new Set([
   "/pv_account/register_push_token",
 ]);
 
-export function createApp(options: {guildFuelMode?:"disabled"|"local-requests";guildFuelRequestSeconds?:unknown; baseUrl?: string; catalogPath?: string; stateFile?: string; legacyCardIds?: boolean;guildChatMode?:"disabled"|"local-memory";publicChatMode?:"disabled"|"local-memory";dispatchMode?:"disabled"|"local-timed";dispatchPolicy?:unknown;dispatchInstantMode?:"disabled"|"local-entitled";dispatchSkipMode?:"disabled"|"local-manda-all"|"local-manda-sequential";
+export function createApp(options: {guildFuelMode?:"disabled"|"local-requests";guildFuelRequestSeconds?:unknown; baseUrl?: string; catalogPath?: string; stateFile?: string; legacyCardIds?: boolean;guildChatMode?:"disabled"|"local-memory";publicChatMode?:"disabled"|"local-memory";dispatchMode?:"disabled"|"local-timed"|"campaign-timed";dispatchPolicy?:unknown;dispatchInstantMode?:"disabled"|"local-entitled";dispatchSkipMode?:"disabled"|"local-manda-all"|"local-manda-sequential";
   rupeeShopMode?:"disabled"|"archive-2017-base-only"|"archive-2021-base-only";rupeeShopDailyLimit?:unknown;
   veteranGiftMode?:"disabled"|"local-points";veteranPointsPerTicket?:unknown;
   profileMode?:"disabled"|"archive-profile-projection";
@@ -86,6 +90,11 @@ export function createApp(options: {guildFuelMode?:"disabled"|"local-requests";g
     return resourceSnapshot.resources;
   };
   const resourceEnv=()=>resourceSnapshot?.env??process.env;
+  const findResource = (packageName: string): ResourceFile | undefined => {
+    const name = packageName.toLowerCase();
+    if (snapshotEnabled) return resources().find(item => item.packageName.toLowerCase() === name);
+    return resourceFiles(process.env, name)[0];
+  };
   const app = express();
   const routeDefinitions: RouteDefinition[] = [];
 
@@ -133,7 +142,7 @@ export function createApp(options: {guildFuelMode?:"disabled"|"local-requests";g
   });
   app.get(/^\/(?:cdn\/|resource\/|resources\/)?([^/]+\.jet)$/i, (req, res) => {
     const packageName = String(req.params[0] ?? "");
-    const resource = resources().find((item) => item.packageName.toLowerCase() === packageName.toLowerCase());
+    const resource = findResource(packageName);
     if (!resource) return res.status(404).json({ error: "resource package not found", package: packageName });
     res.type("application/octet-stream");
     if(resource.snapshotRaw)return sendFileSnapshot(req,res,resource.snapshotRaw,resource.snapshotModified!,resource.filePath);
@@ -146,7 +155,7 @@ export function createApp(options: {guildFuelMode?:"disabled"|"local-requests";g
   });
   app.get(/^\/(?:cdn\/|resource\/|resources\/)?([A-Za-z0-9_.-]+)_([0-9]+)\.pkg$/i, (req, res) => {
     const packageName = `${String(req.params[0] ?? "")}.jet`;
-    const resource = resources().find((item) => item.packageName.toLowerCase() === packageName.toLowerCase());
+    const resource = findResource(packageName);
     if (!resource) return res.status(404).json({ error: "resource package not found", package: packageName });
     res.type("application/octet-stream");
     if(resource.snapshotPayload) {
@@ -155,7 +164,7 @@ export function createApp(options: {guildFuelMode?:"disabled"|"local-requests";g
       return sendFileSnapshot(req,res,resource.snapshotPayload,resource.snapshotModified!,resource.filePath);
     }
     if (["empty", "wrap", "pkgi1", "pkgi1-tree"].includes(process.env.BLUSTONE_PACKAGE_MODE ?? "")) {
-      return sendBufferWithRange(req, res, packagePayload(resource));
+      return sendBufferWithRange(req, res, packagePayload(resource).bytes);
     }
     return res.sendFile(resource.filePath, { acceptRanges: true, dotfiles: "deny" }, (error) => {
       const statusCode = typeof (error as { statusCode?: unknown } | undefined)?.statusCode === "number"
@@ -271,7 +280,7 @@ function verifyMirageRuntimePackages() {
   }
 }
 
-function resourcePackages(env: NodeJS.ProcessEnv = process.env, retain = false): ResourcePackage[] {
+function resourceFiles(env: NodeJS.ProcessEnv, requestedName?: string): ResourceFile[] {
   const packageDirectory = path.resolve(
     env.BLUSTONE_PACKAGE_DIR
       ?? repositoryPath("resources", "runtime", "packages"),
@@ -285,31 +294,38 @@ function resourcePackages(env: NodeJS.ProcessEnv = process.env, retain = false):
     ? path.resolve(env.BLUSTONE_RESOURCE_ASSET_DIR)
     : undefined;
   return names.flatMap((packageName) => {
+    if (requestedName !== undefined && packageName.toLowerCase() !== requestedName) return [];
     const bundledPath = path.join(packageDirectory, packageName);
     const assetPath = assetDirectory ? path.join(assetDirectory, packageName) : undefined;
     const filePath = existsSync(bundledPath) ? bundledPath : (assetPath ?? bundledPath);
     if (!existsSync(filePath) || !statSync(filePath).isFile()) return [];
-    const sourceBytes = readFileSync(filePath);
-    const bytes = packagePayload({ filePath, stamp }, env, retain ? sourceBytes : undefined);
-    return [{
+    return [{packageName, filePath, stamp}];
+  });
+}
+
+function resourcePackages(env: NodeJS.ProcessEnv = process.env, retain = false): ResourcePackage[] {
+  return resourceFiles(env).map(({packageName, filePath, stamp}) => {
+    const {raw, bytes} = packagePayload({filePath, stamp}, env);
+    return {
       name: packageName.slice(0, -4),
       packageName,
       // The manifest's `sign` is validated after unpacking against the
       // inner `.jet` file. The download `size`, however, is the byte size of
       // the outer `.pkg` response. Keeping these distinct is required once
       // the native PKGI v1 container is enabled.
-      signature: createHash("md5").update(sourceBytes).digest("hex").toUpperCase(),
+      signature: createHash("md5").update(raw).digest("hex").toUpperCase(),
       packageMd5: createHash("md5").update(bytes).digest("hex").toUpperCase(),
       size: bytes.length,
       stamp,
       step: 0,
       filePath,
-      ...(retain ? {snapshotRaw:sourceBytes,snapshotPayload:bytes,snapshotModified:statSync(filePath).mtime} : {}),
-    }];
+      ...(retain ? {snapshotRaw:raw,snapshotPayload:bytes,snapshotModified:statSync(filePath).mtime} : {}),
+    };
   });
 }
 
-function packagePayload(resource: Pick<ResourcePackage, "filePath" | "stamp">, env: NodeJS.ProcessEnv = process.env, sourceBytes?: Buffer): Buffer {
+function packagePayload(resource: Pick<ResourcePackage, "filePath" | "stamp">, env: NodeJS.ProcessEnv = process.env) {
+  const sourceBytes = readFileSync(resource.filePath);
   if (env.BLUSTONE_PACKAGE_MODE === "empty") {
     const header = Buffer.alloc(20);
     const stamp = Number(resource.stamp) || 0;
@@ -318,10 +334,10 @@ function packagePayload(resource: Pick<ResourcePackage, "filePath" | "stamp">, e
     header.writeUInt32LE(0, 8);
     header.writeUInt32LE(0, 12);
     header.writeUInt32LE(0, 16);
-    return header;
+    return {bytes:header, raw:sourceBytes};
   }
   if (env.BLUSTONE_PACKAGE_MODE === "pkgi1") {
-    const payload = (sourceBytes ?? readFileSync(resource.filePath));
+    const payload = sourceBytes;
     const name = Buffer.from(path.basename(resource.filePath), "utf8");
     const stamp = Number(resource.stamp) || 0;
     const header = Buffer.alloc(20);
@@ -340,7 +356,8 @@ function packagePayload(resource: Pick<ResourcePackage, "filePath" | "stamp">, e
     name.copy(record, 1);
     record.writeUInt32LE(payload.length, 1 + name.length);
     record.writeUInt32LE(header.length + recordLength, 5 + name.length);
-    return Buffer.concat([header, record, payload]);
+    const bytes = Buffer.concat([header, record, payload]);
+    return {bytes, raw:bytes.subarray(header.length + record.length)};
   }
   if (env.BLUSTONE_PACKAGE_MODE === "pkgi1-tree") {
     const entries = packageTreeEntries(resource.filePath, env, sourceBytes);
@@ -368,10 +385,16 @@ function packagePayload(resource: Pick<ResourcePackage, "filePath" | "stamp">, e
       records.push(record);
       offset += entry.payload.length;
     }
-    return Buffer.concat([header, ...records, ...entries.map((entry) => entry.payload)]);
+    const bytes = Buffer.concat([header, ...records, ...entries.map(entry => entry.payload)]);
+    // Ordinary and folded JETs occupy the first payload. UI database trees
+    // contain unpacked members instead, so their raw JET is stored separately.
+    const firstOffset = header.length + tableLength;
+    const raw = entries[0]?.payload === sourceBytes
+      ? bytes.subarray(firstOffset, firstOffset + sourceBytes.length) : sourceBytes;
+    return {bytes, raw};
   }
   if (env.BLUSTONE_PACKAGE_MODE === "wrap") {
-    const payload = (sourceBytes ?? readFileSync(resource.filePath));
+    const payload = sourceBytes;
     const name = Buffer.from(path.basename(resource.filePath), "utf8");
     const header = Buffer.alloc(20);
     const stamp = Number(resource.stamp) || 0;
@@ -388,9 +411,10 @@ function packagePayload(resource: Pick<ResourcePackage, "filePath" | "stamp">, e
     record.writeUInt32LE(payload.length, 5 + name.length);
     record.writeUInt32LE(payload.length, 9 + name.length);
     record.writeUInt32LE(0, 13 + name.length);
-    return Buffer.concat([header, record, payload]);
+    const bytes = Buffer.concat([header, record, payload]);
+    return {bytes, raw:bytes.subarray(header.length + record.length)};
   }
-  return (sourceBytes ?? readFileSync(resource.filePath));
+  return {bytes:sourceBytes, raw:sourceBytes};
 }
 
 interface PackageEntry {
@@ -668,7 +692,9 @@ function sendResponse(req: Request, res: Response, state: ServerState, payload: 
       if (process.env.BLUSTONE_DUMP_RESPONSES === "1" ||
           (process.env.BLUSTONE_DUMP_CARD_REFERENCE === "1" && req.path === "/reference/GetCard") ||
           /GetMonster|GetTargetStageMonster|mission\/(Start|Complete)/.test(req.path)) {
-        console.info(`secure response-body ${req.path} ${JSON.stringify(payload)}`);
+        const privateMail = /^\/message\/Get(?:Sent|Received)List\/?$/i.test(req.path);
+        const body = privateMail ? JSON.stringify(payload,(key,value)=>key==="content" ? undefined : value) : JSON.stringify(payload);
+        console.info(`secure response-body ${req.path} ${body}`);
       }
       console.info(`secure response ${req.path} plaintext_bytes=${Buffer.byteLength(JSON.stringify(payload), "utf8")} ciphertext_bytes=${secure.body.length}`);
       return res
@@ -776,12 +802,5 @@ export function startServer(port = Number(process.env.BLUSTONE_PORT ?? 8080), ho
 }
 
 if (process.argv[1]?.endsWith("server.ts") || process.argv[1]?.endsWith("server.js")) {
-  // The executable is normally launched by start-local.mjs after profile
-  // selection/preflight. Bare execution otherwise advertises the two-package
-  // protocol fixture, which is not a playable installation.
-  if (!process.env.BLUSTONE_PACKAGE_NAMES?.trim()) {
-    console.error("No game resource profile is configured. Run npm run setup, then npm start (or npm start -- --profile NAME). " +
-      "Direct server execution requires an explicit resource configuration; createApp remains available for protocol fixtures.");
-    process.exitCode = 1;
-  } else startServer();
+  startServer();
 }

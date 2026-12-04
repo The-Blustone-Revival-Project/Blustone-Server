@@ -22,7 +22,8 @@ export function requestLogging(): RequestHandler {
         : "";
     const safeBody = body && typeof body === "object" && !Buffer.isBuffer(body)
       ? Object.fromEntries(Object.entries(body as Record<string, unknown>)
-        .filter(([key]) => !/(token|secret|password|signature|cookie|authorization|otp|vs_token)/i.test(key))
+        .filter(([key]) => !(req.path.toLowerCase().replace(/\/$/,"") === "/message/send" && key === "content") &&
+          !/(token|secret|password|signature|cookie|authorization|otp|vs_token)/i.test(key))
         .map(([key, value]) => [key, String(value).slice(0, 160)]))
       : {};
     const headerNames = Object.keys(req.headers).filter((name) => !/(authorization|token|secret|signature|cookie)/i.test(name)).sort().join(",");

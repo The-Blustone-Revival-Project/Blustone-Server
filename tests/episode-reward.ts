@@ -9,107 +9,43 @@ import { gameResponse } from "../src/game-routes.js";
 const dir = mkdtempSync(path.join(os.tmpdir(), "blustone-episode-reward-"));
 try {
   const file = path.join(dir, "state.json");
-  const flag = process.env.BLUSTONE_LAB_EPISODE_MANDA_DISPLAY;
-  const currencyFlag = process.env.BLUSTONE_LAB_EPISODE_SHOP_CURRENCY_DISPLAY;
-  const couponFlag = process.env.BLUSTONE_LAB_EPISODE_COUPON_DISPLAY;
-  try {
-    delete process.env.BLUSTONE_LAB_EPISODE_MANDA_DISPLAY;
-    delete process.env.BLUSTONE_LAB_EPISODE_SHOP_CURRENCY_DISPLAY;
-    delete process.env.BLUSTONE_LAB_EPISODE_COUPON_DISPLAY;
-    const plain = new ServerState("http://localhost");
-    process.env.BLUSTONE_LAB_EPISODE_MANDA_DISPLAY = "1";
-    const preview = new ServerState("http://localhost");
-    const wire = (s: ServerState) => (gameResponse(s, "/reference/GetItem", {}) as any).ret_data;
-    const baseline = wire(plain);
-    assert.equal(baseline.item.some((row: { id: string }) => row.id === "FMD1"), false);
-    const projected = wire(preview);
-    assert.deepEqual(projected.item.at(-1), {
-      id: "FMD1", name: "Free Manda", desc: "", thumbnail_id: "IT_FMD_S",
-      rank: 1, use_type: 0, effect: "", sell_price: 0, collect_qty: 0,
-    });
-    projected.item.pop();
-    assert.deepEqual(projected, baseline);
-    assert.deepEqual(preview.itemReferenceRows(), baseline);
-    delete process.env.BLUSTONE_LAB_EPISODE_MANDA_DISPLAY;
-    process.env.BLUSTONE_LAB_EPISODE_SHOP_CURRENCY_DISPLAY = "1";
-    const currencyPreview = new ServerState("http://localhost");
-    const currencyWire = wire(currencyPreview);
-    assert.deepEqual(currencyWire.item.splice(-2).map(({ id, thumbnail_id }: { id: string; thumbnail_id: string }) =>
-      [id, thumbnail_id]), [["EM02", "UI_ITM_95"], ["LCOIN", "IT_RC_S"]]);
-    assert.deepEqual(currencyWire, baseline);
-    assert.deepEqual(currencyPreview.itemReferenceRows(), baseline);
-    const owner = currencyPreview.registerGuest({ device_id: "currency-preview" }, {}).ret_data as { otp: string };
-    const game = currencyPreview.gameFor(currencyPreview.accountFor(owner, {}));
-    for (const chapterId of ["E12", "E13"]) {
-      for (const id of episodeStoryIds(episodeChapters.get(chapterId)!))
-        assert.equal(currencyPreview.episodeAction("/episode/Read", { ...owner, id }, {}).result_code, 1);
-      const before = JSON.stringify(game);
-      assert.notEqual(currencyPreview.episodeAction("/episode/Reward", { ...owner, id: chapterId }, {}).result_code, 1);
-      assert.equal(JSON.stringify(game), before);
+  const referenceState = new ServerState("http://localhost");
+  const wire = (game: ServerState) => (gameResponse(game, "/reference/GetItem", {}) as any).ret_data;
+  const baseline = wire(referenceState);
+  const published = new Map<string, {thumbnail_id:string;use_type:number;collect_qty:number}>(baseline.item.map((row:any) => [row.id,row]));
+  for (const chapter of episodeChapters.values()) for (const {ref_id} of chapter.reward?.item ?? []) {
+    assert.ok(published.get(ref_id)?.thumbnail_id, ref_id);
+  }
+  assert.equal(published.get("FMD1")?.thumbnail_id, "IT_FMD_S");
+  assert.equal(published.get("EM02")?.thumbnail_id, "UI_ITM_95");
+  assert.equal(published.get("LCOIN")?.thumbnail_id, "IT_RC_S");
+  const previewFlags = ["BLUSTONE_LAB_EPISODE_MANDA_DISPLAY","BLUSTONE_LAB_EPISODE_SHOP_CURRENCY_DISPLAY","BLUSTONE_LAB_EPISODE_COUPON_DISPLAY"];
+  for (const flag of previewFlags) {
+    const prior = process.env[flag];
+    process.env[flag] = "1";
+    try { assert.deepEqual(wire(new ServerState("http://localhost")), baseline); }
+    finally {
+      if (prior === undefined) delete process.env[flag];
+      else process.env[flag] = prior;
     }
-    delete process.env.BLUSTONE_LAB_EPISODE_SHOP_CURRENCY_DISPLAY;
-    process.env.BLUSTONE_LAB_EPISODE_COUPON_DISPLAY = "1";
-    const couponPreview = new ServerState("http://localhost");
-    const couponWire = wire(couponPreview);
-    const couponRows = couponWire.item.splice(-7);
-    assert.deepEqual(couponRows.map(({ id, thumbnail_id }: { id: string; thumbnail_id: string }) =>
-      [id, thumbnail_id]), [
-      ["GC10", "IT_10FREE_S"], ["GC11", "IT_4HQ_S"], ["GC9", "IT_3SE_S"], ["GC12", "IT_4SE_S"],
-      ["GC2", "IT_HQ_S"], ["GC7", "IT_2HQ_S"], ["GC8", "IT_3HQ_S"],
-    ]);
-    for (const row of couponRows) {
-      assert.equal(row.use_type, 0);
-      assert.equal(row.sell_price, 0);
-      assert.equal(row.effect, "");
-    }
-    assert.deepEqual(couponWire, baseline);
-    assert.deepEqual(couponPreview.itemReferenceRows(), baseline);
-    const couponOwner = couponPreview.registerGuest({ device_id: "coupon-preview" }, {}).ret_data as { otp: string };
-    const couponGame = couponPreview.gameFor(couponPreview.accountFor(couponOwner, {}));
-    for (const [inst_id, ref_id] of [[900001, "GC9"], [900002, "GC12"]] as const) {
-      couponGame.items.push({ inst_id, ref_id, qty: 1, lock: 0 });
+  }
+  const couponOwner = referenceState.registerGuest({device_id:"coupon-reference-owner"},{}).ret_data as {otp:string};
+  const couponGame = referenceState.gameFor(referenceState.accountFor(couponOwner,{}));
+  for (const {ref_id,type} of [{ref_id:"GC2",type:1},{ref_id:"GC8",type:4}]) {
+    const inst_id = couponGame.next_item_inst_id++;
+    couponGame.items.push({inst_id,ref_id,qty:1,lock:1});
+    const packet = {...couponOwner,gacha_type:type,item_inst_id:String(inst_id),cnt:1};
+    for (const input of [packet,{...packet,item_inst_id:String(inst_id+1)},{...packet,cnt:11}]) {
       const before = JSON.stringify(couponGame);
-      const reply = gameResponse(couponPreview, "/world/UseItem",
-        { ...couponOwner, inst_id: String(inst_id), target_ref_id: "003" }, {});
-      assert.notEqual(reply.result_code, 1);
-      assert.equal(JSON.stringify(couponGame), before);
+      assert.equal((referenceState.gachaPremium(input,{}).ret_data as {error_code:string}).error_code, "GACHA_COUPON_UNRECONSTRUCTED");
+      assert.equal(JSON.stringify(couponGame),before);
     }
-    for (const [chapterId, refId, itemInstId, gachaType] of [
-      ["E01", "GC2", 900003, 1], ["E04", "GC8", 900004, 4],
-    ] as const) {
-      couponGame.items.push({ inst_id: itemInstId, ref_id: refId, qty: 1, lock: 0 });
-      for (const id of episodeStoryIds(episodeChapters.get(chapterId)!))
-        assert.equal(couponPreview.episodeAction("/episode/Read", { ...couponOwner, id }, {}).result_code, 1);
-      const before = JSON.stringify(couponGame);
-      assert.notEqual(couponPreview.episodeAction("/episode/Reward", { ...couponOwner, id: chapterId }, {}).result_code, 1);
-      const redeem = couponPreview.gachaPremium({
-        ...couponOwner, gacha_type: gachaType, item_inst_id: String(itemInstId), cnt: 1,
-      }, {}).ret_data as { error_code: string };
-      assert.equal(redeem.error_code, "GACHA_COUPON_UNRECONSTRUCTED");
-      assert.equal(JSON.stringify(couponGame), before);
-    }
-    for (const [chapterId, gacha_type] of [["E16", 7], ["E17", 8]] as const) {
-      for (const id of episodeStoryIds(episodeChapters.get(chapterId)!))
-        assert.equal(couponPreview.episodeAction("/episode/Read", { ...couponOwner, id }, {}).result_code, 1);
-      const before = JSON.stringify(couponGame);
-      assert.notEqual(couponPreview.episodeAction("/episode/Reward", { ...couponOwner, id: chapterId }, {}).result_code, 1);
-      const redeem = couponPreview.gachaPremium({ ...couponOwner, gacha_type, cnt: 1 }, {}).ret_data as { error_code: string };
-      assert.equal(redeem.error_code, "GACHA_COUPON_UNRECONSTRUCTED");
-      assert.equal(JSON.stringify(couponGame), before);
-    }
-  } finally {
-    if (flag === undefined) delete process.env.BLUSTONE_LAB_EPISODE_MANDA_DISPLAY;
-    else process.env.BLUSTONE_LAB_EPISODE_MANDA_DISPLAY = flag;
-    if (currencyFlag === undefined) delete process.env.BLUSTONE_LAB_EPISODE_SHOP_CURRENCY_DISPLAY;
-    else process.env.BLUSTONE_LAB_EPISODE_SHOP_CURRENCY_DISPLAY = currencyFlag;
-    if (couponFlag === undefined) delete process.env.BLUSTONE_LAB_EPISODE_COUPON_DISPLAY;
-    else process.env.BLUSTONE_LAB_EPISODE_COUPON_DISPLAY = couponFlag;
   }
   let state = new ServerState("http://localhost", file);
   const auth = state.registerGuest({ device_id: "episode-reward" }, {}).ret_data as { otp: string };
   let game = state.gameFor(state.accountFor(auth, {}));
   const act = (verb: string, id: string) => state.episodeAction(`/episode/${verb}`, { ...auth, id }, {}) as any;
-  const unresolvedRewards: [string, [string, number][]][] = [
+  const itemRewards: [string, [string, number][]][] = [
     ["E01", [["GC2", 3]]],
     ["E03", [["GC3", 3], ["GC4", 3]]],
     ["E04", [["GC8", 1]]],
@@ -126,17 +62,32 @@ try {
     ["E16", [["GC10", 1]]],
     ["E17", [["GC11", 1]]],
   ];
-  for (const [chapterId, rewards] of unresolvedRewards) {
-    const unresolved = episodeChapters.get(chapterId)!;
-    assert.deepEqual(unresolved.reward?.item, rewards.map(([ref_id, qty]) => ({ ref_id, qty })), chapterId);
-    for (const id of episodeStoryIds(unresolved)) assert.equal(act("Read", id).result_code, 1);
+  for (const [chapterId, rewards] of itemRewards) {
+    const chapter = episodeChapters.get(chapterId)!;
+    assert.deepEqual(chapter.reward?.item, rewards.map(([ref_id, qty]) => ({ ref_id, qty })), chapterId);
+    assert.notEqual(act("Reward", chapterId).result_code, 1, "Published items still require the chapter clears");
+    for (const id of episodeStoryIds(chapter)) assert.equal(act("Read", id).result_code, 1);
     assert.equal(act("Read", chapterId).result_code, 1);
-    const beforeClaim = JSON.stringify(game);
-    const savedBeforeClaim = readFileSync(file);
-    assert.notEqual(act("Reward", chapterId).result_code, 1);
-    assert.equal(JSON.stringify(game), beforeClaim, "An unresolved reward must preserve stock, wallets and markers");
-    assert.deepEqual(readFileSync(file), savedBeforeClaim, "A refused reward does not rewrite the completed chapter save");
+    if (rewards.length > 1) {
+      const full = {inst_id:game.next_item_inst_id,ref_id:rewards[1][0],qty:0xffffffff,lock:0};
+      game.items.push(full);
+      game.next_item_inst_id++;
+      const snapshot = JSON.stringify(game);
+      const bytes = readFileSync(file);
+      assert.notEqual(act("Reward", chapterId).result_code,1);
+      assert.equal(JSON.stringify(game),snapshot);
+      assert.deepEqual(readFileSync(file),bytes);
+      game.items.pop();
+      game.next_item_inst_id--;
+    }
+    const claimed = act("Reward", chapterId);
+    assert.equal(claimed.result_code, 1, chapterId);
+    assert.deepEqual(claimed.ret_data.item.map(({ref_id,added}:any) => [ref_id,added]),rewards);
+    const settled = readFileSync(file);
+    assert.deepEqual(act("Reward", chapterId).ret_data.item, []);
+    assert.deepEqual(readFileSync(file),settled,"A settled chapter cannot award again");
   }
+
   const chapter = episodeChapters.get("E05")!;
   assert.deepEqual(chapter.reward?.item, [{ ref_id: "AIRSHIP_TICKET", qty: 20 }], "original shipped quantity");
   const storyIds = episodeStoryIds(chapter);
@@ -171,13 +122,13 @@ try {
   noCapsule.push({ inst_id: capsule.inst_id + 10, ref_id: "AP1", qty: 1, lock: 0 });
   game.items = noCapsule;
   const originalNext = game.next_item_inst_id;
-  assert.ok(game.items[0].inst_id > originalNext, "Fixture contains a higher existing ID without an exact collision");
+  assert.ok(game.items.at(-1)!.inst_id > originalNext, "Fixture contains a higher existing ID without an exact collision");
   const staleAllocator = JSON.stringify(game);
   const staleSave = readFileSync(file, "utf8");
   assert.notEqual(act("Reward", "E05").result_code, 1);
   assert.equal(JSON.stringify(game), staleAllocator, "A stale allocator cannot insert an out-of-order item");
   assert.equal(readFileSync(file, "utf8"), staleSave);
-  game.next_item_inst_id = game.items[0].inst_id;
+  game.next_item_inst_id = game.items.at(-1)!.inst_id;
   const collision = JSON.stringify(game);
   assert.notEqual(act("Reward", "E05").result_code, 1); assert.equal(JSON.stringify(game), collision);
   game.items.pop();
@@ -232,18 +183,19 @@ try {
   assert.deepEqual(allocate(allocationRestart).ret_data.item, []);
   assert.deepEqual(readFileSync(allocationFile), allocatedBytes);
   const before = JSON.stringify({ ...game, items: null, episode_progress: null });
-  for (const id of ["E01", "r_E05", "EV05", "E99"]) assert.notEqual(act("Reward", id).result_code, 1);
+  for (const id of ["r_E05", "EV05", "E99"]) assert.notEqual(act("Reward", id).result_code, 1);
   const claimed = act("Reward", "E05");
   assert.equal(claimed.result_code, 1);
   assert.deepEqual(claimed.ret_data.item, [{ inst_id: capsule.inst_id, ref_id: "AIRSHIP_TICKET", added: 20 }]);
   assert.equal(claimed.ret_data.user, null); assert.equal(capsule.qty, 23);
   assert.equal(JSON.stringify({ ...game, items: null, episode_progress: null }), before);
-  assert.deepEqual(game.episode_progress.reward_ids, ["E05"]);
+  assert.deepEqual(game.episode_progress.reward_ids, [...itemRewards.map(([id]) => id), "E05"]);
   state = new ServerState("http://localhost", file); game = state.gameFor(state.accountFor(auth, {}));
   const saved = JSON.stringify(game);
   assert.deepEqual(act("Reward", "E05").ret_data.item, [], "lost-response retry cannot repeat native additive receipt");
   assert.equal(JSON.stringify(game), saved);
-  assert.deepEqual((state.episodeAction("/episode/GetLog", auth, {}) as any).ret_data.reward_log, [{ id: "E05" }]);
+  const expectedRewardLog = [...itemRewards.map(([id]) => id), "E05"].sort().map(id => ({id}));
+  assert.deepEqual((state.episodeAction("/episode/GetLog", auth, {}) as any).ret_data.reward_log, expectedRewardLog);
   const other = state.registerGuest({ device_id: "episode-reward-other" }, {}).ret_data as { otp: string };
   const otherPvid = state.accountFor(other, {}).pvid;
   const mismatched = state.episodeAction("/episode/Reward", { ...auth, pvid: otherPvid, id: "E05" }, {}) as any;

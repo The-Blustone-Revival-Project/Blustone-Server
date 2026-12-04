@@ -5,6 +5,7 @@ import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {spawnSync} from "node:child_process";
+import {ordinaryChance,checkFourthSkill,checkFifthSkill,checkRankThreeAura} from "./helpers/ordinary-skills.js";
 import {repositoryPath} from "../src/paths.js";
 
 // Load an inactive reference profile only in this disposable process. No live
@@ -15,7 +16,7 @@ const realNow=Date.now,savedEnv={...process.env};Date.now=()=>1_800_000_000_000;
 let server:ReturnType<typeof createServer>|undefined;
 try {
   for(const key of Object.keys(process.env))if(key.startsWith("BLUSTONE_"))delete process.env[key];
-  const profilePath=repositoryPath("config/profiles/current-later-episodes.json"),profileBytes=readFileSync(profilePath);
+  const profilePath=repositoryPath("tests/fixtures/historical-game-data/current-later-episodes.json"),profileBytes=readFileSync(profilePath);
   const baseline=JSON.parse(profileBytes.toString("utf8"));
   assert.equal(baseline.expectedPackages,280);assert.equal(baseline.env.BLUSTONE_MATERIAL_SKILL_PROFILE,"episode-indexed-expanded-projection");
   const candidate={...baseline,env:{...baseline.env,BLUSTONE_MATERIAL_SKILL_PROFILE:"episode-indexed-later-projection"}};
@@ -24,16 +25,19 @@ try {
     import assert from 'node:assert/strict';
     import {copyFileSync,readFileSync} from 'node:fs';
     import {ServerState} from './${moduleRoot}src/state.${extension}';
-    import {starterReference} from './${moduleRoot}src/bootstrap.${extension}';
+    import {starterReference,cardInstance} from './${moduleRoot}src/bootstrap.${extension}';
+    import {mergeCardBook} from './${moduleRoot}src/game.${extension}';
+    import {withPaidHunter} from './${moduleRoot}tests/hunter-recruitment-fixture.${extension}';
     Date.now=()=>1800000000000;
     const state=new ServerState('http://localhost',${JSON.stringify(file)});
     const auth=[0,1,2].map(i=>state.registerGuest({device_id:'material-expanded-'+i},{}).ret_data);
-    process.env.BLUSTONE_RECRUIT_CARD='049';
-    const paidBright=state.gachaPremium({...auth[0],cnt:1,item_inst_id:0},{});
-    assert.equal(paidBright.result_code,1);assert.equal(paidBright.ret_data.card.rank,3);assert.equal(paidBright.ret_data.card.ref_id,'049');
     const game=state.gameFor(state.accountFor(auth[0],{}));
+    game.gacha_free_qty=60;
+    const paidBright=await withPaidHunter('049',()=>state.gachaPremium({...auth[0],cnt:1,item_inst_id:0},{}));
+    assert.equal(paidBright.result_code,1);assert.equal(paidBright.ret_data.card.rank,3);assert.equal(paidBright.ret_data.card.ref_id,'049');
     game.gold=13579;game.starter_cards[0].exp=610;game.starter_cards[0].skill_1_level=7;
-    const mowgli=game.starter_cards.find(c=>c.ref_id==='002');assert.equal(mowgli.rank,1);mowgli.exp=520;
+    const mowgli={...cardInstance(game.starter_cards[1].inst_id,'002',1),exp:520};
+    game.starter_cards[1]=mowgli;game.card_book=mergeCardBook(game.card_book,[mowgli]);
     game.decks[0].list=[mowgli.inst_id,game.starter_cards[0].inst_id,paidBright.ret_data.card.inst_id,0,0];
     game.stage_stars.n_01_01=3;
     for(let i=1;i<auth.length;i++){
@@ -43,9 +47,8 @@ try {
     state.persist();
     copyFileSync(${JSON.stringify(file)},${JSON.stringify(drawFile)});
     const drawState=new ServerState('http://localhost',${JSON.stringify(drawFile)});
-    process.env.BLUSTONE_RECRUIT_CARD='008';
-    const paid=drawState.gachaPremium({...auth[0],cnt:1,item_inst_id:0},{});
-    assert.equal(paid.result_code,1);assert.equal(paid.ret_data.card.ref_id,'008');assert.equal(paid.ret_data.card.rank,1);
+    const paid=await withPaidHunter('008',()=>drawState.gachaPremium({...auth[0],cnt:1,item_inst_id:0},{}));
+    assert.equal(paid.result_code,1);assert.equal(paid.ret_data.card.ref_id,'008');assert.equal(paid.ret_data.card.rank,3);
     console.log(JSON.stringify({auth,refs:starterReference,paid,postDraw:JSON.parse(readFileSync(${JSON.stringify(drawFile)},'utf8')).gameStates}));`],
     {cwd:repositoryPath(),env:{...process.env,...baseline.env},encoding:"utf8",timeout:30_000,maxBuffer:4*1024*1024});
   assert.equal(seeded.status,0,seeded.stderr);
@@ -87,12 +90,12 @@ try {
   // Auth/session setup is complete before measuring the read-only operation.
   const before=readFileSync(file);
   const reference=(await secure("/reference/GetCard",{})).decoded;assert.equal(reference.result_code,1);
-  const refs=reference.ret_data;assert.equal(prior.refs.length,40);assert.equal(refs.length,40);
+  const refs=reference.ret_data;assert.equal(refs.length,120);assert.deepEqual(refs,prior.refs);
   const sourcePath=repositoryPath("resources/reference/episodes/EPISODE_STAT_ACTORS.json"),sourceBytes=readFileSync(sourcePath);
   const original=JSON.parse(sourceBytes.toString("utf8"));
   const donorIds=new Set<string>(LATER_MATERIAL_SKILL_DONORS.map(d=>d.refId));
   assert.deepEqual([...donorIds],["008","019","023","028","043","046","057","064","068"]);
-  assert.equal(refs.filter((row:any)=>!donorIds.has(row.base.id)).length,31);
+  assert.equal(refs.filter((row:any)=>!donorIds.has(row.base.id)).length,111);
   for(const row of refs) {
     const old=prior.refs.find((r:any)=>r.base.id===row.base.id);
     if(!donorIds.has(row.base.id)){assert.deepEqual(row,old);continue;}
@@ -104,17 +107,22 @@ try {
       assert.equal(slot.icon_id,`C${row.base.id}_SI${slot.type}`,"Encrypted reference retains the LOCAL exact AT binding");
       assert.equal(slot.name,old.skill[slot.type-1].name);assert.equal(slot.desc,old.skill[slot.type-1].desc);assert.equal(slot.cut_in_id,old.skill[slot.type-1].cut_in_id);
       const native=original[selected.sourceIndex].skill.find((s:any)=>s.type===slot.type);
+      if(slot.type===3 && (!native || row.base.id==="040")){checkRankThreeAura(row);continue;}
+      if(slot.type===4 && !native){checkFourthSkill(row);continue;}
+      if(slot.type===5 && !native){checkFifthSkill(row);continue;}
       if(!native){assert.deepEqual(slot.effect,[]);continue;}
       assert.equal(slot.target_rank,native.target_rank);assert.equal(slot.cost,native.cost??0);
-      assert.equal(slot.cool_time,native.cool_time??0);assert.equal(slot.crt_chance,native.crt_chance??0);
+      assert.equal(slot.cool_time,native.cool_time??0);assert.equal(slot.crt_chance,slot.type===1?ordinaryChance(row.base.id):native.crt_chance??0);
       assert.deepEqual(slot.effect,native.effect.map((effect:any,i:number)=>({...effect,
         serial:i+1,
         up_number:0,duration_up:0,value_calc:"",effect_desc:[]})));
     }
   }
-  for(const row of refs.filter((row:any)=>donorIds.has(row.base.id)))assert.deepEqual(row.skill[2].effect,[],"No donor contains type3; symbolic text cannot fabricate it");
-  for(const id of ["008","019","023","028","043","064"])assert.deepEqual(refs.find((row:any)=>row.base.id===id).skill[4].effect,[]);
-  assert.ok(refs.find((row:any)=>row.base.id==="020").skill.every((slot:any)=>slot.effect.length===0),"Sienna remains neutral because original cost disagrees");
+  for(const row of refs.filter((row:any)=>donorIds.has(row.base.id)))checkRankThreeAura(row);
+  for(const id of ["008","019","023","028","043","064"])checkFifthSkill(refs.find((row:any)=>row.base.id===id));
+  const sienna = refs.find((row:any)=>row.base.id==="020");
+  assert.deepEqual(sienna.skill[1].effect.map((e:any)=>[e.target_type,e.target_stat,e.duration]),[[1,15,1500]],"Sienna follows her ordinary stun text");
+  checkFourthSkill(sienna);
   assert.deepEqual(refs.find((row:any)=>row.base.id==="046").skill[4].effect.map((effect:any)=>[effect.effect_type,effect.target_stat]),[[2,17],[6,14]],"Retain raw nesting inputs for one native conversion");
   assert.ok(refs.find((row:any)=>row.base.id==="068").skill.flatMap((slot:any)=>slot.effect)
     .some((effect:any)=>effect.target_stat===22&&effect.refer_target_stat===10));
@@ -129,11 +137,9 @@ try {
   assert.deepEqual(readFileSync(file),before,"Reference and targeted inventory reads leave the complete account/transport/save bytes unchanged");
   const {ServerState}=await import("../src/state.js");new ServerState(base,file);
   assert.deepEqual(readFileSync(file),before);assert.deepEqual(readFileSync(sourcePath),sourceBytes);assert.deepEqual(readFileSync(profilePath),profileBytes);
-  // A separate actual paid request compares the legacy and expanded modes on
-  // equivalent disposable saves. Neither mode claims historical ordinary birth
-  // ranks for these newly visible identities; existing selective policy stays1.
-  process.env.BLUSTONE_RECRUIT_CARD="008";
-  const paid=(await secure("/shop/GachaPremium",{cnt:"1",item_inst_id:"0"})).decoded;
+  // Run the same paid draw against the equivalent saved owner after the switch.
+  const {withPaidHunter}=await import("./hunter-recruitment-fixture.js");
+  const paid=(await withPaidHunter("008",()=>secure("/shop/GachaPremium",{cnt:"1",item_inst_id:"0"}))).decoded;
   assert.deepEqual(paid,prior.paid,"Paid recruitment response shape, rank, ID and fee remain exact across skill-only modes");
   assert.deepEqual(JSON.parse(readFileSync(file,"utf8")).gameStates,prior.postDraw,"Only the explicit matching paid draw changes owned state");
   assert.deepEqual(JSON.parse(readFileSync(file,"utf8")).gameStates.slice(1),priorGames.slice(1),"Other two earned games stay exact after the paid draw");
@@ -143,4 +149,4 @@ try {
   for(const key of Object.keys(process.env))if(!Object.hasOwn(savedEnv,key))delete process.env[key];
   Object.assign(process.env,savedEnv);Date.now=realNow;rmSync(dir,{recursive:true,force:true});
 }
-console.log("Later material skills encryptedHTTP:40 refs/onlyninegraphs changed/all31others exact, rawtimers/nested/Rage selectors preserved, no type3 or absent5 invention,035/071 excluded, three earned games/paidBright3/Mowgli1 exact, identical paid008fee/rank/receipt and coldrestart passed; native execution pending.");
+console.log("Later material HTTP: canonical references and nine exact source graphs, raw timers and Rage selectors, legacy ownership, matching paid Akasha and untouched peer saves passed.");

@@ -9,7 +9,7 @@ import {QUEST_CURRENCY_FIELDS} from "../src/quest-contracts.js";
 const directory=mkdtempSync(path.join(tmpdir(),"blustone-profile-settings-")),realNow=Date.now;
 Date.now=()=>1_800_000_000_000;
 try {
-  const file=path.join(directory,"state.json"),seed=new ServerState("http://localhost",file);
+  const file=path.join(directory,"state.json"),seed=new ServerState("http://localhost",file,{profileMode:"disabled"});
   const actor=seed.registerGuest({device_id:"profile-owner",nickname:"Initial",extra_data:{profileSettings:{info_message:"injected",rename_count:0}}},{}).ret_data as any;
   const peer=seed.registerGuest({device_id:"profile-peer",nickname:"Peer"},{}).ret_data as any;
   assert.equal((seed as any).accountsByPvid.get(actor.pvid).profileSettings,undefined);

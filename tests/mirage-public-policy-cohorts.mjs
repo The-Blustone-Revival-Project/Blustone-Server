@@ -8,7 +8,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 // No native outcome is claimed by these supplied End packets.
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const policyFile=path.join(root,'config/policies/mirage-local-zero-reward.json'),policyBytes=readFileSync(policyFile),policy=JSON.parse(policyBytes);
-const profileFile=path.join(root,'config/profiles/current-restoration-fever-compatible-progression.json'),profileBytes=readFileSync(profileFile),profile=JSON.parse(profileBytes);
+const profileFile=path.join(root,'tests/fixtures/historical-game-data/current-restoration-fever-compatible-progression.json'),profileBytes=readFileSync(profileFile),profile=JSON.parse(profileBytes);
 const previous={...process.env},realNow=Date.now,dir=mkdtempSync(path.join(tmpdir(),'blustone-public-mirage-cohorts-')),file=path.join(dir,'state.json');
 const read=()=>JSON.parse(readFileSync(file));
 try {

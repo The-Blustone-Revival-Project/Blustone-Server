@@ -230,7 +230,7 @@ assert.deepEqual(epilogue.dialogs.map(row=>[row.name,row.scripted_combat_ids,row
   ['EP_2505A',[],['24']],
 ]);
 
-const candidate=read('config/profiles/current-later-episodes.json'),selected=new Set(candidate.env.BLUSTONE_PACKAGE_NAMES.split(','));
+const candidate=read('tests/fixtures/historical-game-data/current-later-episodes.json'),selected=new Set(candidate.env.BLUSTONE_PACKAGE_NAMES.split(','));
 assert.equal(selected.size,280);
 assert.equal(Object.keys(report.literal_resource_owners).length,47,'45 entry/outcome literals plus two shared-loss literals');
 for(const owners of Object.values(report.literal_resource_owners)) {
@@ -268,7 +268,8 @@ for name in ['M100.jet','M014.jet','N502.jet','CUT_E1801.jet','ST001.jet','ST003
  row={'exact_eof':idx['exact_eof']==len(data),'names':[r['name'] for r in idx['resources']]}
  if name=='M100.jet':
   at=next(r for r in idx['resources'] if r['name']=='M100_R1')['atprojection']
-  row.update(at_supported=at['supported'],sprite=at['frames'][0]['sprite_name'],sprite_projection=at['frames'][0]['sprite_projection_supported'])
+  sprite=next(r for r in idx['resources'] if r['name']==at['frames'][0]['sprite_name'])['s2projection']
+  row.update(at_supported=at['supported'],sprite=at['frames'][0]['sprite_name'],sprite_projection=sprite['supported'],rectangles=sprite['rectangles'])
  result[name]=row
 print(json.dumps(result))`],{cwd:root,encoding:'utf8',timeout:30000,maxBuffer:1024*1024});
 assert.equal(inspect.status,0,inspect.stderr);const indexed=JSON.parse(inspect.stdout);
@@ -277,5 +278,6 @@ for(const [prefix,owner] of Object.entries(environments))assert.ok(indexed[owner
 assert.ok(indexed['N502.jet'].names.includes('N502_DLG01'));
 assert.ok(indexed['CUT_E1801.jet'].names.includes('CUTIN_E1802'));
 assert.equal(indexed['M100.jet'].at_supported,true);assert.equal(indexed['M100.jet'].sprite,'M100_R01');
-assert.equal(indexed['M100.jet'].sprite_projection,false,'Keep bounded host S2 auxiliary-layout limitation explicit; no fabricated sprite alias');
+assert.equal(indexed['M100.jet'].sprite_projection,true);
+assert.deepEqual(indexed['M100.jet'].rectangles,[{left:-100,top:-247,right:100,bottom:1}]);
 console.log('Later Episode closure:61 stories/84 entry-outcome XMLs/2027 nodes plus50 shared-loss nodes,23 battles including4 transitive stages,47 exact literal owners, original actor/environment/aggregate bindings and selected280 art passed; native play remains unverified.');

@@ -45,10 +45,12 @@ try {
   // Native ordinary teams require distinct Hunter references. Keep actual paid
   // recruitment and fifth-slot coverage, using Nene beside the two starters.
   process.env.BLUSTONE_RECRUIT_CARD="003";
-  while(game.starter_cards.length+game.recruited_cards.length<5)assert.equal(call(peer,"/shop/GachaPremium",{cnt:1}).result_code,1);
+  game.gacha_free_qty=300;
+  assert.equal(call(peer,"/shop/GachaPremium",{cnt:11}).ret_data.cnt,11);
   const owned=[...game.starter_cards,...game.recruited_cards],ids=owned.map((card:any)=>card.inst_id);
   assert.equal(new Set(ids).size,ids.length);
-  const fifth=ids.find((id:number)=>id!==leaderId&&id!==ids[1]&&id!==ids[2]&&id!==ids[3])??ids[4];
+  const usedRefs = new Set(game.starter_cards.map((card:any)=>card.ref_id));
+  const fifth = owned.find((card:any)=>!usedRefs.has(card.ref_id))!.inst_id;
   assert.notEqual(fifth,leaderId);
   const deck=[ids.find((id:number)=>id!==leaderId)!,0,leaderId,0,fifth];
   assert.equal(new Set(deck.filter(Boolean)).size,3);

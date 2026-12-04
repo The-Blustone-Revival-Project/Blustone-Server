@@ -62,8 +62,16 @@ export function webviewRouteDefinitions(state:ServerState): RouteDefinition[] {
         const view=state.webProfile(req.query.web_token);
         res.setHeader("Referrer-Policy","no-referrer");
         res.setHeader("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'");
-        return res.type("html").send(renderProfilePage(view,req.query.web_token as string));
+        return res.type("html").send(renderProfilePage(view,req.query.web_token as string,state.webExchanges(req.query.web_token)));
       }catch(error){if(error instanceof NativeAuthError)return res.status(403).json(state.failure(error.code,error.message));next(error);}
+    }},
+    {method:"post",path:"/webview/my-info/claim-mail",name:"claim-weekly-coupon",handler:(req,res,next)=>{
+      try { return res.json(state.claimWebMail(req.body?.web_token,req.body?.message_id)); }
+      catch(error){if(error instanceof NativeAuthError)return res.status(403).json(state.failure(error.code,error.message));next(error);}
+    }},
+    {method:"post",path:"/webview/my-info/exchange",name:"episode-item-exchange",handler:(req,res,next)=>{
+      try { return res.json(state.redeemWebExchange(req.body?.web_token,req.body??{})); }
+      catch(error){if(error instanceof NativeAuthError)return res.status(403).json(state.failure(error.code,error.message));next(error);}
     }},
     {method:"post",path:"/webview/my-info/update",name:"local-profile-update",handler:(req,res,next)=>{
       try{return res.json(state.updateWebProfile(req.body?.web_token,req.body?.patch));}

@@ -3,11 +3,11 @@ import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {prepareGuildProfile} from '../scripts/profiles/prepare-guild.mjs';
+import {prepareGuildProfile} from './historical-resources/prepare-guild.mjs';
 import {preflight} from '../scripts/resources/verify.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const file=path.join(root,'config/profiles/current-e6-materials.json');
+const file=path.join(root,'tests/fixtures/historical-game-data/current-e6-materials.json');
 const original=readFileSync(file),baseline=JSON.parse(original);
 const pins=JSON.parse(readFileSync(path.join(root,'resources/manifests/guild-originals.json')));
 const imported=JSON.parse(readFileSync(path.join(root,'resources/manifests/imported-files.json')));

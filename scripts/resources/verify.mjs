@@ -26,10 +26,7 @@ export function preflight(root, profile) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-  const profileIndex=process.argv.indexOf('--profile');
-  const profileName=profileIndex===-1?'current-e6':process.argv[profileIndex+1];
-  if (typeof profileName!=='string' || !/^[\w-]+$/.test(profileName)) throw new Error('Invalid profile name');
-  const profile = JSON.parse(readFileSync(path.join(root, 'config/profiles',profileName+'.json'), 'utf8'));
+  const profile = JSON.parse(readFileSync(path.join(root, 'config/game-data.json'), 'utf8'));
   const count = preflight(root, profile);
   if (process.argv.includes('--hashes')) {
     const records = JSON.parse(readFileSync(path.join(root, 'resources/manifests/imported-files.json'), 'utf8'));
@@ -39,5 +36,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     }
     console.log(`Verified ${records.length} imported files by SHA-256`);
   }
-  console.log(`${profileName} resource preflight passed: ${count} packages`);
+  console.log(`Game resource preflight passed: ${count} packages`);
 }

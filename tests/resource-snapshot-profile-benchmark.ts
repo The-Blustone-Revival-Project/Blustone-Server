@@ -7,7 +7,7 @@ import {repositoryPath} from '../src/paths.js';
 import {createApp} from '../src/server.js';
 
 // Bounded manual-style A/B, not a latency threshold test or cold-I/O benchmark.
-const profile=JSON.parse(readFileSync(repositoryPath('config/profiles/current-restoration-fever-compatible-progression.json'),'utf8'));
+const profile=JSON.parse(readFileSync(repositoryPath('tests/fixtures/historical-game-data/current-restoration-fever-compatible-progression.json'),'utf8'));
 const prior={...process.env},samples:unknown[]=[],manifests:Buffer[]=[];
 try {
   for(const enabled of [false,true]) {

@@ -5,7 +5,7 @@ import path from 'node:path';
 import {preflight} from '../scripts/resources/verify.mjs';
 
 const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const baseline=JSON.parse(readFileSync(path.join(root,'config/profiles/current-e6.json'),'utf8'));
+const baseline=JSON.parse(readFileSync(path.join(root,'tests/fixtures/historical-game-data/current-e6.json'),'utf8'));
 const before=JSON.stringify(baseline);
 assert.equal(preflight(root,baseline),139);
 const future=structuredClone(baseline);

@@ -11,8 +11,9 @@ process.env.BLUSTONE_RESOURCE_VERSION = "1";
 process.env.BLUSTONE_RESLIST_STAMP = "1634659";
 process.env.BLUSTONE_PACKAGE_DIR = repositoryPath("resources", "test-fixtures", "base-packages");
 process.env.BLUSTONE_PACKAGE_NAMES = "E_NEW.jet";
+delete process.env.BLUSTONE_PACKAGE_MODE;
 
-const context = createApp({ baseUrl: "http://127.0.0.1", legacyCardIds: true });
+const context = createApp({ baseUrl: "http://127.0.0.1" });
 const server = createServer(context.app);
 await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
 const address = server.address();
@@ -167,8 +168,8 @@ try {
   // The launcher advertises tutorial completion so the title scene and the
   // area-selection scene are not gated on tutorial battles the replica does
   // not implement (CSRPopUpTitle::ProcessTutorial reads GetState(0,5),
-  // CSRSceneAreaSel::OnReset reads GetState(1,3)). Every advertised step must
-  // be cleared, and the two responses must agree with each other.
+  // CSRSceneAreaSel::OnReset reads GetState(1,3)). The account-owned Area 3
+  // guided recruitment remains unearned on a fresh guest.
   const launcherResponse = await json("/launcher/GetBaseInfo", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -176,8 +177,11 @@ try {
   });
   const launcherTuto = (launcherResponse.body.ret_data as Record<string, unknown>).tuto as typeof lobbyTuto;
   assert.ok(lobbyTuto.length > 1, "tutorial completion list must cover more than the single title step");
+  const earnedLesson = (entry:typeof lobbyTuto[number]) =>
+    (entry.type === 2 && (entry.step === 1 || entry.step === 2)) || (entry.type === 8 && entry.step <= 1);
   for (const entry of lobbyTuto) {
-    assert.equal(entry.is_cleared, 1, `tutorial ${entry.type}:${entry.step} must be advertised as cleared`);
+    assert.equal(entry.is_cleared, earnedLesson(entry) ? 0 : 1,
+      `unexpected fresh tutorial flag ${entry.type}:${entry.step}`);
   }
   for (const [type, step] of [[0, 5], [1, 3], [2, 0], [3, 0]]) {
     assert.ok(
@@ -185,8 +189,24 @@ try {
       `tutorial gate ${type}:${step} must be cleared so the client can leave the title/area-select scenes`,
     );
   }
-  assert.deepEqual(launcherTuto, lobbyTuto, "GetBaseInfo and /lobby/Enter must advertise the same tutorial state");
-  assert.equal((sessionData.user as Record<string, unknown>).leader_inst_id, 1);
+  // The launcher has no account, so its scout gate stays at the general default.
+  const flag = (rows: typeof lobbyTuto, type: number, step: number) =>
+    rows.find(entry => entry.type === type && entry.step === step)?.is_cleared;
+  assert.equal(flag(launcherTuto, 2, 1), 1);
+  assert.equal(flag(launcherTuto, 2, 2), 0);
+  assert.equal(flag(lobbyTuto, 2, 2), 0);
+  assert.equal(flag(lobbyTuto, 2, 1), 0);
+  for (const step of [0,1]) {
+    assert.equal(flag(launcherTuto,8,step),undefined);
+    assert.equal(flag(lobbyTuto,8,step),0);
+  }
+  assert.deepEqual(launcherTuto.filter(entry => !earnedLesson(entry)),
+    lobbyTuto.filter(entry => !earnedLesson(entry)));
+  const fixtureGame = context.state.gameFor(context.state.accountFor({ otp: nativeGuest.otp, pvid: guest.body.pvid }, {}));
+  assert.deepEqual(fixtureGame.starter_cards.map(card => card.ref_id), ["009", "004"]);
+  const leaderId = fixtureGame.starter_cards[0].inst_id;
+  assert.ok(leaderId > 0);
+  assert.equal((sessionData.user as Record<string, unknown>).leader_inst_id, leaderId);
   const episode = await json("/episode/GetLog", { method: "POST", headers: { "content-type": "application/json" }, body: guestAuth });
   assert.deepEqual(episode.body.ret_data, { read_log: [], reward_log: [] });
   const book = await json("/reference/GetCardBook", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
@@ -556,6 +576,11 @@ try {
   // (0xcd7518). The popup therefore opens with an empty vector. The whole
   // derivation is in analysis/research/gacha-premium-contract.md.
   {
+    assert.equal(fixtureGame.gacha_free_qty, 0);
+    assert.equal(fixtureGame.gacha_iap_qty, 0);
+    // This in-memory test account supplies both sides of the native split debit.
+    fixtureGame.gacha_free_qty = 120;
+    fixtureGame.gacha_iap_qty = 180;
     const gachaForm = new URLSearchParams({
       app_code: "_SR", app_ver: "2801", market: "1",
       pvid: String(guest.body.pvid), otp: String(nativeGuest.otp),
@@ -587,6 +612,10 @@ try {
       + "absent key is what made the gacha screen award nothing.");
     assert.equal(pulledData.cnt, pulledData.card.length,
       "`ret_data.cnt` counts the published awards; the popup indexes `card` by position");
+    assert.equal(pulledData.cnt, 11);
+    assert.ok(Number(pulledData.card.at(-1)?.rank) >= 3);
+    assert.deepEqual([pulledData.user?.free_iap_qty, pulledData.user?.iap_qty], [0, 0]);
+    assert.deepEqual([fixtureGame.gacha_free_qty, fixtureGame.gacha_iap_qty], [0, 0]);
 
     // [RECOVERED] the published reference table, so we can prove the award is a
     // card the client can actually resolve (GetCardRefID -> GetCardData).
@@ -668,8 +697,12 @@ try {
       + `Widen the CDN asset set with BLUSTONE_RESOURCE_ASSET_GLOB='${awardedDef.base.res_prefix}.jet'.`);
   }
 
-  const actionPayload = { otp: nativeGuest.otp, stage_id: "n_01_01", deck_inst_id_1: 1 };
+  const actionPayload = { otp: nativeGuest.otp, stage_id: "n_01_01", deck_inst_id_1: leaderId };
   const actionBody = JSON.stringify(actionPayload);
+  // Exercise the native uint64 item codec with the earned first-victory reward.
+  const capsule = { inst_id: 1, ref_id: "AIRSHIP_TICKET", qty: 2, lock: 0 };
+  Object.assign(capsule, { inst_id: "9007199254741001" });
+  fixtureGame.items.push(capsule);
   const items = await json("/lobby/GetItemInven", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ otp: nativeGuest.otp }) });
   const itemInventory = items.body.ret_data as { item: unknown; global_item: unknown };
   assert.ok(Array.isArray(itemInventory.item));
@@ -682,28 +715,40 @@ try {
   const startData = started.body.ret_data as { accepted: boolean; stage_id: string; battle_id: string; ap: number; battle: { state: string; deck_inst_ids: number[] } };
   assert.equal(startData.accepted, true);
   assert.equal(startData.stage_id, "n_01_01");
-  assert.equal(startData.ap, 49);
+  assert.equal(startData.ap, 54);
   assert.match(startData.battle_id, /^local-/);
   assert.equal(startData.battle.state, "active");
-  assert.deepEqual(startData.battle.deck_inst_ids, [1]);
+  assert.deepEqual(startData.battle.deck_inst_ids, [leaderId]);
   const repeatedStart = await json("/mission/Start", { method: "POST", headers: { "content-type": "application/json" }, body: actionBody });
   assert.equal((repeatedStart.body.ret_data as { idempotent: boolean; ap: number }).idempotent, true);
-  assert.equal((repeatedStart.body.ret_data as { ap: number }).ap, 49);
+  assert.equal((repeatedStart.body.ret_data as { ap: number }).ap, 54);
   const activeMissions = await json("/lobby/GetMissionInst", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ otp: nativeGuest.otp }) });
   assert.equal((activeMissions.body.ret_data as Array<{ state: number }>)[0].state, 1);
-  const completed = await json("/mission/Complete", { method: "POST", headers: { "content-type": "application/json" }, body: actionBody });
-  const completeData = completed.body.ret_data as { accepted: boolean; result: number; win: number; stars: number; reward: { gold: number; items: unknown[] }; achieve: unknown[]; user: { gold: { prev: number; cur: number } } };
+  const completed = await secureJson("/mission/Complete", {
+    otp: String(nativeGuest.otp), pvid: String(guest.body.pvid), stage_id: actionPayload.stage_id,
+    deck_inst_id_1: String(leaderId), play_info: '{"clear":1,"clear_time":10,"dead_cnt":0}',
+  });
+  const completeData = completed.body.ret_data as {
+    accepted: boolean; result: number; win: number; stars: number;
+    reward: { gold: number; items: Array<{ ref_id: string; added: number }> };
+    achieve: unknown[]; user: { gold: { prev: number; cur: number } };
+  };
   assert.equal(completed.body.result_code, 1, "ReqCompleteCB retries silently 8x on any non-1 code (native-mission-complete.txt:1133-1151)");
   assert.equal(completeData.accepted, true);
   assert.equal(completeData.result, 1);
   assert.equal(completeData.win, 1);
   assert.equal(completeData.stars, 3);
-  assert.equal(completeData.reward.gold, 10);
-  assert.deepEqual(completeData.reward.items, []);
+  assert.equal(completeData.reward.gold, 2056);
+  assert.deepEqual(completeData.reward.items.map(({ ref_id, added }) => [ref_id, added]), [
+    ["local_skill_metal_low", 2], ["local_toolbox_basic", 1], ["local_metron_fragment", 10],
+    ["local_expedition_token", 10], ["AIRSHIP_TICKET", 4],
+  ]);
+  assert.match(completed.text ?? "", /"inst_id":9007199254741001,"ref_id":"AIRSHIP_TICKET","added":4/);
+  assert.equal(capsule.qty, 6);
   // [RECOVERED] ret_data shape as CSRSyncMStage::ReqCompleteCB reads it.
   assert.deepEqual(completeData.achieve.map((entry) => (entry as { order: number }).order), [0, 1, 2],
     "achieve[] is the client's only stage progression write (SetStageAchieve)");
-  assert.equal(completeData.user.gold.cur - completeData.user.gold.prev, 10);
+  assert.equal(completeData.user.gold.cur - completeData.user.gold.prev, 2056);
   assert.equal((completed.body.ret_data as Record<string, unknown>).detect, undefined,
     "a present `detect` skips the user.ap/user.bp resync, so it must be absent");
   assert.equal((completed.body.ret_data as Record<string, unknown>).achievement, undefined,
@@ -775,6 +820,7 @@ try {
   const arenaRank = await json("/arena/GetMyRank", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(refreshedActionPayload) });
   assert.equal(arenaRank.body.result_code, 1);
   assert.deepEqual(arenaRank.body.ret_data, { rank: 1 }, "rank route must bypass generic fallback");
+  const beforePractice = { honor: fixtureGame.honor, gold: fixtureGame.gold, items: structuredClone(fixtureGame.items) };
   const arenaStart = await json("/arena/BattleStart", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...refreshedActionPayload, target_pvid: 9000001, is_revenge: 0, is_friendship: 0, bid: 0 }) });
   const arenaStartData = arenaStart.body.ret_data as { user: { ap: number; bp: number }; arena: { combat_info: { battle: { pvid: number } } } };
   assert.equal(arenaStart.body.result_code, 1);
@@ -783,7 +829,12 @@ try {
   const arenaComplete = await json("/arena/BattleComplete", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...refreshedActionPayload, target_pvid: 9000001, is_revenge: 0,
     play_info: JSON.stringify({ is_win: 1, clear_time: 1, dead_cnt: 0, player_total_hp: 100, player_total_hp_max: 100, enemy_total_hp: 0, enemy_total_hp_max: 100, atk_max: 100, atk_total: 100, atk_cnt: 1 }) }) });
   assert.equal(arenaComplete.body.result_code, 1);
-  assert.deepEqual((arenaComplete.body.ret_data as { user: { battle: { win: { prev: number; cur: number } } } }).user.battle.win, { prev: 0, cur: 1 });
+  const practice = arenaComplete.body.ret_data as {
+    user: { battle: { win: { prev: number; cur: number } }; honor: { prev: number; cur: number } };
+  };
+  assert.deepEqual(practice.user.battle.win, { prev: 0, cur: 0 });
+  assert.deepEqual(practice.user.honor, { prev: beforePractice.honor, cur: beforePractice.honor });
+  assert.deepEqual({ honor: fixtureGame.honor, gold: fixtureGame.gold, items: fixtureGame.items }, beforePractice);
 
   const manifestResponse = await fetch(base + "/reslist_1.list");
   const manifest = await manifestResponse.text();
@@ -832,23 +883,22 @@ try {
 
   const capsuleAuth = { otp: String(resumedGuest.otp), pvid: String(guest.body.pvid) };
   const capsuleGame = context.state.gameFor(context.state.accountFor(capsuleAuth, {}));
-  const capsule = { inst_id: 1, ref_id: "AIRSHIP_TICKET", qty: 2, lock: 0 };
-  Object.assign(capsule, { inst_id: "9007199254741001" });
-  capsuleGame.items.push(capsule);
-  const attempt = { ...capsuleAuth, stage_id: "n_01_01", deck_inst_id_1: "1" };
+  assert.equal(capsuleGame, fixtureGame);
+  const attempt = { ...capsuleAuth, stage_id: "n_01_01", deck_inst_id_1: String(leaderId) };
   const capsuleStart = await secureJson("/mission/Start", attempt);
   assert.equal((capsuleStart.body.ret_data as { accepted: boolean }).accepted, true);
   const completeCapsule = { ...attempt, play_info: '{"clear":1,"clear_time":10,"dead_cnt":0}' };
   const capsuleWin = await secureJson("/mission/Complete", completeCapsule);
   assert.equal(capsuleWin.response.status, 200);
   assert.equal((capsuleWin.body.ret_data as { accepted: boolean }).accepted, true);
-  assert.match(capsuleWin.text ?? "", /"inst_id":9007199254741001,"ref_id":"AIRSHIP_TICKET","added":1/);
-  assert.equal(capsule.qty, 3);
+  assert.ok(!(capsuleWin.body.ret_data as { item: Array<{ ref_id: string }> }).item
+    .some(item => item.ref_id === "AIRSHIP_TICKET"), "a same-day stage replay does not earn another First Victory");
+  assert.equal(capsule.qty, 6);
   const capsuleRetry = await secureJson("/mission/Complete", completeCapsule);
   assert.deepEqual((capsuleRetry.body.ret_data as { item: unknown[] }).item, []);
-  assert.equal(capsule.qty, 3);
+  assert.equal(capsule.qty, 6);
 
-  const trace = { inst_id: 2, ref_id: "local_sylvester_trace", qty: 9, lock: 0 };
+  const trace = { inst_id: 2, ref_id: "local_sylvester_trace", qty: 19, lock: 0 };
   Object.assign(trace, { inst_id: "9007199254741017" });
   capsuleGame.items.push(trace);
   const firstWideLog = 4_294_967_311;
@@ -861,14 +911,14 @@ try {
     ...searchForm, vfid: "local_lantern_helper", friend_leader_id: "18",
   });
   assert.equal(mismatchedPartner.body.result_code, 2001);
-  assert.equal(capsule.qty, 3);
+  assert.equal(capsule.qty, 6);
   const searchBegin = await secureJson("/explore/Begin", searchForm);
   assert.equal(searchBegin.body.result_code, 1);
   assert.match(searchBegin.text ?? "", /"consume_result":\[\{"inst_id":9007199254741001,"qty":1\}\]/);
-  assert.equal(capsule.qty, 2);
+  assert.equal(capsule.qty, 5);
   const repeatedBegin = await secureJson("/explore/Begin", searchForm);
   assert.deepEqual((repeatedBegin.body.ret_data as { consume_result: unknown[] }).consume_result, []);
-  assert.equal(capsule.qty, 2);
+  assert.equal(capsule.qty, 5);
 
   const searchLog = searchBegin.body.ret_data as { log_id: number; wave_info: unknown[] };
   assert.equal(searchLog.log_id, firstWideLog);
@@ -880,14 +930,14 @@ try {
   const searchEnd = await secureJson("/explore/End", searchEndForm);
   assert.equal(searchEnd.body.result_code, 1);
   assert.match(searchEnd.text ?? "", /"inst_id":9007199254741017,"ref_id":"local_sylvester_trace","added":1/);
-  assert.equal(trace.qty, 10);
+  assert.equal(trace.qty, 20);
   const repeatedEnd = await secureJson("/explore/End", searchEndForm);
   assert.deepEqual((repeatedEnd.body.ret_data as { item: unknown[] }).item, []);
   const conflictingEnd = await secureJson("/explore/End", {
     ...searchEndForm, cleared_wave: "0", play_info: '{"clear":0,"item_use":[]}',
   });
   assert.equal(conflictingEnd.body.result_code, 2001);
-  assert.equal(trace.qty, 10);
+  assert.equal(trace.qty, 20);
 
   const dispatchForm = { ...capsuleAuth, owner: "0", type: "1", ref_id: "017", inst_id: "0" };
   assert.deepEqual(encryptNativeForm(dispatchForm), encryptNativeForm(dispatchForm),
@@ -897,13 +947,13 @@ try {
     const dispatch = await secureJson("/explore/Entrust", dispatchForm);
     assert.equal(dispatch.body.result_code, 2001);
   }
-  assert.deepEqual(capsuleGame, beforeDispatch, "unsupported Dispatch requests preserve the earned Search clear and inventory");
+  assert.deepEqual(capsuleGame, beforeDispatch, "exhausted Dispatch requests preserve the earned Search clear and inventory");
 
   const recruitsBefore = capsuleGame.recruited_cards.length;
   const exchangeForm = { ...capsuleAuth, item_inst_id: "9007199254741017", cnt: "1" };
   const traceExchange = await secureJson("/shop/PieceExchange", exchangeForm);
   assert.equal(traceExchange.body.result_code, 1);
-  assert.match(traceExchange.text ?? "", /"consumed_inst_list":\[\{"inst_id":9007199254741017,"qty":10\}\]/);
+  assert.match(traceExchange.text ?? "", /"consumed_inst_list":\[\{"inst_id":9007199254741017,"qty":20\}\]/);
   const recruited = traceExchange.body.ret_data as { card: Array<{ ref_id: string }> };
   assert.deepEqual(recruited.card.map(card => card.ref_id), ["006"]);
   assert.equal(trace.qty, 0);
@@ -932,7 +982,7 @@ try {
   assert.deepEqual(capsuleGame, afterRetry);
   const retryBegin = await secureJson("/explore/Begin", searchForm);
   assert.equal(retryBegin.body.result_code, 1);
-  assert.equal(capsule.qty, 1);
+  assert.equal(capsule.qty, 4);
   const retryLog = retryBegin.body.ret_data as { log_id: number; wave_info: unknown[] };
   const zeroWaveForm = {
     ...capsuleAuth, log_id: String(retryLog.log_id), cleared_wave: "0",
@@ -955,7 +1005,7 @@ try {
   assert.deepEqual(capsuleGame, afterZeroWave);
   assert.equal(capsuleGame.search.active, null);
   assert.equal(capsuleGame.search.repeat.play_log.at(-1)?.log_id, retryLog.log_id);
-  assert.equal(capsule.qty, 1);
+  assert.equal(capsule.qty, 4);
   assert.equal(trace.qty, 0);
 
   capsuleGame.gacha_free_qty = 20; // Exercise a split debit in the disposable fixture.

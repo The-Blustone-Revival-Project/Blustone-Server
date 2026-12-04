@@ -4,17 +4,17 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
-import {prepareRestorationFeverProfile,writeRestorationFeverCandidate,restorationFeverOriginals,RESTORATION_FEVER_NAMES} from '../scripts/profiles/prepare-restoration-fever.mjs';
-import {restorationOriginals} from '../scripts/profiles/prepare-restoration.mjs';
+import {prepareRestorationFeverProfile,writeRestorationFeverCandidate,restorationFeverOriginals,RESTORATION_FEVER_NAMES} from './historical-resources/prepare-restoration-fever.mjs';
+import {restorationOriginals} from './historical-resources/prepare-restoration.mjs';
 import {preflight} from '../scripts/resources/verify.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const oldProfiles=new Map(readdirSync(path.join(root,'config/profiles')).filter(name=>name.endsWith('.json'))
-  .map(name=>[name,readFileSync(path.join(root,'config/profiles',name))]));
+const oldProfiles=new Map(readdirSync(path.join(root,'tests/fixtures/historical-game-data')).filter(name=>name.endsWith('.json'))
+  .map(name=>[name,readFileSync(path.join(root,'tests/fixtures/historical-game-data',name))]));
 const read=name=>JSON.parse(readFileSync(path.join(root,name),'utf8'));
-const sourceFile=path.join(root,'config/profiles/current-restoration.json'),sourceBytes=readFileSync(sourceFile);
-const outputFile=path.join(root,'config/profiles/current-restoration-fever.json'),outputBytes=readFileSync(outputFile);
-const source=read('config/profiles/current-restoration.json'),before=structuredClone(source),originals=restorationFeverOriginals();
+const sourceFile=path.join(root,'tests/fixtures/historical-game-data/current-restoration.json'),sourceBytes=readFileSync(sourceFile);
+const outputFile=path.join(root,'tests/fixtures/historical-game-data/current-restoration-fever.json'),outputBytes=readFileSync(outputFile);
+const source=read('tests/fixtures/historical-game-data/current-restoration.json'),before=structuredClone(source),originals=restorationFeverOriginals();
 const fixtureOptions={sourceProfiles:[]};
 const prior=restorationOriginals(),pins=[...prior,...originals],candidate=prepareRestorationFeverProfile(source,fixtureOptions);
 assert.equal(originals.length,1);assert.equal(pins.length,33);assert.equal(new Set(pins.map(p=>p.name)).size,33);
@@ -24,7 +24,7 @@ assert.deepEqual(candidate.env.BLUSTONE_PACKAGE_NAMES.split(','),[...source.env.
 const stampKeys=['BLUSTONE_RESOURCE_VERSION','BLUSTONE_RESLIST_STAMP','BLUSTONE_RESLIST_HEADER_STAMP'];
 const unchanged=env=>Object.fromEntries(Object.entries(env).filter(([key])=>!stampKeys.includes(key)&&key!=='BLUSTONE_PACKAGE_NAMES'));
 assert.deepEqual(unchanged(candidate.env),unchanged(source.env));assert.deepEqual(source,before);
-assert.deepEqual(prepareRestorationFeverProfile(candidate,fixtureOptions),candidate);assert.deepEqual(read('config/profiles/current-restoration-fever.json'),candidate);
+assert.deepEqual(prepareRestorationFeverProfile(candidate,fixtureOptions),candidate);assert.deepEqual(read('tests/fixtures/historical-game-data/current-restoration-fever.json'),candidate);
 preflight(root,candidate);
 // Keep this reviewed publication fixture stable when later chapters appear;
 // the real default path must independently advance beyond every current peer.
@@ -96,10 +96,10 @@ try {
   assert.throws(()=>prepareRestorationFeverProfile(source,{...options,ledger:[...ledger,ledger.find(row=>row.destination===selected.destination)]}),/provenance/);
   const altered=structuredClone(originals);altered[0].source='guessed-source';
   assert.throws(()=>prepareRestorationFeverProfile(source,{...options,originals:altered}),/pinned source/);
-  const inspected=spawnSync(process.execPath,[path.join(root,'scripts/profiles/prepare-restoration-fever.mjs'),'--inspect-only'],{cwd:directory,encoding:'utf8',timeout:20_000});
+  const inspected=spawnSync(process.execPath,[path.join(root,'tests/historical-resources/prepare-restoration-fever.mjs'),'--inspect-only'],{cwd:directory,encoding:'utf8',timeout:20_000});
   assert.equal(inspected.status,0,inspected.stderr);assert.equal(JSON.parse(inspected.stdout).inspectOnly,true);
   assert.equal(existsSync(path.join(directory,'config')),false,'Inspect-only never creates output under the caller directory');
 } finally {rmSync(directory,{recursive:true,force:true});}
 assert.deepEqual(readFileSync(sourceFile),sourceBytes);assert.deepEqual(readFileSync(outputFile),outputBytes);
-for(const [name,bytes] of oldProfiles)assert.deepEqual(readFileSync(path.join(root,'config/profiles',name)),bytes,'Every existing profile remains byte-identical');
+for(const [name,bytes] of oldProfiles)assert.deepEqual(readFileSync(path.join(root,'tests/fixtures/historical-game-data',name)),bytes,'Every existing profile remains byte-identical');
 console.log('Restoration fever profile:169 to170 exact groups/33 provenance pins,22 identical material refs and ownership/acquisition snapshots, future stamp/idempotence/overflow, old profiles preserved, conflicting copies and ledger refusal passed; inactive/native breadth pending.');

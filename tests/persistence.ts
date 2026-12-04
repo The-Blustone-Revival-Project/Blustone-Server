@@ -136,11 +136,11 @@ try {
       const first = fixture.state.startMission({ otp: fixture.otp, stage_id: "N002" }, {}).ret_data as StartData;
       assert.equal(first.accepted, true);
       assert.equal(first.idempotent, undefined, "a first start is a fresh battle, never idempotent");
-      assert.equal(first.ap, 49, "a fresh start charges exactly one AP");
+      assert.equal(first.ap, 59, "a fresh start charges exactly one AP");
       const second = fixture.state.startMission({ otp: fixture.otp, stage_id: "N002" }, {}).ret_data as StartData;
       assert.equal(second.idempotent, true, "a repeat inside the window must replay the same battle");
       assert.equal(second.battle_id, first.battle_id);
-      assert.equal(second.ap, 49, "an idempotent replay must not charge AP a second time");
+      assert.equal(second.ap, 59, "an idempotent replay must not charge AP a second time");
     });
   }
 
@@ -153,7 +153,7 @@ try {
       const second = fixture.state.startMission({ otp: fixture.otp, stage_id: "N002" }, {}).ret_data as StartData;
       assert.equal(second.idempotent, undefined, "with the window disabled every start is fresh");
       assert.notEqual(second.battle_id, first.battle_id, "a fresh start must not reuse the previous battle_id");
-      assert.equal(second.ap, 48, "each fresh start charges its own AP");
+      assert.equal(second.ap, 58, "each fresh start charges its own AP");
     });
   }
 
@@ -179,7 +179,7 @@ try {
       assert.equal(resumed.idempotent, undefined, "a persisted battle older than the window must NOT be replayed");
       assert.notEqual(resumed.battle_id, stale.battle_id, "the stale battle_id must not come back");
       assert.ok(resumed.battle.started_at > stale.battle.started_at, "the fresh battle records a new started_at");
-      assert.equal(resumed.ap, 48, "the fresh start charges its own AP; the abandoned one is not refunded");
+      assert.equal(resumed.ap, 58, "the fresh start charges its own AP; the abandoned one is not refunded");
     });
   }
 
@@ -195,7 +195,7 @@ try {
       const replayed = reloaded.startMission({ otp: fixture.otp, stage_id: "N002" }, {}).ret_data as StartData;
       assert.equal(replayed.idempotent, true, "'forever' reproduces the unbounded guard");
       assert.equal(replayed.battle_id, original.battle_id);
-      assert.equal(replayed.ap, 49, "an idempotent replay never charges AP");
+      assert.equal(replayed.ap, 59, "an idempotent replay never charges AP");
     });
   }
 

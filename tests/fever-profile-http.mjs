@@ -8,8 +8,8 @@ import {verifySingleJet} from '../scripts/resources/verify-single-jet.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const read=name=>JSON.parse(readFileSync(path.join(root,name),'utf8'));
-const baseline=read('config/profiles/current-e6-materials-compatible-progression.json');
-const candidate=read('config/profiles/current-e6-fever-compatible-progression.json');
+const baseline=read('tests/fixtures/historical-game-data/current-e6-materials-compatible-progression.json');
+const candidate=read('tests/fixtures/historical-game-data/current-e6-fever-compatible-progression.json');
 const original=readFileSync(path.join(root,'resources/runtime/assets/CFE_PUB.jet'));
 const pin={name:'CFE_PUB.jet',bytes:281615,sha256:'bae718faf6aa7f1b5f6f868ea77db78e3fc8f0770999729fa64dc1b99e4b7f8b'};
 assert.equal(original.length,pin.bytes);

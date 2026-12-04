@@ -18,7 +18,7 @@ function parseStamp(value, label) {
 export function prepareProfile(profile, { root = repoRoot, originals, baselineNames } = {}) {
   const pins = originals ?? JSON.parse(readFileSync(path.join(root, 'resources/manifests/character-materials18-originals.json'), 'utf8'));
   if (!Array.isArray(pins) || pins.length !== 11 || pins.some((pin, i) => pin.name !== packNames[i])) throw new Error('Invalid materials18 original inventory/order');
-  const originalNames = baselineNames ?? JSON.parse(readFileSync(path.join(repoRoot, 'config/profiles/current-e6.json'), 'utf8')).env.BLUSTONE_PACKAGE_NAMES.split(',');
+  const originalNames = baselineNames ?? JSON.parse(readFileSync(path.join(repoRoot, 'tests/fixtures/historical-game-data/current-e6.json'), 'utf8')).env.BLUSTONE_PACKAGE_NAMES.split(',');
   const env = profile?.env;
   if (!env || typeof env.BLUSTONE_PACKAGE_NAMES !== 'string') throw new Error('Missing complete E6 baseline');
   const names = env.BLUSTONE_PACKAGE_NAMES.split(',');
@@ -60,12 +60,12 @@ export function prepareProfile(profile, { root = repoRoot, originals, baselineNa
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  if (args.some(arg => arg !== '--inspect-only')) throw new Error('Usage: node scripts/profiles/prepare-e6-materials18.mjs [--inspect-only]');
-  const input = path.join(repoRoot, 'config/profiles/current-e6-materials.json');
+  if (args.some(arg => arg !== '--inspect-only')) throw new Error('Usage: node tests/historical-resources/prepare-e6-materials18.mjs [--inspect-only]');
+  const input = path.join(repoRoot, 'tests/fixtures/historical-game-data/current-e6-materials.json');
   const candidate = prepareProfile(JSON.parse(readFileSync(input, 'utf8')));
   if (args.includes('--inspect-only')) console.log(JSON.stringify(candidate, null, 2));
   else {
-    const output = path.join(repoRoot, 'config/profiles/current-e6-materials18.json');
+    const output = path.join(repoRoot, 'tests/fixtures/historical-game-data/current-e6-materials18.json');
     const text = JSON.stringify(candidate, null, 2) + '\n';
     if (existsSync(output)) {
       if (readFileSync(output, 'utf8') !== text) throw new Error('Existing materials18 profile differs; refusing overwrite or stamp regression');

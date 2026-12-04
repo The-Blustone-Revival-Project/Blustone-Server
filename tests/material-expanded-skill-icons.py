@@ -17,7 +17,7 @@ assert manifest["refIds"] == IDS
 names = [f"C{ref}{suffix}.jet" for ref in IDS for suffix in ("", "_Q", "_EFT", "_SND")]
 assert [row["name"] for row in manifest["packs"]] == names and len(set(names)) == 24
 ledger = json.loads((ROOT / "resources/manifests/imported-files.json").read_text(encoding="utf-8"))
-profile = json.loads((ROOT / "config/profiles/current-e10-compatible-progression.json").read_text(encoding="utf-8"))
+profile = json.loads((ROOT / "tests/fixtures/historical-game-data/current-e10-compatible-progression.json").read_text(encoding="utf-8"))
 selected = profile["env"]["BLUSTONE_PACKAGE_NAMES"].split(",")
 assert len(selected) == len(set(selected)) == profile["expectedPackages"] == 210
 assert all(name in selected for name in names)

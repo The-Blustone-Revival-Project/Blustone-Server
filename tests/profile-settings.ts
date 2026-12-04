@@ -65,7 +65,7 @@ class FakeRequest {
   send(body:string){calls.push(['send',JSON.parse(body)]);}
 }
 const window:any={VSWebViewBridge:{SetData:(raw:string)=>calls.push(['SetData',JSON.parse(raw)]),CloseView:()=>calls.push(['CloseView'])}};
-vm.runInNewContext(script,{document:{getElementById:(id:string)=>elements.get(id)},window,XMLHttpRequest:FakeRequest});
+vm.runInNewContext(script,{document:{querySelectorAll:()=>[],getElementById:(id:string)=>elements.get(id)},window,XMLHttpRequest:FakeRequest});
 elements.get('save').listeners.click();
 assert.deepEqual(calls[0],['open','POST','/webview/my-info/update',true]);
 assert.deepEqual(calls[1],['header','Content-Type','application/json']);

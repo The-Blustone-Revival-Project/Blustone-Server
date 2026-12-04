@@ -56,13 +56,13 @@ export function prepareProfile(profile, { root = repoRoot, originals } = {}) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  if (args.some(arg => arg !== '--inspect-only')) throw new Error('Usage: node scripts/profiles/prepare-e7.mjs [--inspect-only]');
-  const input = path.join(repoRoot, 'config/profiles/current-e6.json');
+  if (args.some(arg => arg !== '--inspect-only')) throw new Error('Usage: node tests/historical-resources/prepare-e7.mjs [--inspect-only]');
+  const input = path.join(repoRoot, 'tests/fixtures/historical-game-data/current-e6.json');
   const candidate = prepareProfile(JSON.parse(readFileSync(input, 'utf8')));
   if (args.includes('--inspect-only')) {
     console.log(JSON.stringify(candidate, null, 2));
   } else {
-    const output = path.join(repoRoot, 'config/profiles/current-e7.json');
+    const output = path.join(repoRoot, 'tests/fixtures/historical-game-data/current-e7.json');
     const text=JSON.stringify(candidate, null, 2) + '\n';
     if (existsSync(output)) {
       if (readFileSync(output,'utf8')!==text) throw new Error('Existing E7 profile differs; refusing to overwrite reviewed selection or regress its stamp');
