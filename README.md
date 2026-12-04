@@ -40,7 +40,7 @@ For local HTTP verification or another port:
 npm start -- --host 127.0.0.1 --port 18081 --base-url http://127.0.0.1:18081 --state-file local/manual-test-state.json
 ```
 
-A normal start serves the Hunter catalogue, six Markets, 130 Expedition stages and the Episode reward tables. The resource manifest includes 777 original package groups. See [game balance](docs/economy-balance-plan.md) for the values and their sources.
+A normal start serves the Hunter catalogue, six Markets, 190 Expedition stages and the Episode reward tables. The resource manifest includes 777 original package groups. See [game balance](docs/economy-balance-plan.md) for the values and their sources.
 
 ## Resource bundle
 

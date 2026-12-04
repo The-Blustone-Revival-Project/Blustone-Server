@@ -2,6 +2,13 @@
 
 Release descriptions focus on game features and recovered content. The first public release introduces the available game; later versions describe changes from that public baseline.
 
+## 1.4.0 — 2026-12-04
+
+- The default Blustone 2 catalogue covers 113 Hunters, six Markets and 190 Expedition stages.
+- Hunter Search, Dispatch, Guild Blitz and Jewel Mine use the new progression and reward rules.
+
+See the [1.4.0 release notes](releases/1.4.0.md).
+
 ## 1.3.0 — 2026-12-01
 
 - Added an optional Blustone 2 balance for Hunters, the first seven Midgard Snowfields stages and Akasha’s Fight Chip offer.
