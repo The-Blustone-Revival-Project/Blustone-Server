@@ -1,32 +1,34 @@
+import { readBalanceTable } from "./economy-data.js";
+
 /** September 2019 preparation and battle observations, with local encounter
  * pacing. See docs/gameplay-coverage.md and the DataDump campaign atlas. */
 type Encounter = { preview: string[]; sequence: string[]; power: number; hpPercent: number };
-const white = "M004";
-const yellow = "M003";
-const orange = "M006";
-const penguin = "M022";
-const blueBoss = "M019";
-const redBoss = "M020";
-const owl = "M012";
+type Wildlife = {attr: number; level: number; hp_page: string; hp: string; atk: string};
 
-export const snowfieldEncounters: Readonly<Record<string, Encounter | undefined>> = {
-  n_01_02: { preview: [white, yellow, blueBoss], sequence: [orange, white, penguin, yellow, blueBoss], power: 650, hpPercent: 100 },
-  n_01_03: { preview: [yellow, white, owl], sequence: [penguin, yellow, orange, white, owl], power: 800, hpPercent: 100 },
-  n_01_04: { preview: [white, yellow, blueBoss], sequence: [orange, white, penguin, yellow, blueBoss], power: 950, hpPercent: 110 },
-  n_01_05: { preview: ["017"], sequence: ["017"], power: 1140, hpPercent: 100 },
-  n_01_06: { preview: [white, yellow, redBoss], sequence: [orange, white, penguin, yellow, redBoss], power: 1300, hpPercent: 125 },
-  n_01_07: { preview: [yellow, white, owl], sequence: [penguin, yellow, orange, white, owl], power: 1450, hpPercent: 145 },
-};
+export interface MonsterSkill {
+  type: number; name: string; desc: string; cool_time: number; crt_chance: number; is_active: number; cut_in_id: string;
+  effect: {
+    effect_type: number; target_type: number; target_stat: number; refer_target_type: number; refer_target_stat: number;
+    base_number: string; up_number: string; duration: string; duration_up: string; interval: string;
+  }[];
+}
 
-// A visual match can have multiple original namespaces. M022 lets other
-// campaigns retain their neutral M001 record. Monster combat coefficients
-// and shared levels are revival estimates. Early boss bars show 450 HP.
-export const snowfieldOpponents = {
-  [white]:   { attr: 2, level: 10, hp_page: "1", hp: "85", atk: "16" },
-  [yellow]:  { attr: 3, level: 10, hp_page: "1", hp: "85", atk: "16" },
-  [orange]:  { attr: 3, level: 10, hp_page: "1", hp: "75", atk: "15" },
-  [penguin]: { attr: 2, level: 10, hp_page: "1", hp: "75", atk: "15" },
-  [blueBoss]: { attr: 2, level: 10, hp_page: "3", hp: "450", atk: "24" },
-  [redBoss]: { attr: 1, level: 10, hp_page: "4", hp: "500", atk: "27" },
-  [owl]:     { attr: 3, level: 10, hp_page: "3", hp: "450", atk: "24" },
-};
+const {snowfields} = readBalanceTable<{snowfields: {
+  stages: Record<string, Encounter | undefined>;
+  wildlife: Record<string, Wildlife>;
+  variants: Record<string, {art: string; level: number}>;
+  lapis: {stats: {hp: string; hp_page: string; atk: string; def: string}; skill: Omit<MonsterSkill, "name">};
+}}>("expedition-encounters");
+export const snowfieldEncounters = snowfields.stages;
+export const snowfieldBoss = snowfields.lapis;
+
+// Monster references are cached by ID. Two levels of the same creature share
+// the art and combat coefficients while keeping independent cache entries.
+export const snowfieldOpponents: Record<string, Wildlife & {res_prefix: string}> = {};
+for (const [art, stats] of Object.entries(snowfields.wildlife)) {
+  snowfieldOpponents[art] = {...stats, res_prefix: art};
+}
+for (const [id, {art, level}] of Object.entries(snowfields.variants)) {
+  if (!snowfields.wildlife[art] || id in snowfieldOpponents) throw new Error("Invalid Snowfields opponent variant " + id);
+  snowfieldOpponents[id] = {...snowfields.wildlife[art], res_prefix: art, level};
+}

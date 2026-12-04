@@ -6,6 +6,7 @@ import {ServerState} from "../src/state.js";
 import {gameResponse} from "../src/game-routes.js";
 import {cardInstance} from "../src/bootstrap.js";
 import {parseEntrustEndResultJson} from "../src/expedition-entrust-end.js";
+import {mergeCardBook} from "../src/game.js";
 
 const dir=mkdtempSync(path.join(tmpdir(),"blustone-paid-finish-state-")),realNow=Date.now;
 const begin=1_800_000_000;let now=begin;Date.now=()=>now*1000;
@@ -18,6 +19,7 @@ try {
   for(const [,game] of initial.gameStates) {
     game.stage_achievements={n_01_01:[0],n_01_05:[2]};game.stage_stars={n_01_01:1,n_01_05:1};
     game.recruited_cards=[cardInstance(1000101,"001"),cardInstance(1000102,"002")];game.next_card_inst_id=1000103;
+    game.card_book=mergeCardBook(game.card_book,game.recruited_cards);game.ap=game.max_ap=50;
     game.decks.push({type:2,list:[1000101,1000102,0,0,0]});game.gacha_free_qty=2;game.gacha_iap_qty=9;
   }
   writeFileSync(file,JSON.stringify(initial));const fixture=readFileSync(file);
@@ -98,7 +100,7 @@ try {
   const result=parseEntrustEndResultJson(JSON.stringify(ended.ret_data.result));
   assert.deepEqual(result.gold,{prev:10000,cur:10014});assert.deepEqual([result.user_exp.prev,result.user_exp.cur],[0,22]);
   assert.equal(result.item[0].added,4);assert.equal(result.item[0].ref_id,"AIRSHIP_TICKET");
-  assert.deepEqual(result.card_exp.map(row=>[row.prev,row.cur]),[[0,26],[0,26]]);assert.equal(result.user_exp.ap.cur,48);
+  assert.deepEqual(result.card_exp.map(row=>[row.prev,row.cur]),[[0,26],[0,26]]);assert.equal(result.user_exp.ap.cur,38);
   assert.equal(journal().active,null);assert.equal(journal().last_id,id);assert.equal(JSON.parse(readFileSync(file,"utf8")).version,2);
   const final=readFileSync(file),finalGame=structuredClone(game());
   assert.deepEqual([game().gacha_free_qty,game().gacha_iap_qty],[0,7]);assert.deepEqual(game().stage_achievements,postStart.stage_achievements);

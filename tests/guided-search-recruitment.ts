@@ -65,6 +65,7 @@ try {
     assert.equal(state.completeMission({ ...fresh, stage_id, play_info: '{"clear":1}' }, {}).result_code, 1);
   }
   assert.equal(freshReq("/tuto/Clear", { type: 37, step: 0 }).result_code, 1);
+  const earnedCapsules = freshGame.items.find((row) => row.ref_id === "AIRSHIP_TICKET")!.qty;
   const initial = freshReq("/explore/Begin", { owner: 0, type: 1, ref_id: "017", inst_id: 0,
     friend_pvid: 0, friend_leader_id: 0, vfid: "local_lantern_helper", wave_info: 1 });
   assert.equal(initial.result_code, 1);
@@ -83,6 +84,6 @@ try {
   assert.equal(recruited.result_code, 1, "initial guide win enables its required recruitment transaction");
   assert.equal(freshGame.items.find((row) => row.ref_id === "local_sylvester_trace")!.qty, 0);
   assert.equal(freshGame.recruited_cards.length, 1);
-  assert.equal(freshGame.items.find((row) => row.ref_id === "AIRSHIP_TICKET")!.qty, 7, "no capsule waiver when stock exists");
+  assert.equal(freshGame.items.find((row) => row.ref_id === "AIRSHIP_TICKET")!.qty, earnedCapsules - 1, "no capsule waiver when stock exists");
   console.log("Guided Search recruitment: earned ten traces, prerequisite/lock checks, card collection+consumption, atomic tutorial/ownership persistence and duplicate isolation passed; native guided UI pending.");
 } finally { Date.now = realNow; rmSync(dir, { recursive: true, force: true }); }

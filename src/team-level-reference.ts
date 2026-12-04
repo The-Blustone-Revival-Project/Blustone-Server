@@ -2,7 +2,7 @@
  * recovered production curve. The wider curve is an explicit local policy. */
 export type TeamLevelProfile = "legacy" | "local-linear-100";
 
-export function teamLevelProfile(raw: unknown = process.env.BLUSTONE_TEAM_LEVEL_PROFILE): TeamLevelProfile {
+export function teamLevelProfile(raw: unknown = "local-linear-100"): TeamLevelProfile {
   if (raw === undefined || raw === "legacy") return "legacy";
   if (raw === "local-linear-100") return raw;
   throw new TypeError("BLUSTONE_TEAM_LEVEL_PROFILE requires legacy or local-linear-100");

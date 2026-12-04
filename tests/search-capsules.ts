@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ServerState } from "./legacy-state-fixture.js";
@@ -7,75 +7,84 @@ import { SEARCH_CAPSULE_ID, explicitSearchCapsuleVictory } from "../src/search-c
 import { itemReference } from "../src/hunter-traces.js";
 
 const folder = mkdtempSync(path.join(tmpdir(), "blustone-search-capsules-"));
-const filename = path.join(folder, "state.json");
+const file = path.join(folder, "state.json");
+const DAY = 86_400_000, clock = Date.now;
+let now = Date.UTC(2026, 11, 3, 12);
+Date.now = () => now;
+type Delta = {inst_id:number;ref_id:string;added:number};
 try {
-  let state = new ServerState("http://localhost", filename);
-  const auth = state.registerGuest({ device_id: "capsule-earn" }, {}).ret_data as { otp: string };
+  let state = new ServerState("http://localhost", file);
+  const auth = state.registerGuest({device_id:"capsule-earn"}, {}).ret_data as {otp:string};
   let game = state.gameFor(state.accountFor(auth, {}));
-  const count = () => game.items.filter((row) => row.ref_id === SEARCH_CAPSULE_ID).reduce((n, row) => n + row.qty, 0);
-  const start = () => state.startMission({ ...auth, stage_id: "n_01_01" }, {});
-  const finish = (clear: number, stage_id = "n_01_01") => state.completeMission({ ...auth, stage_id,
-    play_info: JSON.stringify({ clear, clear_time: 10, dead_cnt: 0 }) }, {}).ret_data as { item: Array<{ inst_id: number; ref_id: string; added: number }> };
-  assert.equal(count(), 0, "existing/new accounts are never prefilled");
-  for (const raw of [undefined, "bad JSON", "{}", [], null, { clear: 2 }])
-    assert.equal(explicitSearchCapsuleVictory(raw), false, "legacy fixture win default cannot earn real items");
-  assert.ok(itemReference().item.some((row) => row.id === SEARCH_CAPSULE_ID));
-  finish(1);
-  assert.equal(count(), 0, "standalone Complete cannot manufacture capsules");
+  const capsule = () => game.items.find(row => row.ref_id === SEARCH_CAPSULE_ID);
+  const count = () => capsule()?.qty ?? 0;
+  const start = (credentials = auth) => assert.equal(state.startMission({...credentials,stage_id:"n_01_01"}, {}).result_code, 1);
+  const complete = (clear: number, stage_id="n_01_01", credentials=auth) =>
+    state.completeMission({...credentials,stage_id,play_info:JSON.stringify({clear,clear_time:10,dead_cnt:0})}, {});
+  const finish = (clear: number, stage_id="n_01_01", credentials=auth) =>
+    (complete(clear,stage_id,credentials).ret_data as {item:Delta[]}).item.filter(row => row.ref_id === SEARCH_CAPSULE_ID);
+  assert.equal(count(), 0);
+  for (const raw of [undefined, "bad JSON", "{}", [], null, {clear:2}])
+    assert.equal(explicitSearchCapsuleVictory(raw), false);
+  assert.ok(itemReference().item.some(row => row.id === SEARCH_CAPSULE_ID));
+  assert.deepEqual(finish(1), []);
   start();
-  assert.deepEqual(finish(0).item, []);
-  assert.equal(count(), 0, "defeat pays no capsules");
+  assert.deepEqual(finish(0), []);
   start();
-  assert.deepEqual(finish(1, "n_01_02").item, []);
-  assert.equal(count(), 0, "mismatched stage cannot award capsules");
-  const first = finish(1).item;
-  assert.equal(first.length, 1);
-  assert.equal(first[0].ref_id, SEARCH_CAPSULE_ID);
-  assert.equal(first[0].added, 1, "native AddItem consumes an additive delta");
-  assert.equal(count(), 1);
-  assert.deepEqual(finish(1).item, []);
-  assert.equal(count(), 1, "duplicate receipt cannot repeat the award");
+  assert.deepEqual(finish(1,"n_01_02"), []);
+  const [first] = finish(1);
+  assert.equal(first.added, 4);
+  assert.equal(count(), 4);
+  assert.deepEqual(finish(1), []);
   start();
-  const replay = finish(1).item;
-  assert.equal(count(), 2, "new accepted replay victory can earn another capsule");
-  assert.equal(replay[0].inst_id, first[0].inst_id, "stack identity remains stable");
-  assert.equal(replay[0].added, 1, "stack total must not be sent as the delta");
-  state = new ServerState("http://localhost", filename);
+  assert.deepEqual(finish(1), [], "ordinary repeat between milestones earns no capsules");
+  now += DAY;
+  start();
+  const [replay] = finish(1);
+  assert.equal(replay.inst_id, first.inst_id);
+  assert.equal(replay.added, 4, "native AddItem consumes the award, never the balance");
+  assert.equal(count(), 8);
+
+  state = new ServerState("http://localhost", file);
   game = state.gameFor(state.accountFor(auth, {}));
-  assert.equal(count(), 2, "earned inventory survives restart");
-  const other = state.registerGuest({ device_id: "capsule-other" }, {}).ret_data as { otp: string };
-  assert.equal(state.gameFor(state.accountFor(other, {})).items.length, 0, "rewards remain account-local");
-  game.items.find((row) => row.ref_id === SEARCH_CAPSULE_ID)!.qty = 0xffffffff;
+  assert.equal(count(), 8);
+  const other = state.registerGuest({device_id:"capsule-other"}, {}).ret_data as {otp:string};
+  const peer = state.gameFor(state.accountFor(other, {}));
+  assert.equal(peer.items.length, 0);
+  const reject = (check:()=>void) => {
+    const bytes = readFileSync(file);
+    const before = structuredClone([game,peer]);
+    check();
+    assert.deepEqual([game,peer], before);
+    assert.deepEqual(readFileSync(file), bytes);
+  };
+
+  capsule()!.qty = 0xffffffff - 3;
+  now += DAY;
   start();
-  assert.deepEqual(finish(1).item, [], "native uint quantity must not overflow");
-  assert.equal(count(), 0xffffffff);
-  const cappedAuth = state.registerGuest({ device_id: "capsule-id-capacity" }, {}).ret_data as { otp: string };
-  const cappedGame = state.gameFor(state.accountFor(cappedAuth, {}));
-  cappedGame.next_item_inst_id = Number.MAX_SAFE_INTEGER;
-  state.startMission({ ...cappedAuth, stage_id: "n_01_01" }, {});
-  const cappedResult = state.completeMission({ ...cappedAuth, stage_id: "n_01_01", play_info: '{"clear":1}' }, {}).ret_data as { item: unknown[] };
-  assert.deepEqual(cappedResult.item, []);
-  assert.equal(cappedGame.next_item_inst_id, Number.MAX_SAFE_INTEGER, "new capsule allocator must remain reloadable at capacity");
-  cappedGame.next_item_inst_id = 1;
-  cappedGame.items.push({ inst_id: 1, ref_id: "AP1", qty: 1, lock: 0 });
-  state.startMission({ ...cappedAuth, stage_id: "n_01_01" }, {});
-  const collided = state.completeMission({ ...cappedAuth, stage_id: "n_01_01", play_info: '{"clear":1}' }, {})
-    .ret_data as { item: unknown[]; accepted: boolean };
-  assert.equal(collided.accepted, true);
-  assert.deepEqual(collided.item, []);
-  assert.equal(cappedGame.items.length, 1);
-  assert.equal(cappedGame.next_item_inst_id, 1);
-  const stack = game.items.find(row => row.ref_id === SEARCH_CAPSULE_ID)!;
-  const wideId = "9007199254741001";
-  Object.assign(stack, { inst_id: wideId, qty: 2 });
-  game.items.push({ ...stack, ref_id: "AP1" });
+  reject(() => assert.equal(complete(1).result_code,2001));
+  capsule()!.qty = 10;
+  assert.equal(finish(1)[0].added, 4);
+
+  peer.next_item_inst_id = Number.MAX_SAFE_INTEGER;
+  start(other);
+  reject(() => assert.equal(complete(1,"n_01_01",other).result_code,2001));
+  peer.next_item_inst_id = 1;
+  peer.items.push({inst_id:1,ref_id:"AP1",qty:1,lock:0});
+  assert.notEqual(finish(1,"n_01_01",other)[0].inst_id, 1, "bounty allocator reserves occupied IDs");
+
+  const stack = capsule()!, wide = "9007199254741001";
+  Object.assign(stack, {inst_id:wide,qty:2});
+  game.items.push({...stack,ref_id:"AP1"});
+  now += DAY;
   start();
-  assert.deepEqual(finish(1).item, [], "Ambiguous existing identity cannot receive a capsule");
-  assert.equal(stack.qty, 2);
+  reject(() => assert.throws(() => complete(1), /Duplicate owned item identity/));
   game.items.pop();
-  start();
-  assert.match(JSON.stringify(finish(1).item), /"inst_id":9007199254741001[,}]/);
-  assert.equal(stack.qty, 3);
-  assert.equal(String(stack.inst_id), wideId);
-  console.log("Search capsules: native ID, earned matching victories, replay/defeat isolation, additive stack, restart and overflow passed; UI unverified.");
-} finally { rmSync(folder, { recursive: true, force: true }); }
+  assert.match(JSON.stringify(finish(1)), /"inst_id":9007199254741001[,}]/);
+  assert.equal(stack.qty, 6);
+  assert.equal(stack.inst_id, wide);
+  console.log("Canonical capsule milestones and additive deltas passed with restart, identity isolation, duplicate/overflow rejection and atomic rollback.");
+} finally {
+  Date.now = clock;
+  rmSync(folder, {recursive:true,force:true});
+}

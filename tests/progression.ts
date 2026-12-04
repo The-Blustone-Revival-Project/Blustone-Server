@@ -22,29 +22,31 @@ try {
   const game = () => state.gameFor(state.accountFor(auth, {}));
   assert.equal(areaAchieveTotal(game(), "n_01"), 0);
   assert.equal(isAreaUnlocked(game(), "n_02"), false);
+  game().ap = 200; // Cover deliberate repeated clears and all ten Snowfields stages.
   const clear = (id: string, clear_time: number, dead_cnt: number) => {
-    state.startMission({ ...auth, stage_id: id }, {});
+    const start = state.startMission({ ...auth, stage_id: id }, {});
+    assert.equal(start.result_code, 1, JSON.stringify(start.ret_data));
     return state.completeMission({ ...auth, stage_id: id,
       play_info: JSON.stringify({ clear: 1, clear_time, dead_cnt }) }, {}).ret_data as any;
   };
   const first = clear("n_01_01", 60, 0);
   assert.deepEqual(first.achieve, [{ order: 0 }, { order: 2 }], "60 seconds is not Under60; sparse flags retain identity");
-  assert.equal(first.reward.gold, 10);
+  assert.equal(first.reward.gold, 2056);
   assert.deepEqual(readStage("n_01_01"), [{ order: 0 }, { order: 2 }]);
   assert.equal(areaAchieveTotal(game(), "n_01"), 2);
   state = new ServerState("http://localhost", filename);
   assert.deepEqual(readStage("n_01_01"), [{ order: 0 }, { order: 2 }], "sparse conditions survive restart");
   const improvement = clear("n_01_01", 59, 0);
   assert.deepEqual(improvement.achieve, [{ order: 1 }], "replay grants only newly earned condition");
-  assert.equal(improvement.reward.gold, 0, "improving stars cannot repay first-clear economy");
+  assert.equal(improvement.reward.gold, 55, "improving stars pays only the ordinary replay reward");
   assert.deepEqual(clear("n_01_01", 10, 0).achieve, [], "identical success is idempotent");
   assert.equal(game().stage_stars.n_01_01, 3);
   assert.equal(areaAchieveTotal(game(), "n_01"), 3);
   assert.equal(isAreaUnlocked(game(), "n_02"), false, "first node does not unlock next area");
+  for (let serial = 2; serial <= 9; serial++) clear(`n_01_${String(serial).padStart(2, "0")}`, 1, 0);
   assert.deepEqual(clear("n_01_10", 90, 2).achieve, [{ order: 0 }]);
   assert.equal(isAreaUnlocked(game(), "n_02"), true, "last-stage completion flag opens next area");
   assert.equal(isAreaUnlocked(game(), "n_03"), false);
-  for (let serial = 2; serial <= 9; serial++) clear(`n_01_${String(serial).padStart(2, "0")}`, 1, 0);
   const claim = (count: number) => state.requireAchieveReward({ ...auth, area_id: "n_01", target_achieve_cnt: count }, {}).ret_data as any;
   assert.equal(claim(10).claimed, true);
   assert.equal(claim(20).claimed, true);

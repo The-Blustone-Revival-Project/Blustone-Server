@@ -21,20 +21,20 @@ try {
   start();
   game.decks[0].list = [2, 0, 0, 0, 0]; // selected formation can change; battle snapshot remains authoritative
   const first = finish(1).ret_data;
-  assert.deepEqual(first.card, { "1": { prev: 95, cur: 105 }, "2": { prev: 2895, cur: 2900 } });
+  assert.deepEqual(first.card, { "1": { prev: 95, cur: 195 }, "2": { prev: 2895, cur: 2900 } });
   assert.equal(first.card["1"].exp, undefined, "EXP pair is direct, never nested");
-  assert.equal(game.starter_cards[0].exp, 105);
+  assert.equal(game.starter_cards[0].exp, 195);
   assert.equal(game.starter_cards[1].exp, 2900);
   const afterFirst = game.gold;
   assert.deepEqual(finish(1).ret_data.card, {}, "duplicate completion cannot pay hunter EXP again");
-  assert.equal(game.starter_cards[0].exp, 105);
+  assert.equal(game.starter_cards[0].exp, 195);
   start();
   const replay = finish(1).ret_data;
-  assert.deepEqual(replay.card["1"], { prev: 105, cur: 115 }, "fresh replay win progresses hunters");
-  assert.equal(game.gold, afterFirst, "hunter replay reward does not reopen first-clear gold");
+  assert.deepEqual(replay.card["1"], { prev: 195, cur: 295 }, "fresh replay win progresses hunters");
+  assert.equal(game.gold, afterFirst + 55, "a fresh replay earns the regional repeat payout");
   start();
   assert.deepEqual(finish(0).ret_data.card, {}, "defeat has no local hunter EXP reward");
-  assert.equal(game.starter_cards[0].exp, 115);
+  assert.equal(game.starter_cards[0].exp, 295);
   start("n_01_02");
   const battleId = game.active_battle!.battle_id;
   const beforeWrong = JSON.stringify(game);
@@ -47,7 +47,7 @@ try {
   finish(1, "n_01_02");
   state = new ServerState("http://localhost", filename);
   game = state.gameFor(state.accountFor(auth, {}));
-  assert.equal(game.starter_cards[0].exp, 125, "reward survives restart");
+  assert.equal(game.starter_cards[0].exp, 395, "reward survives restart");
   assert.equal(game.starter_cards[1].exp, 2900);
   // Preserve pre-existing EXP beyond our fixture cap rather than claw it back.
   game.starter_cards[1].exp = 9999;
@@ -57,7 +57,7 @@ try {
   const preserved = finish(1, "n_01_03").ret_data.card;
   assert.equal(preserved["1"], undefined);
   assert.deepEqual(preserved["2"], { prev: 9999, cur: 9999 });
-  assert.equal(game.starter_cards[0].exp, 125);
+  assert.equal(game.starter_cards[0].exp, 395);
   console.log("Hunter battle EXP: absolute native pairs, snapshot ownership, caps, replays, duplicate/defeat/stale isolation and restart passed; UI unverified.");
 } finally {
   Date.now = originalNow;

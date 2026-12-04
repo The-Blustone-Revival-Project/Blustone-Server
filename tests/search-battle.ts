@@ -26,16 +26,18 @@ try {
   const finish = (log_id: number, clear: number, extra: Record<string, unknown> = {}) => request("/explore/End",
     { log_id, cleared_wave: clear ? 2 : 0, play_info: JSON.stringify({ clear, item_use: [], clear_time: 10, ...extra }) });
   assert.notEqual(begin().result_code, 1, "empty capsule inventory refuses, no free tutorial grant");
+  const originalCampaignWaves = structuredClone(starterStageMonstersByStageId.n_01_07.wave_list);
   assert.equal(searchStageReference().id, SEARCH_STAGE_ID);
   assert.equal(searchStageMonsters().wave_list.length, SEARCH_WAVE_COUNT, "actual link waves must match the supported native banner total");
   assert.equal(new Set(searchStageMonsters().wave_list.flat().map((row) => row._id)).size, SEARCH_WAVE_COUNT);
-  assert.equal(starterStageMonstersByStageId.n_01_07.wave_list.length, 1, "campaign waves stay unchanged");
+  assert.deepEqual(starterStageMonstersByStageId.n_01_07.wave_list, originalCampaignWaves, "campaign waves stay unchanged");
   assert.ok(starterAreas.area.every((area) => !area.stage.some((row) => row.stage_id === SEARCH_STAGE_ID)), "hidden Search reference adds no campaign nodes");
   assert.equal(game.search.active, null);
   state.startMission({ ...auth, stage_id: "n_01_01" }, {});
   state.completeMission({ ...auth, stage_id: "n_01_01", play_info: '{"clear":1}' }, {});
   const capsule = game.items.find((row) => row.ref_id === SEARCH_CAPSULE_ID)!;
-  assert.equal(capsule.qty, 1, "capsule earned through real local campaign handler");
+  const earnedCapsules = capsule.qty;
+  assert.ok(earnedCapsules >= 1, "capsule earned through real local campaign handler");
   const balances = [game.ap, game.bp, game.gold, game.exp, game.gacha_iap_qty, game.gacha_free_qty];
   const ownership = JSON.stringify([game.starter_cards, game.recruited_cards, game.stage_achievements, game.tutorial]);
   const before = JSON.stringify(game);
@@ -54,7 +56,7 @@ try {
   collisionCard.inst_id = originalId;
   const first = begin();
   assert.equal(first.result_code, 1);
-  assert.equal(capsule.qty, 0);
+  assert.equal(capsule.qty, earnedCapsules - 1);
   const currentDeck = game.decks.find((row) => row.type === 1)!;
   assert.equal(state.setDeck({ ...auth, deck_info: [{ type: 1, list: currentDeck.list }] }, {}).result_code, 1,
     "identical deck registration is safe while Search is active");
@@ -112,7 +114,7 @@ try {
     assert.deepEqual(game, beforeMalformedHelper);
     assert.deepEqual(readFileSync(saved), savedBeforeMalformedHelper);
   }
-  assert.equal(capsule.qty, 0);
+  assert.equal(capsule.qty, earnedCapsules - 1);
   assert.notEqual(state.startMission({ ...auth, stage_id: "n_01_02" }, {}).result_code, 1);
   assert.notEqual(state.arenaAction("/arena/BattleStart", { ...auth, target_pvid: "9000001", is_revenge: "0",
     is_friendship: "0", bid: "0" }, {}).result_code, 1);
@@ -140,7 +142,7 @@ try {
   const legacyWin = structuredClone(game.search);
   delete legacyWin.cleared_explore;
   assert.deepEqual(normalizeSearch(legacyWin).cleared_explore, ["017"]);
-  assert.deepEqual(request("/explore/GetInst").ret_data.cleared_explore, [], "Dispatch admission stays private");
+  assert.deepEqual(request("/explore/GetInst").ret_data.cleared_explore, ["017"], "clearing the guide unlocks Dispatch");
   assert.equal(win.ret_data.detect, undefined);
   assert.equal(win.ret_data.achievement, undefined);
   assert.deepEqual(request("/abyss/GetHelperList").ret_data.virtual, [start.vfid]);

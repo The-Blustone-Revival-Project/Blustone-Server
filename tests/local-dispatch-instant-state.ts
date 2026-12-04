@@ -7,6 +7,7 @@ import {gameResponse} from "../src/game-routes.js";
 import {cardInstance} from "../src/bootstrap.js";
 import {parseEntrustEndResultJson} from "../src/expedition-entrust-end.js";
 import {trainingCurve} from "../src/training.js";
+import {mergeCardBook} from "../src/game.js";
 
 const dir=mkdtempSync(path.join(tmpdir(),"blustone-instant-dispatch-")),realNow=Date.now;
 const now=1_800_000_000;Date.now=()=>now*1000;
@@ -19,6 +20,7 @@ try {
   for(const [,game] of saved.gameStates) {
     game.stage_achievements={n_01_01:[0],n_01_05:[2]};game.stage_stars={n_01_01:1,n_01_05:1};
     game.recruited_cards=[cardInstance(1000101,"001"),cardInstance(1000102,"002")];game.next_card_inst_id=1000103;
+    game.card_book=mergeCardBook(game.card_book,game.recruited_cards);game.ap=game.max_ap=50;
     game.decks.push({type:2,list:[1000101,1000102,0,0,0]});
     game.gacha_free_qty=17;game.gacha_iap_qty=23;
   }
@@ -65,23 +67,23 @@ try {
   assert.deepEqual(Object.keys(first.ret_data).sort(),["end","entrust","skip"]);
   const start=first.ret_data.entrust.data,skip=first.ret_data.skip.data,end=first.ret_data.end.data;
   assert.equal(start.cnt,2);assert.equal(start.stage_id,"n_01_01");assert.equal(start.complete_second,150);
-  assert.equal(start.user.ap,48);assert.equal(start.list.length,2);
+  assert.equal(start.user.ap,38);assert.equal(start.list.length,2);
   assert.deepEqual(JSON.parse(start.list[0].item),["AIRSHIP_TICKET","AIRSHIP_TICKET"]);
   assert.equal(skip.skip_price,999,"configured captured preview is not a Manda debit");
   assert.deepEqual([skip.user.iap_qty,skip.user.free_iap_qty],[23,17]);assert.equal(skip.list.length,2);
   assert.equal(end.user,null);
   const result=parseEntrustEndResultJson(JSON.stringify(end.result));
   assert.deepEqual(result.gold,{prev:10000,cur:10014});assert.deepEqual([result.user_exp.prev,result.user_exp.cur],[0,22]);
-  assert.equal(result.user_exp.ap.cur,48);assert.deepEqual(result.card_exp.map(row=>[row.prev,row.cur]),[[0,26],[0,26]]);
+  assert.equal(result.user_exp.ap.cur,38);assert.deepEqual(result.card_exp.map(row=>[row.prev,row.cur]),[[0,26],[0,26]]);
   assert.equal(result.item.length,1);assert.equal(result.item[0].ref_id,"AIRSHIP_TICKET");assert.equal(result.item[0].added,4);
   const journal=(state as any).dispatches.get(actor.pvid),id=journal.last_id;
   assert.equal(journal.active,null);assert.deepEqual(journal.last_deck,[1000101,1000102]);
   assert.deepEqual(Object.keys(journal).sort(),["active","last_deck","last_id"]);
   assert.ok(/^[1-9]\d*$/.test(id)&&BigInt(id)<=0xffff_ffff_ffff_ffffn);
   assert.ok(JSON.stringify(start).includes('"entrust_id":'+id),"full64 job identity must use exact JSON integer token");
-  assert.equal(game.ap,48);assert.equal(game.gold,10014);assert.equal(game.exp,22);
+  assert.equal(game.ap,38);assert.equal(game.gold,10014);assert.equal(game.exp,22);
   assert.deepEqual([game.gacha_free_qty,game.gacha_iap_qty],[17,23],"pass branch charges no additional Manda under explicit LOCAL policy");
-  const expected=structuredClone(original);expected.ap=48;expected.gold=10014;expected.exp=22;
+  const expected=structuredClone(original);expected.ap=38;expected.gold=10014;expected.exp=22;
   expected.recruited_cards.forEach((card:any)=>{card.exp=26;});
   const capsule=expected.items.filter((row:any)=>row.ref_id==="AIRSHIP_TICKET"&&row.lock===0).sort((a:any,b:any)=>a.inst_id-b.inst_id)[0];
   if(capsule)capsule.qty+=4;
@@ -107,7 +109,7 @@ try {
   const restart=new ServerState("http://localhost",file,options),repeat=run({},restart);
   assert.equal(repeat.result_code,1,"funded repeated request is NEW work; original payload has no nonce");
   const nextGame=(restart as any).gameByPvid.get(actor.pvid),nextJournal=(restart as any).dispatches.get(actor.pvid);
-  assert.notEqual(nextJournal.last_id,id);assert.equal(nextJournal.active,null);assert.equal(nextGame.ap,46);
+  assert.notEqual(nextJournal.last_id,id);assert.equal(nextJournal.active,null);assert.equal(nextGame.ap,26);
   assert.equal(nextGame.gold,10028);assert.equal(nextGame.exp,44);assert.deepEqual([nextGame.gacha_free_qty,nextGame.gacha_iap_qty],[17,23]);
   assert.deepEqual(nextGame.stage_achievements,original.stage_achievements);assert.deepEqual(nextGame.stage_stars,original.stage_stars);
   const capped=trainingCurve(nextGame.recruited_cards[1])!.maxExp;

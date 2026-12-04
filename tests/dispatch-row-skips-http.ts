@@ -98,7 +98,7 @@ try {
   assert.equal(collected.ret_data.result.user_exp.cur,ownerBefore.exp+15);assert.equal(collected.ret_data.result.card_exp[0].cur,Number(card.exp)+21);
   assert.equal(collected.ret_data.result.item[0].added,9);
   const final=read();assert.equal(final.version,2);assert.equal(final.dispatches[0][1].active,null);
-  const owner=final.gameStates.find(([pvid]:any)=>pvid===auth.pvid)[1];assert.equal(owner.gacha_free_qty,1);assert.equal(owner.gacha_iap_qty,20);assert.equal(owner.ap,47);
+  const owner=final.gameStates.find(([pvid]:any)=>pvid===auth.pvid)[1];assert.equal(owner.gacha_free_qty,1);assert.equal(owner.gacha_iap_qty,20);assert.equal(owner.ap,42);
   const finalBytes=readFileSync(file),replay=await secure('/mission/EndEntrust',{entrust_id:id});assert.equal(replay.result_code,1);
   assert.deepEqual(replay.ret_data.result.item,[]);assert.deepEqual(readFileSync(file),finalBytes);
   console.log('Sequential dispatch encrypted HTTP: selected-row-only packets, same-second compression, native forecast agreement, exact-wallet atomic schema19, null refusals, mixed whole-only finish/cold modeoff and End-once rewards passed; LOCAL policy, native UI pending');

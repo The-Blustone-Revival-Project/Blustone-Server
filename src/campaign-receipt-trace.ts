@@ -1,6 +1,7 @@
 /** Opt-in local diagnostic projection. Never serialize requests/headers wholesale. */
 import { appendFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
+import { campaignAreaIds, campaignStageIds } from "./campaign.js";
 import { randomUUID } from "node:crypto";
 
 export interface CampaignTraceContext {
@@ -15,11 +16,12 @@ const object = (value: unknown): Record<string, unknown> => value !== null && ty
 const number = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : undefined;
 const pair = (value: unknown) => { const row = object(value); return { prev: number(row.prev), cur: number(row.cur) }; };
 
-const stageIdPattern = /^n_0[1-5]_(0[1-9]|10)$/;
+const stages = new Set(campaignStageIds);
+const areas = new Set(campaignAreaIds);
 const battleId = (value: unknown) => typeof value === "string" && /^local-\d{1,10}-\d{1,16}-[a-f0-9]{8}$/.test(value) ? value : undefined;
 const reservation = (row: CampaignTraceContext["reservation"]) => row ? {
   battle_id: battleId(row.battle_id),
-  stage_id: stageIdPattern.test(row.stage_id) ? row.stage_id : undefined,
+  stage_id: stages.has(row.stage_id) ? row.stage_id : undefined,
   state: row.state === "active" || row.state === "completed" ? row.state : undefined,
   deck_inst_ids: row.deck_inst_ids.filter(id => Number.isSafeInteger(id) && id > 0).slice(0, 5),
 } : undefined;
@@ -33,8 +35,8 @@ export function campaignReceiptProjection(route: string, payload: Record<string,
     try { playInfo = object(JSON.parse(payload.play_info)); } catch { playInfo = {}; }
   }
   const stage = typeof payload.stage_id === "string" ? payload.stage_id : data.stage_id;
-  const stageId = typeof stage === "string" && stageIdPattern.test(stage) ? stage : undefined;
-  const area = typeof payload.area_id === "string" && /^n_0[1-5]$/.test(payload.area_id) ? payload.area_id : undefined;
+  const stageId = typeof stage === "string" && stages.has(stage) ? stage : undefined;
+  const area = typeof payload.area_id === "string" && areas.has(payload.area_id) ? payload.area_id : undefined;
   if (!stageId && !area) return undefined;
   // The contexts come from a separate read-only state projection, not payload.
   return {

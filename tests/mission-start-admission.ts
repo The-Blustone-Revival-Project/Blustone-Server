@@ -20,7 +20,7 @@ try {
   assert.equal(refused.result_code, 2001);
   assert.equal(refused.ret_data.error_code, "AP_EMPTY");
   assert.equal(JSON.stringify(game), before, "unfunded Start creates no battle or progress");
-  game.ap = 1;
+  game.ap = 6;
   const funded = state.startMission(payload, {}) as any;
   assert.equal(funded.result_code, 1);
   assert.equal(game.ap, 0);

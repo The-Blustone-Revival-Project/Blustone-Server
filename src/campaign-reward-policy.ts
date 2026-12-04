@@ -1,33 +1,61 @@
 import { campaignMode } from "./campaign.js";
-import { revivalBalanceEnabled } from "./revival-balance.js";
+import { campaignRegion, economy } from "./economy-data.js";
 
-/** Local first-clear policy, not recovered original reward balance.
- * Reference preview and settlement must use the same amount. */
 export const LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP = 30;
+export const openingProgressionEnabled = campaignMode() === "full" && !process.env.BLUSTONE_MONSTER_IDS?.trim();
+export const snowfieldStarterPartyEnabled = openingProgressionEnabled;
 
-// Settled September 2019 Midgard Snowfields results. Treating the sampled
-// outcomes as fixed first-clear payouts is an explicit revival choice.
-const snowfieldRupees: Record<string, number> = {
-  n_01_01: 56, n_01_02: 54, n_01_03: 54, n_01_04: 54,
-  n_01_05: 56, n_01_06: 52, n_01_07: 52,
-};
-
-// Align the local 100-XP curve with the recorded team-level crossings on
-// Areas 1, 4 and 7. These XP amounts are revival values.
-export const openingProgressionEnabled = revivalBalanceEnabled &&
-  process.env.BLUSTONE_SNOWFIELD_ENCOUNTERS === "1" && campaignMode() === "full" &&
-  !process.env.BLUSTONE_MONSTER_IDS?.trim();
-const openingTeamExp: Readonly<Record<string, number>> = {
-  n_01_01: 100, n_01_04: 40, n_01_07: 40,
-};
-
-// Local estimates for manual replays and XP. A guided Area 4 dispatch batch
-// averaged 54.9 Rupees. The local Hunter level curve needs 100 XP per level.
 export function snowfieldBattleTerms(stageId: string) {
-  if (!revivalBalanceEnabled || !Object.hasOwn(snowfieldRupees, stageId)) return undefined;
-  return {fuel: 6, cardExp: stageId <= "n_01_04" ? 100 : 67, replayGold: 55,
-    teamExp: openingProgressionEnabled ? openingTeamExp[stageId] ?? 30 : 30};
+  const position = campaignRegion(stageId);
+  if (!position) return undefined;
+  const {region, stage} = position;
+  const opening = region === 0 && stage <= economy.opening.firstGold.length;
+  return {
+    fuel: economy.regions.fuel[region],
+    cardExp: opening ? economy.opening.hunterExp[stage - 1] : economy.regions.hunterExp[region],
+    replayGold: economy.regions.replayGold[region],
+    teamExp: opening ? economy.opening.teamExp[stage - 1] : economy.regions.teamExpFirst[region],
+  };
 }
-export function campaignFirstClearGold(stageId: string, balanced = revivalBalanceEnabled): number {
-  return balanced && Object.hasOwn(snowfieldRupees, stageId) ? snowfieldRupees[stageId] : 10;
+export function campaignFirstClearGold(stageId: string, balanced = true): number {
+  const position = campaignRegion(stageId);
+  if (!position || !balanced) return 10;
+  const {region, stage} = position;
+  return (region === 0 ? economy.opening.firstGold[stage - 1] : undefined) ??
+    economy.regions.replayGold[region] + economy.regions.firstClearBonusGold[region];
+}
+
+export interface ExpeditionLevelTerms {
+  openingThrough: number; middleThrough: number;
+  openingFuel: number; middleFuel: number; lateFuel: number;
+  capacity: number; lateCapacity: number; dailyTeamExp: number;
+}
+
+// Capture the whole schedule. Other progression can change the party's team
+// level between starting a battle and settling its result.
+export function expeditionLevelTerms(): ExpeditionLevelTerms {
+  const {opening,teamProgression: terms} = economy;
+  return {
+    openingThrough: terms.openingThroughLevel, middleThrough: terms.middleThroughLevel,
+    openingFuel: opening.levelUpFuel, middleFuel: terms.middleLevelFuel, lateFuel: terms.lateLevelFuel,
+    capacity: opening.levelUpCapIncrease, lateCapacity: terms.lateLevelCapIncrease, dailyTeamExp: terms.postCampaignSixWinTeamExp,
+  };
+}
+
+export function validateExpeditionLevelTerms(value: unknown): asserts value is ExpeditionLevelTerms {
+  const row = value as ExpeditionLevelTerms | null;
+  if (!row || ![row.openingThrough,row.middleThrough,row.openingFuel,row.middleFuel,row.lateFuel,
+      row.capacity,row.lateCapacity,row.dailyTeamExp].every(n => Number.isSafeInteger(n) && n >= 0 && n <= 0xffffffff) ||
+      row.openingThrough < 1 || row.middleThrough < row.openingThrough)
+    throw new TypeError("Invalid captured Expedition team level rewards");
+}
+
+export function expeditionLevelAward(terms: ExpeditionLevelTerms, previous: number, current: number) {
+  const opening = Math.min(current,terms.openingThrough) - Math.min(previous,terms.openingThrough);
+  const late = Math.max(0,current-terms.middleThrough) - Math.max(0,previous-terms.middleThrough);
+  const middle = current - previous - opening - late;
+  return {
+    fuel: opening*terms.openingFuel + middle*terms.middleFuel + late*terms.lateFuel,
+    capacity: (opening+middle)*terms.capacity + late*terms.lateCapacity,
+  };
 }

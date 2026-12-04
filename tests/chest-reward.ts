@@ -55,7 +55,6 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   FIXTURE_CHEST_COUNT,
-  FIXTURE_CHEST_ITEMS,
   areaAchieveRewardEntry,
   areaAchieveRewardList,
   areaRecord,
@@ -201,12 +200,12 @@ try {
     delete process.env.BLUSTONE_LAB_CHEST_TICKET_DISPLAY;
     const { state: baseline } = fixture("no-ticket-display");
     const originalItems = baseline.itemReferenceDisplayRows();
-    assert.ok(!originalItems.item.some(row => row.id === "914"));
+    assert.equal(originalItems.item.find(row => row.id === "914")?.thumbnail_id, "C914_THN");
     process.env.BLUSTONE_LAB_CHEST_TICKET_DISPLAY = "1";
     const { state: preview } = fixture("ticket-display");
     const rendered = preview.itemReferenceDisplayRows();
     assert.equal(rendered.item.find(row => row.id === "914")?.thumbnail_id, "C914_THN");
-    assert.deepEqual({ ...rendered, item: rendered.item.filter(row => row.id !== "914") }, originalItems);
+    assert.deepEqual(rendered, originalItems);
     assert.deepEqual(preview.itemReferenceRows(), baseline.itemReferenceRows());
   } finally {
     if (previousPreviewFlag === undefined) delete process.env.BLUSTONE_LAB_CHEST_TICKET_DISPLAY;
@@ -372,6 +371,34 @@ try {
     assert.equal(replay.claimed, false);
     assert.deepEqual(replay.item, []);
     assert.deepEqual(replay.gold, { prev: award, cur: award });
+  }
+
+  {
+    const { state, otp } = fixture("manda-chest");
+    clearAllSnowfieldStages(state, otp);
+    const game = state.gameFor(state.accountFor({otp}, {}));
+    const file = path.join(directories.at(-1)!, "state.json");
+    const body = claimForm("n_01", CHEST2, otp);
+    game.gacha_free_qty = 0xffffffff;
+    const full = structuredClone(game);
+    assert.equal(claim(state, body).ret_data.error_code,"CHEST_MANDA_CAPACITY_EXCEEDED");
+    assert.deepEqual(game,full);
+    game.gacha_free_qty = 0;
+    const before = structuredClone(game);
+    const bytes = readFileSync(file);
+    mkdirSync(file + ".tmp");
+    try { assert.equal(claim(state, body).ret_data.error_code,"CHEST_REWARD_SAVE_FAILED"); }
+    finally { rmSync(file + ".tmp",{recursive:true}); }
+    assert.deepEqual(game,before);
+    assert.deepEqual(readFileSync(file),bytes);
+    const awarded = claim(state,body).ret_data as RewardData & {free_iap:{prev:number;cur:number}};
+    assert.equal(awarded.claimed,true);
+    assert.deepEqual(awarded.free_iap,{prev:0,cur:30});
+    assert.deepEqual(awarded.item,[]);
+    const restored = new ServerState("http://127.0.0.1:8080",file);
+    assert.equal(restored.gameFor(restored.accountFor({otp},{})).gacha_free_qty,30);
+    assert.equal(claim(restored,body).ret_data.claimed,false);
+    assert.equal(restored.gameFor(restored.accountFor({otp},{})).gacha_free_qty,30);
   }
 
   // =========================================================================
@@ -611,17 +638,15 @@ try {
 
   // =========================================================================
   // 9. THE FIXTURE ITEM IDs ARE REAL. `analysis/catalogue/data/card-catalogue.tsv`
-  //    carries 912 / 913 / 914 as `CHAR_STR_RO` rows titled
-  //    "★2 / ★3 / ★4 Transcendence Ticket" - the only item-shaped ids the
-  //    project has recovered. Their gold is a labelled [FIXTURE].
+  //    publishes the actual currency or coupon art used by each local reward.
   // =========================================================================
-  assert.deepEqual(FIXTURE_CHEST_ITEMS.map((item) => item.id), ["914", "913", "912"]);
+  const itemCatalogue = new Map(areaReferenceState.itemReferenceDisplayRows().item.map(row => [row.id,row]));
   for (const area of starterAreas.area) {
-    for (const reward of areaAchieveRewardList(area.id)) {
-      assert.ok(FIXTURE_CHEST_ITEMS.some((item) => item.id === reward.item_list[0].id),
-        `achieve_reward item "${reward.item_list[0].id}" must come from the recovered item id list`);
-      assert.deepEqual(reward.card_list, [],
-        "card_list stays empty: the replica publishes one card and cannot resolve a granted one");
+    for (const [index, reward] of areaAchieveRewardList(area.id).entries()) {
+      const expectedId = index === 2 ? "FMD1" : area.id === "n_01" && index === 0 ? "local_rupee_coupon" : "RP1";
+      assert.equal(reward.item_list[0].id,expectedId);
+      assert.ok(itemCatalogue.get(expectedId)?.thumbnail_id,"Every earned chest preview resolves its item art");
+      assert.deepEqual(reward.card_list, []);
     }
   }
 

@@ -49,7 +49,7 @@ try {
     assert.notEqual(req("/explore/Retry", { ref_id: "017", ...bad }).result_code, 1);
     assert.equal(JSON.stringify(game), before, "stale/manipulated quote refuses atomically");
   }
-  const oldFree = game.gacha_free_qty, oldPaid = game.gacha_iap_qty;
+  const oldFree = 50, oldPaid = 25;
   for (const key of ["gacha_free_qty", "gacha_iap_qty"] as const) {
     for (const invalid of [-1, 0.5, Infinity, NaN, 0x1_0000_0000]) {
       game.gacha_free_qty = 100;
@@ -135,7 +135,7 @@ try {
   assert.deepEqual(reopened.ret_data.play_log, []); assert.deepEqual(reopened.ret_data.retry_log, []);
   assert.equal(reopened.ret_data.reset_cnt, 1);
   assert.deepEqual(game.search.cleared_explore, ["017"], "Reset preserves the earned Dispatch prerequisite");
-  assert.deepEqual(reopened.ret_data.cleared_explore, [], "the reset receipt keeps Dispatch unpublished");
+  assert.deepEqual(reopened.ret_data.cleared_explore, ["017"], "reset retains the Dispatch unlock");
   const afterReset = JSON.stringify(game);
   assert.equal(reset().result_code, 1); assert.equal(JSON.stringify(game), afterReset);
   state = new ServerState("http://localhost", file); game = state.gameFor(state.accountFor(auth, {}));

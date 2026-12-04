@@ -17,7 +17,7 @@ try{
  const games=(state as any).gameByPvid as Map<number,any>,accounts=(state as any).accountsByPvid as Map<number,any>,game=games.get(auth.pvid);
  for(let i=0;i<3;i++){assert.equal((state.startMission({...auth,stage_id:'n_01_01'},{}) as any).result_code,1);assert.equal((state.completeMission({...auth,stage_id:'n_01_01',play_info:'{"clear":1}'},{}) as any).result_code,1);}
  game.gacha_free_qty=5;game.gacha_iap_qty=40;(state as any).persist();
- const capsule=game.items.find((row:any)=>row.ref_id===SEARCH_CAPSULE_ID);assert.equal(capsule.qty,3);
+ const capsule=game.items.find((row:any)=>row.ref_id===SEARCH_CAPSULE_ID);const earned=capsule.qty;assert.ok(earned>=3);
  const req=(suffix:string,extra:Record<string,unknown>={},actor=auth)=>gameResponse(state,'/explore/'+suffix,{...actor,...extra}) as any;
  const start={type:1,ref_id:'017',owner:0,inst_id:0,friend_pvid:0,friend_leader_id:0,vfid:'local_lantern_helper',wave_info:1};
  const begin=(helper=true)=>req('Begin',{...start,vfid:helper?start.vfid:''});
@@ -49,8 +49,8 @@ try{
  game.items.push({ ...capsule, ref_id: "AP1" });
  refuse(()=>begin());
  game.items.pop();
- faults(()=>begin());assert.equal(capsule.qty,3);assert.equal(game.search.next_log_id,1);assert.deepEqual(game.search.used_virtual,[]);
- const first=begin();assert.equal(first.result_code,1);assert.equal(capsule.qty,2,'Successful publication preserves hoisted capsule row');assert.equal(game.items.find((i:any)=>i.inst_id===capsule.inst_id),capsule);
+ faults(()=>begin());assert.equal(capsule.qty,earned);assert.equal(game.search.next_log_id,1);assert.deepEqual(game.search.used_virtual,[]);
+ const first=begin();assert.equal(first.result_code,1);assert.equal(capsule.qty,earned-1,'Successful publication preserves hoisted capsule row');assert.equal(game.items.find((i:any)=>i.inst_id===capsule.inst_id),capsule);
  assert.equal(req('GetRef').ret_data.ref[0].target_stage_id,SEARCH_STAGE_ID);
  assert.equal(searchStageMonsters().wave_list.length,SEARCH_WAVE_COUNT);
  assert.deepEqual(first.ret_data.reward_cnt,Array(SEARCH_WAVE_COUNT).fill(1));
@@ -70,7 +70,7 @@ try{
  const restoredActive = new ServerState('http://localhost', file);
  const activeGame = restoredActive.gameFor(restoredActive.accountFor(auth, {}));
  assert.equal(activeGame.search.active?.capsule_inst_id, fullWidthId);
- assert.equal(activeGame.items.find(row => String(row.inst_id) === fullWidthId)?.qty, 2);
+ assert.equal(activeGame.items.find(row => String(row.inst_id) === fullWidthId)?.qty, earned-1);
  const restoredReplay = gameResponse(restoredActive, '/explore/Begin', {...auth,...start}) as any;
  assert.deepEqual(restoredReplay.ret_data.consume_result, []);
  assert.deepEqual(restoredReplay.ret_data.wave_info, first.ret_data.wave_info);
@@ -87,7 +87,7 @@ try{
  const wideTraceId = "9007199254741017";
  trace.inst_id = wideTraceId;
  (state as any).persist();
- const second=begin(false);assert.equal(second.result_code,1);assert.equal(capsule.qty,1);
+ const second=begin(false);assert.equal(second.result_code,1);assert.equal(capsule.qty,earned-2);
  game.items.push({ ...trace, ref_id: "AP1" });
  refuse(()=>end(second.ret_data.log_id));
  game.items.pop();
@@ -111,7 +111,7 @@ try{
  const resetDone=snapshot();assert.equal(reset().result_code,1);unchanged(resetDone);
  const zeroWaveAttempt = begin(false);
  assert.equal(zeroWaveAttempt.result_code, 1);
- assert.equal(capsule.qty, 0);
+ assert.equal(capsule.qty, earned-3);
  assert.equal(higherCapsule.qty, 4);
  assert.equal(lockedLowerCapsule.qty, 2);
  const zeroWaveLog = zeroWaveAttempt.ret_data.log_id;

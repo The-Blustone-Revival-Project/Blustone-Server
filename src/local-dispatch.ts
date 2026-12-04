@@ -8,12 +8,36 @@ import {parseExpeditionEntrustRequest,expeditionEntrustQuote} from "./expedition
 import {parseEntrustStart,type EntrustStart} from "./expedition-entrust-snapshot.js";
 import {parseEntrustEndResult,type EntrustEndResult} from "./expedition-entrust-end.js";
 import {SEARCH_CAPSULE_ID} from "./search-capsules.js";
+import {campaignRegion, economy} from "./economy-data.js";
+import {snowfieldBattleTerms} from "./campaign-reward-policy.js";
+
+export const NO_DISPATCH_PASS = Object.freeze({end_datetime:"1970-01-01 00:00:00",end_datetime_utc:0});
+
+function dispatchStageDrops(stageId?: string) {
+  const position = stageId && campaignRegion(stageId);
+  return (position && economy.expeditionStageDrops[position.region * 10 + position.stage]) || [];
+}
+
+export function campaignDispatchTerms(stageId: string): DispatchPolicy | undefined {
+  const rates = snowfieldBattleTerms(stageId);
+  if (!rates) return undefined;
+  const drops = dispatchStageDrops(stageId);
+  return {
+    ...(drops.length && {items_per_run: drops.map(ref_id => ({ref_id, qty: 1}))}),
+    max_runs: economy.opening.dispatchRuns, gold_per_run: rates.replayGold, card_exp_per_run: rates.cardExp,
+    user_exp_per_run: 0, skip_price: 0, entrust_second_per_cost: 150, passes: {},
+  };
+}
+
+export function dispatchStageCleared(game: LocalGameState, stageId: string) {
+  return (game.stage_achievements[stageId]?.length ?? game.stage_stars[stageId] ?? 0) > 0;
+}
 
 export interface DispatchPass {end_datetime:string;end_datetime_utc:number}
 export interface DispatchItemAward {ref_id:string;qty:number}
 export interface DispatchPolicy {max_runs:number;gold_per_run:number;user_exp_per_run:number;card_exp_per_run:number;
   skip_price:number;entrust_second_per_cost:number;passes:Record<string,DispatchPass>;items_per_run?:DispatchItemAward[]}
-export interface DispatchJob {snapshot:EntrustStart;deck:number[];pass:DispatchPass;gold:number;user_exp:number;card_exp:number;items_per_run?:DispatchItemAward[];paid_finish?:PaidDispatchFinish;row_skips?:DispatchRowSkip[]; guided?:true; guided_finished_at?:number}
+export interface DispatchJob {snapshot:EntrustStart;deck:number[];pass:DispatchPass;gold:number;user_exp:number;card_exp:number;items_per_run?:DispatchItemAward[];paid_finish?:PaidDispatchFinish;row_skips?:DispatchRowSkip[]; guided?:true; guided_finished_at?:number; guided_scar_exp?:{inst_id:number; total:number}}
 export interface DispatchJournal {active:DispatchJob|null;last_id:string;last_deck:number[]}
 function object(raw:unknown,keys:readonly string[],optional:readonly string[]=[]):Record<string,unknown> {
   if(!raw||typeof raw!=="object"||Array.isArray(raw)||Object.getPrototypeOf(raw)!==Object.prototype||
@@ -27,17 +51,19 @@ export function dispatchId(raw:unknown):string {
   if(!/^(?:0|[1-9]\d*)$/.test(value)||BigInt(value)>0xffff_ffff_ffff_ffffn)throw new TypeError("Local dispatch requires exact64 ID");return value;
 }
 function total(value:number,count:number):number {const result=value*count;return uint(result);}
-/** LOCAL award registry: only the existing ordinary capsule acquisition and
- * consumption loop is admitted. Display, fish and navigation references are
- * not inventory entitlements. Original dispatch drop tables remain unknown. */
-function itemAwards(raw:unknown):DispatchItemAward[] {
-  if(!Array.isArray(raw)||Object.getPrototypeOf(raw)!==Array.prototype||raw.length>1||
+/** A regional item quote belongs to its captured stage. Older jobs can
+ * still settle the empty item list they reserved before the regional update. */
+function itemAwards(raw:unknown, stageId?:string):DispatchItemAward[] {
+  const drops = dispatchStageDrops(stageId);
+  if(!Array.isArray(raw)||Object.getPrototypeOf(raw)!==Array.prototype||raw.length>Math.max(1,drops.length)||
     Reflect.ownKeys(raw).length!==raw.length+1||
     Array.from({length:raw.length},(_,index)=>Object.getOwnPropertyDescriptor(raw,String(index))).some(row=>!row||!row.enumerable||!Object.hasOwn(row,"value")))
     throw new TypeError("Dispatch item awards require dense plain data arrays");
-  return Array.from(raw,value=>{
+  return Array.from(raw,(value,index)=>{
     const row=object(value,["ref_id","qty"]),qty=uint(row.qty);
-    if(row.ref_id!==SEARCH_CAPSULE_ID||qty<1||qty>256)throw new TypeError("Dispatch supports only explicit capsule awards1..256 per run");
+    const ref_id = drops[index];
+    if (ref_id && row.ref_id === ref_id && qty === 1 && raw.length === drops.length) return {ref_id, qty};
+    if(raw.length!==1||row.ref_id!==SEARCH_CAPSULE_ID||qty<1||qty>256)throw new TypeError("Dispatch supports only explicit capsule awards1..256 per run");
     return {ref_id:SEARCH_CAPSULE_ID,qty};
   });
 }
@@ -45,7 +71,7 @@ function itemPreview(items:DispatchItemAward[]):string {return JSON.stringify(it
 /** Operates only on the caller's detached transaction clone. Preserve locked
  * stacks, join the lowest-ID unlocked stack, and refuse stale/colliding IDs. */
 export function applyDispatchItems(game:LocalGameState,job:DispatchJob):{inst_id:string;ref_id:string;added:number}[] {
-  const awards=itemAwards(job.items_per_run??[]);if(!awards.length)return [];
+  const awards=itemAwards(job.items_per_run??[],job.snapshot.stage_id);if(!awards.length)return [];
   const ids=new Set<bigint>();
   for(const row of game.items) {
     const id = BigInt(exactItemIdentity(row.inst_id));
@@ -97,8 +123,8 @@ export function normalizeDispatch(raw:unknown):DispatchJournal {
   if(!Array.isArray(last_deck)||last_deck.length>5||Array.from(last_deck).some(id=>!Number.isSafeInteger(id)||id<1)||
     new Set(last_deck).size!==last_deck.length||(last_id==="0")!==(last_deck.length===0))throw new TypeError("Malformed collected dispatch participants");
   if(row.active===null)return {active:null,last_id,last_deck:[...last_deck]};
-  const active=object(row.active,["snapshot","deck","pass","gold","user_exp","card_exp"],["items_per_run","paid_finish","row_skips","guided","guided_finished_at"]),snapshot=parseEntrustStart(active.snapshot);
-  const items=Object.hasOwn(active,"items_per_run")?itemAwards(active.items_per_run):[],preview=itemPreview(items);
+  const active=object(row.active,["snapshot","deck","pass","gold","user_exp","card_exp"],["items_per_run","paid_finish","row_skips","guided","guided_finished_at","guided_scar_exp"]),snapshot=parseEntrustStart(active.snapshot);
+  const items=Object.hasOwn(active,"items_per_run")?itemAwards(active.items_per_run,snapshot.stage_id):[],preview=itemPreview(items);
   if(snapshot.entrust_id==="0"||snapshot.entrust_id===last_id||snapshot.cnt<1||snapshot.cnt>100||snapshot.list.length!==snapshot.cnt||
     !Array.isArray(active.deck)||!active.deck.length||active.deck.length>5||Array.from(active.deck).some(id=>!Number.isSafeInteger(id)||id<1)||new Set(active.deck).size!==active.deck.length)
     throw new TypeError("Malformed persisted dispatch job");
@@ -109,6 +135,13 @@ export function normalizeDispatch(raw:unknown):DispatchJournal {
         user_exp !== 0 || card_exp !== 100 || snapshot.skip_price !== 0 || snapshot.complete_second !== 150 ||
         active.paid_finish !== undefined || active.row_skips !== undefined || active.items_per_run !== undefined))
     throw new TypeError("Malformed Snowfields guided Dispatch");
+  let scarAward: DispatchJob["guided_scar_exp"];
+  if (active.guided_scar_exp !== undefined) {
+    const award = object(active.guided_scar_exp, ["inst_id","total"]);
+    if (!guided || !active.deck.includes(award.inst_id) || uint(award.total) > card_exp * snapshot.cnt)
+      throw new TypeError("Invalid guided Scar XP award");
+    scarAward = {inst_id: Number(award.inst_id), total: Number(award.total)};
+  }
   let finishTime: number | undefined;
   if (Object.hasOwn(active,"guided_finished_at")) {
     finishTime = uint(active.guided_finished_at);
@@ -124,27 +157,29 @@ export function normalizeDispatch(raw:unknown):DispatchJournal {
   const finish=Object.hasOwn(active,"paid_finish")?(rowState?normalizeSequentialFinish(active.paid_finish,rowState.effective,pass.end_datetime_utc):
     normalizePaidDispatchFinish(active.paid_finish,snapshot,pass.end_datetime_utc)):undefined;
   return {last_id,last_deck:[...last_deck],active:{snapshot,deck:[...active.deck],pass,gold,user_exp,card_exp,
-    ...(guided ? {guided:true as const} : {}), ...(finishTime === undefined ? {} : {guided_finished_at:finishTime}),...(rowState?{row_skips:rowState.rows}:{}),...(finish?{paid_finish:finish}:{}),
+    ...(scarAward ? {guided_scar_exp:scarAward} : {}), ...(guided ? {guided:true as const} : {}), ...(finishTime === undefined ? {} : {guided_finished_at:finishTime}),...(rowState?{row_skips:rowState.rows}:{}),...(finish?{paid_finish:finish}:{}),
     ...(Object.hasOwn(active,"items_per_run")?{items_per_run:items}:{})}};
 }
 /** Explicit LOCAL one-job timed policy. Original admission stars/deck2 and
  * preview arithmetic are source-backed; supplied awards, timing equality,
  * run cap, optional capsule awards and commitment/replay rules are local choices. */
 export function planDispatchStart(game:LocalGameState,pvid:number,policy:DispatchPolicy,raw:unknown,id:string,now:number,
-  stage:{id:string;ap_cost:number},benefit:{mode:number;value:number}|null):DispatchJob {
+  stage:{id:string;ap_cost:number},benefit:{mode:number;value:number}|null,campaignTimed = false):DispatchJob {
   const request=parseExpeditionEntrustRequest(raw);
   if(request.deck_type!==2||request.is_tuto!==0||request.stage_id!==stage.id||request.cnt<1||request.cnt>policy.max_runs||
     game.active_battle?.state==="active"||game.arena.active||game.search.active)throw new TypeError("Local dispatch requires idle normal deck2 request");
-  const stars=(id:string)=>(game.stage_achievements[id]?.length??game.stage_stars[id]??0);
-  if(!stars("n_01_05")||!stars(stage.id))throw new TypeError("Dispatch requires earned unlock and selected-stage stars");
-  const pass=policy.passes[String(pvid)];if(!pass)throw new TypeError("Existing explicit owner pass snapshot required");
-  const deck=game.decks.find(row=>row.type===2)?.list.filter(id=>id!==0)??[],cards=[...game.starter_cards,...game.recruited_cards];
+  if(!dispatchStageCleared(game,"n_01_05")||!dispatchStageCleared(game,stage.id))
+    throw new TypeError("Dispatch requires earned unlock and selected-stage stars");
+  const pass=policy.passes[String(pvid)]??(campaignTimed?NO_DISPATCH_PASS:undefined);
+  if(!pass)throw new TypeError("Existing explicit owner pass snapshot required");
+  const formation=game.decks.find(row=>row.type===2)??(campaignTimed?game.decks.find(row=>row.type===1):undefined);
+  const deck=formation?.list.filter(id=>id!==0)??[],cards=[...game.starter_cards,...game.recruited_cards];
   if(!deck.length||deck.length>5||new Set(deck).size!==deck.length||deck.some(id=>!cards.some(card=>card.inst_id===id&&trainingCurve(card)&&Number(card.exp)<=0x7fff_ffff)))throw new TypeError("Dispatch deck requires established supported owned Hunters");
   const quote=expeditionEntrustQuote(request.cnt,stage.ap_cost,benefit);uint(game.ap);if(game.ap<quote.fuel||!Number.isInteger(now)||now<1||now+quote.durationSeconds>0x7fff_ffff)
     throw new TypeError("Dispatch fuel/clock unavailable");
   const gold=policy.gold_per_run,user_exp=policy.user_exp_per_run,card_exp=policy.card_exp_per_run;
   if([gold,user_exp,card_exp].some(value=>value>0x7fff_ffff))throw new TypeError("Dispatch Start preview exceeds signed domain");
-  const items=itemAwards(policy.items_per_run??[]),preview=itemPreview(items);
+  const items=itemAwards(policy.items_per_run??[],stage.id),preview=itemPreview(items);
   const snapshot=parseEntrustStart({entrust_id:id,stage_id:stage.id,cnt:request.cnt,complete_second:quote.secondsPerRun,skip_price:policy.skip_price,
     entrust_second_per_cost:policy.entrust_second_per_cost,list:Array.from({length:request.cnt},(_,serial)=>({serial,gold,user_exp,card_exp,
       begin_utc:String(now+serial*quote.secondsPerRun),end_utc:String(now+(serial+1)*quote.secondsPerRun),item:preview}))});
@@ -164,13 +199,18 @@ export function openingDispatchJob(game:LocalGameState, deckType:number, id:stri
   if (!deck.length || new Set(deck).size !== deck.length || deck.length > 5 ||
       deck.some(id => !owned.some(card => card.inst_id === id && trainingCurve(card))))
     throw new TypeError("Guided Dispatch requires a supported owned party");
-  const snapshot = parseEntrustStart({entrust_id:id,stage_id:"n_01_04",cnt:20,complete_second:150,
-    skip_price:0,entrust_second_per_cost:150,list:Array.from({length:20},(_,serial)=>({
-      serial, gold:openingDispatchRupees(serial), user_exp:0, card_exp:100, item:"[]",
+  const scar = owned.find(card => card.inst_id === game.opening_recruit && card.ref_id === "032" &&
+    card.rank === 2 && card.awk_step === 0 && deck.includes(card.inst_id));
+  const {dispatchRuns, dispatchHunterExp, dispatchScarExp} = economy.opening;
+  const perRun = dispatchHunterExp / dispatchRuns;
+  const snapshot = parseEntrustStart({entrust_id:id,stage_id:"n_01_04",cnt:dispatchRuns,complete_second:150,
+    skip_price:0,entrust_second_per_cost:150,list:Array.from({length:dispatchRuns},(_,serial)=>({
+      serial, gold:openingDispatchRupees(serial), user_exp:0, card_exp:perRun, item:"[]",
       begin_utc:String(now+150*serial),end_utc:String(now+150*(serial+1)),
     }))});
-  return {guided:true, snapshot, deck, gold:55, user_exp:0, card_exp:100,
-    pass:{end_datetime:"1970-01-01 00:00:00",end_datetime_utc:0}};
+  return {guided:true, snapshot, deck, gold:55, user_exp:0, card_exp:perRun,
+    ...(scar ? {guided_scar_exp:{inst_id:scar.inst_id, total:dispatchScarExp}} : {}),
+    pass:{...NO_DISPATCH_PASS}};
 }
 
 export function dispatchEndResult(game:LocalGameState,cards:{inst_id:string;prev:number;cur:number}[]=[],gold=game.gold,exp=game.exp,

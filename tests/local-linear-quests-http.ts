@@ -46,16 +46,16 @@ try {
     const result=await secure("/mission/Complete",{stage_id,play_info:JSON.stringify({clear:1,time:1,dead:0})});assert.equal(result.ret_data.accepted,true);return result;};
   assert.equal((await win("n_01_01")).ret_data.linear_quest[0].cur_val,1);
   const held=await win("n_01_02");assert.equal(held.ret_data.linear_quest[0].id,first.id);assert.equal(held.ret_data.linear_quest[0].cur_val,1,"Future task does not earn before its predecessor claim");
-  const advanced=await secure("/linearquest/Reward",claim(first));assert.equal(advanced.result_code,1);assert.equal(advanced.ret_data.linear_quest[0].id,second.id);assert.equal(advanced.ret_data.linear_quest[0].cur_val,0);assert.deepEqual(advanced.ret_data.reward,{gold:{cur:10007}});
+  const advanced=await secure("/linearquest/Reward",claim(first));assert.equal(advanced.result_code,1);assert.equal(advanced.ret_data.linear_quest[0].id,second.id);assert.equal(advanced.ret_data.linear_quest[0].cur_val,0);assert.deepEqual(advanced.ret_data.reward,{gold:{cur:12117}});
   const stable=readFileSync(file),old=await secure("/linearquest/Reward",claim(first));assert.equal(old.ret_data.linear_quest[0].id,second.id);assert.deepEqual(readFileSync(file),stable);
   assert.equal((await win("n_01_02")).ret_data.linear_quest[0].cur_val,1);
   const end=await secure("/linearquest/Reward",claim(second));assert.equal(end.result_code,1);const terminal=end.ret_data.linear_quest[0];
   assert.equal(terminal.id,"");for(const key of ["title","desc","npc_id","go_to"])assert.equal(terminal[key],"");
   for(const key of ["serial","target_val","option_val","cur_val"])assert.equal(terminal[key],0);
   const preview=JSON.parse(terminal.reward);assert.deepEqual(preview,{...Object.fromEntries(QUEST_CURRENCY_FIELDS.map(key=>[key,0])),item_list:[],card_list:[]});
-  assert.deepEqual(end.ret_data.reward,{gold:{cur:10016}});assert.equal(end.ret_data.user,undefined);
-  const bytes=readFileSync(file),replay=await secure("/linearquest/Reward",claim(first));assert.deepEqual(replay.ret_data.linear_quest,[terminal]);assert.deepEqual(replay.ret_data.reward,{gold:{cur:10016}});assert.deepEqual(readFileSync(file),bytes);
+  assert.deepEqual(end.ret_data.reward,{gold:{cur:15181}});assert.equal(end.ret_data.user,undefined);
+  const bytes=readFileSync(file),replay=await secure("/linearquest/Reward",claim(first));assert.deepEqual(replay.ret_data.linear_quest,[terminal]);assert.deepEqual(replay.ret_data.reward,{gold:{cur:15181}});assert.deepEqual(readFileSync(file),bytes);
   assert.equal(JSON.parse(bytes.toString()).version,4);const restart=new ServerState(base,file,{questMode:"disabled"});
-  assert.equal((restart as any).quests.get(auth.pvid).linear.index,2);assert.equal((restart as any).gameByPvid.get(auth.pvid).gold,10016);
+  assert.equal((restart as any).quests.get(auth.pvid).linear.index,2);assert.equal((restart as any).gameByPvid.get(auth.pvid).gold,15181);
 }finally{if(server?.listening)await new Promise<void>((resolve,reject)=>server!.close(error=>error?reject(error):resolve()));Date.now=realNow;rmSync(dir,{recursive:true,force:true});}
 console.log("Local linear quests encrypted HTTP: signed P384/AES transport, string reward previews, current-only earned progression, claimed advancement, current-cache replay, full empty-ID terminal clearing and schema4 restart passed; authored sequence only, no original records or native UI claim.");

@@ -46,10 +46,10 @@ try {
     assert.equal((await secure("/mission/Complete",{stage_id:"n_01_01",play_info:JSON.stringify({clear:1})})).ret_data.accepted,false);
   }
   const claimed=await secure("/dailyquest/RequestReward",claim);assert.equal(claimed.result_code,1);assert.equal(claimed.ret_data.daily_quest[0].is_rewarded,1);
-  assert.deepEqual(claimed.ret_data.reward,{gold:{cur:10007}});assert.equal(claimed.ret_data.user,undefined,"Special quest reward does not use generic SyncUser");
+  assert.deepEqual(claimed.ret_data.reward,{gold:{cur:12117}});assert.equal(claimed.ret_data.user,undefined,"Special quest reward does not use generic SyncUser");
   const actor=(ctx.state as any).gameByPvid.get(auth.pvid);actor.gold+=13;(ctx.state as any).persist();const bytes=readFileSync(file);
-  const replay=await secure("/dailyquest/RequestReward",claim);assert.deepEqual(replay.ret_data.reward,{gold:{cur:10020}});assert.deepEqual(readFileSync(file),bytes);
+  const replay=await secure("/dailyquest/RequestReward",claim);assert.deepEqual(replay.ret_data.reward,{gold:{cur:12130}});assert.deepEqual(readFileSync(file),bytes);
   const restart=new ServerState(base,file,{questMode:"disabled"});assert.equal((restart as any).quests.get(auth.pvid).instances[0].cur_val,2);
-  assert.equal((restart as any).quests.get(auth.pvid).instances[0].is_rewarded,1);assert.equal((restart as any).gameByPvid.get(auth.pvid).gold,10020);
+  assert.equal((restart as any).quests.get(auth.pvid).instances[0].is_rewarded,1);assert.equal((restart as any).gameByPvid.get(auth.pvid).gold,12130);
 }finally{if(server?.listening)await new Promise<void>((resolve,reject)=>server!.close(error=>error?reject(error):resolve()));Date.now=realNow;rmSync(dir,{recursive:true,force:true});}
 console.log("Local fixed quests encrypted HTTP: bound signed P384/AES transport, references/lobby/instances, two new matching victories, duplicate refusal, earned gold claim/current-wallet replay and disabled-mode restart preservation passed; no original quest/event/reward/native UI claim.");

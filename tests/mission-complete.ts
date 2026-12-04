@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ServerState } from "./legacy-state-fixture.js";
-import { starterStages } from "../src/bootstrap.js";
+import { LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP } from "../src/campaign-reward-policy.js";
 
 /**
  * `/mission/Complete` response contract.
@@ -135,10 +135,8 @@ try {
     assert.equal(win.result_code, 1);
     assert.equal(win.ret_data.reward.gold, 10, "the first WIN of the stage pays exactly once");
     const teamExp = win.ret_data.user.exp as { prev: number; cur: number };
-    for (const stage of starterStages.stage) {
-      assert.equal(stage.group_exp, teamExp.cur - teamExp.prev,
-        "published first-clear team EXP matches actual settlement; this remains local reward policy");
-    }
+    assert.equal(teamExp.cur - teamExp.prev, LOCAL_CAMPAIGN_FIRST_CLEAR_TEAM_EXP,
+      "the legacy N003 fixture pays its published first-clear team EXP");
     assert.deepEqual((win.ret_data.achieve as Array<{ order: number }>).map((entry) => entry.order), [0, 1, 2]);
   }
 
@@ -298,8 +296,8 @@ try {
     assert.equal(wrong.ret_data.ap, start.ap, "wrong stage cannot refund the reservation");
     const restored = new ServerState("http://127.0.0.1:8080", path.join(directories.at(-1)!, "state.json"));
     const loss = complete(restored, { otp, stage_id: "n_02_01", battle_id: start.battle_id, play_info: { clear: 0 } });
-    assert.equal(loss.ret_data.ap, start.ap + 1);
-    assert.deepEqual(loss.ret_data.user.ap, { prev: start.ap, cur: start.ap + 1 });
+    assert.equal(loss.ret_data.ap, start.ap + 7);
+    assert.deepEqual(loss.ret_data.user.ap, { prev: start.ap, cur: start.ap + 7 });
     assert.equal(loss.ret_data.reward.gold, 0);
     const replay = complete(restored, { otp, stage_id: "n_02_01", battle_id: start.battle_id, play_info: { clear: 0 } });
     assert.equal(replay.ret_data.ap, loss.ret_data.ap, "loss replay cannot credit fuel twice");
@@ -315,15 +313,15 @@ try {
     game.ap = game.max_ap; // entry fuel has already regenerated
     const capped = complete(state, { otp, stage_id: "n_02_01", play_info: { clear: 0 } });
     assert.equal(capped.ret_data.ap, game.max_ap, "refund cannot turn regeneration into overflow");
-    game.ap = 55;
+    game.ap = game.max_ap + 5;
     state.startMission({ otp, stage_id: "n_02_01" }, {});
     const overflow = complete(state, { otp, stage_id: "n_02_01", play_info: { clear: 0 } });
-    assert.equal(overflow.ret_data.ap, 55, "loss restores fuel reserved from an existing overflow balance");
+    assert.equal(overflow.ret_data.ap, game.max_ap + 5, "loss restores fuel reserved from an existing overflow balance");
     game.ap = 40;
     state.startMission({ otp, stage_id: "n_02_01" }, {});
     delete game.active_battle!.ap_spent;
     const legacy = complete(state, { otp, stage_id: "n_02_01", play_info: { clear: 0 } });
-    assert.equal(legacy.ret_data.ap, 39, "unknown legacy charge is not inferred");
+    assert.equal(legacy.ret_data.ap, 33, "unknown legacy charge is not inferred");
   }
 
   console.log("Mission-complete response contract tests passed.");

@@ -17,6 +17,7 @@ try {
   const auth=seed.registerGuest({device_id:'paid-finish-http-owner'},{}).ret_data as any;
   const peer=seed.registerGuest({device_id:'paid-finish-http-peer'},{}).ret_data as any;
   const game=seed.gameFor(seed.accountFor(auth,{})),card=game.starter_cards[0];
+  game.ap=game.max_ap=50;
   game.decks.push({type:2,list:[card.inst_id,0,0,0,0]});
   game.stage_achievements={n_01_01:[0],n_01_05:[1]};game.stage_stars={n_01_01:1,n_01_05:1};
   game.gacha_free_qty=5;game.gacha_iap_qty=20;(seed as any).persist();
@@ -55,7 +56,7 @@ try {
   assert.equal(start.ret_data.list[0].begin_utc,String(now));assert.equal(start.ret_data.list[0].end_utc,String(now+150));
   for(const row of start.ret_data.list.slice(1)){assert.equal(row.begin_utc,'0');assert.equal(row.end_utc,'0');}
   const {user:apUser,...projected}=start.ret_data;
-  assert.equal(apUser.ap,47);assert.equal(entrustDerivedEndWord(projected),now+450,'Hidden future rows preserve original native forecast');
+  assert.equal(apUser.ap,32);assert.equal(entrustDerivedEndWord(projected),now+450,'Hidden future rows preserve original native forecast');
   const hydrated=(await secure('/lobby/GetMissionInst')).ret_data.entrust;
   assert.deepEqual(hydrated.list,start.ret_data.list);assert.deepEqual(readFileSync(file),beforeSkip);
   const skipRoute='/mission/SkipEntrust';
@@ -97,7 +98,7 @@ try {
   assert.equal(collected.ret_data.result.card_exp[0].cur,Number(card.exp)+21);
   assert.equal(collected.ret_data.result.item[0].added,9);
   const final=read(),collectedOwner=final.gameStates.find(([pvid]:any)=>pvid===auth.pvid)[1];
-  assert.equal(collectedOwner.gacha_free_qty,0);assert.equal(collectedOwner.gacha_iap_qty,17);assert.equal(collectedOwner.ap,47);
+  assert.equal(collectedOwner.gacha_free_qty,0);assert.equal(collectedOwner.gacha_iap_qty,17);assert.equal(collectedOwner.ap,32);
   assert.equal(final.dispatches[0][1].active,null);const finalBytes=readFileSync(file);
   const replay=await secure('/mission/EndEntrust',{entrust_id:id});assert.equal(replay.result_code,1);
   assert.deepEqual(replay.ret_data.result.item,[]);assert.deepEqual(readFileSync(file),finalBytes);

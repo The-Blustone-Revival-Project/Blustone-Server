@@ -11,20 +11,23 @@ try {
   const auth = state.registerGuest({ device_id: "team-exp-reload" }, {}).ret_data as { otp: string };
   const account = state.accountFor(auth, {});
   const game = state.gameFor(account), previousExp = game.exp;
-  assert.deepEqual([0, 99, 100, 270].map(teamLevel), [1, 1, 2, 2]);
+  assert.deepEqual([0, 99, 100, 270].map(teamLevel), [1, 1, 2, 3]);
   let stageIndex = 0;
   for (const stage_id of ["n_01_01", "n_01_02", "n_01_03", "n_01_04"]) {
     assert.equal(state.startMission({ ...auth, stage_id }, {}).result_code, 1);
+    const before = {level:teamLevel(game.exp),maxAp:game.max_ap,ap:game.ap};
     const win = state.completeMission({ ...auth, stage_id,
       play_info: JSON.stringify({ clear: 1, clear_time: 10, dead_cnt: 0 }) }, {}).ret_data as any;
     assert.equal(win.user.exp.cur, game.exp);
-    assert.deepEqual(win.user.exp.level, stageIndex === 3 ? { prev: 1, cur: 2 } : { prev: 1, cur: 1 });
-    assert.deepEqual(win.user.exp.max_ap, { prev: game.max_ap, cur: game.max_ap });
+    const level = [2,2,2,3][stageIndex];
+    assert.deepEqual(win.user.exp.level, {prev:before.level,cur:level});
+    assert.deepEqual(win.user.exp.max_ap, {prev:before.maxAp,cur:before.maxAp+level-before.level});
+    assert.equal(game.ap,before.ap+60*(level-before.level));
     assert.deepEqual(win.level, win.user.exp.level, "legacy alias must not advertise fictitious level30");
     stageIndex += 1;
   }
   const earned = game.exp;
-  assert.equal(earned, previousExp + 120);
+  assert.equal(earned, previousExp + 200);
   assert.equal(state.partyProfileSnapshot(account.pvid).group_exp, earned);
   const current = state.lobbyEnter(auth, {}).ret_data as any;
   assert.equal(current.group_exp, earned);

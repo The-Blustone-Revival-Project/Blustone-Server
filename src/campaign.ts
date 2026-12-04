@@ -1,3 +1,5 @@
+import { economy } from "./economy-data.js";
+
 /**
  * THE RECOVERED CAMPAIGN  (added 2026-10-03, progression implementation agent)
  * ===========================================================================
@@ -157,6 +159,15 @@ export const RECOVERED_CAMPAIGN_AREA_IDS: readonly string[] =
 export const RECOVERED_CAMPAIGN_STAGE_IDS: readonly string[] =
   CAMPAIGN_STAGE_ROWS.map((row) => row.stage);
 
+// The original analytics IDs end at 50. Later IDs follow the same map layout.
+const laterDestinations = economy.regions.stageCount.slice(RECOVERED_CAMPAIGN_AREA_IDS.length)
+  .map((count, index) => ({
+    id: "n_" + String(RECOVERED_CAMPAIGN_AREA_IDS.length + index + 1).padStart(2, "0"), count,
+  }));
+export const campaignAreaIds = [...RECOVERED_CAMPAIGN_AREA_IDS, ...laterDestinations.map(area => area.id)];
+export const campaignStageIds = [...RECOVERED_CAMPAIGN_STAGE_IDS, ...laterDestinations.flatMap(area =>
+  Array.from({length: area.count}, (_, index) => area.id + "_" + String(index + 1).padStart(2, "0")))];
+
 /** **[RECOVERED]** ten stages per expedition area, from the CSV's `area` column. */
 export const RECOVERED_CAMPAIGN_STAGE_COUNT = 10;
 
@@ -222,10 +233,9 @@ export type CampaignMode = "full" | "minimal";
 /**
  * `BLUSTONE_CAMPAIGN=full|minimal`, default **`full`**.
  *
- * - `full` - the recovered campaign: five expedition areas `n_01..n_05`, ten
- *   `n_XX_YY` stage links each, plus the village `n_00`. **Default**, because it
- *   is the only mode in which the cruise has more than one destination and the
- *   campaign has somewhere to go after `N003`.
+ * - `full` serves the expedition destinations in campaignAreaIds, ten stage
+ *   links each, plus the Village origin. The first five regions retain their
+ *   recovered identifiers. Later regions follow historical stage screens.
  * - `minimal` - the pre-2026-10-03 fixture byte-for-byte: areas `n_00` +
  *   `n_01(N001 N002 N003)` and the seventeen published stage records. Kept so
  *   any regression in the 50-record table is recoverable in ONE environment
@@ -272,14 +282,14 @@ export function minimalStageIds(): readonly string[] {
 }
 
 /**
- * The stage ids `full` mode publishes: the 50 recovered campaign ids.
+ * Full mode publishes 50 recovered stage IDs followed by 140 revival IDs through Gray Valley.
  *
  * The hidden village origin `n_00` owns no playable stages in full mode.
  * Each CSV stage belongs to exactly one expedition area. The historical
  * minimal-mode origin link remains isolated in the legacy fixture.
  */
 export function fullStageIds(): readonly string[] {
-  return RECOVERED_CAMPAIGN_STAGE_IDS;
+  return campaignStageIds;
 }
 
 /** Every stage id a published area links to, per mode. */

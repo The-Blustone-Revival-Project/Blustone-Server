@@ -85,32 +85,12 @@ assert.deepEqual([...RECOVERED_CAMPAIGN_AREA_IDS],
   "the five recovered expedition area ids must be exactly the `area` column's distinct values");
 
 // ===========================================================================
-// 1. EVERY PUBLISHED STAGE ID IS IN THE RECOVERED CSV.
-//    `full` publishes the 50 recovered ids and nothing else.
-// ===========================================================================
-// ===========================================================================
-// 1. EVERY PUBLISHED STAGE ID IS IN THE RECOVERED CSV.
-//    `full` publishes the 50 recovered ids and nothing else.
-//    (The mode assertion itself is deliberately LAST, at section 10, so that
-//    running this file under BLUSTONE_CAMPAIGN=minimal fails on the SUBSTANTIVE
-//    assertions below rather than on a label.)
-// ===========================================================================
+// The original fifty IDs precede 140 reconstructed links through Gray Valley.
 {
-  const csvIds = new Set(csvRows.map((row) => row.stage));
   const published = publishedStageIds();
-  assert.equal(published.length, 50,
-    `/reference/GetStage must publish exactly the 50 recovered campaign records; it publishes `
-    + `${published.length}. Every id in it must be a row of campaign-stages.csv - an invented id is `
-    + `a node the native stage table keys on and cannot interpret.`);
-  assert.equal(new Set(published).size, published.length,
-    "the published stage ids must be unique; SetStage keys a std::vector<STAGE_INFO> on `id`");
-  for (const id of published) {
-    assert.ok(csvIds.has(id),
-      `published stage "${id}" is not a row of analysis/recovered-data/campaign-stages.csv. `
-      + `Only the \`n_XX_YY\` namespace is the game's real stage identity: N001..N013/N500..N502 are `
-      + `PAD ART FILENAMES, and publishing them as stage RECORDS is what made the campaign end at `
-      + `N003.`);
-  }
+  assert.deepEqual(published.slice(0,50), csvRows.map(row => row.stage));
+  assert.deepEqual(published.slice(50), Array.from({length:140},(_,i) => "n_" + String(6+Math.floor(i/10)).padStart(2,"0") + "_" + String(i%10+1).padStart(2,"0")));
+  assert.equal(new Set(published).size,190);
   // The pre-2026-10-03 fiction must be GONE from the default table.
   for (const legacy of ["N001", "N002", "N003", "N500"]) {
     assert.ok(!published.includes(legacy),
@@ -159,8 +139,8 @@ for (const area of starterAreas.area) {
     "a visible destination still requires stages for meaningful chest thresholds");
   assert.ok(!starterAreas.achieve_reward.some((row) => row.area_id === "n_00"));
   const nested = starterAreas.area.flatMap((area) => area.stage);
-  assert.equal(nested.length, 50, "exactly the recovered50 playable links, with no origin duplicate");
-  assert.equal(new Set(nested.map((link) => link.stage_id)).size, 50);
+  assert.equal(nested.length, 190, "each playable stage has one link");
+  assert.equal(new Set(nested.map((link) => link.stage_id)).size, 190);
   assert.deepEqual(starterAreas.stage, nested, "both published link forms must preserve the same unique ownership");
   for (const row of csvRows) {
     const owners = nested.filter((link) => link.stage_id === row.stage);
@@ -212,9 +192,7 @@ for (const area of starterAreas.area) {
       `stage res_prefix "${prefix}" is an ST<n> ART prefix, not an environment id. That is the `
       + `exact confusion commit 8dc5bfd fixed (we shipped "ST001" here).`);
   }
-  assert.equal(prefixes.size, 1,
-    "one environment id is published for every stage (99, the generic `battle` row) - varying it "
-    + "per stage would be an unmeasured change to the one path that renders a backdrop");
+  assert.deepEqual(prefixes, new Set(["3", "2", "4", "5", "6", "7", "12", "10", "11", "13", "14", "15", "16", "17", "18", "19"]));
 }
 
 // ===========================================================================
@@ -227,8 +205,7 @@ for (const area of starterAreas.area) {
     + `backdrop guard cannot prove the art is servable`);
   for (const area of starterAreas.area) {
     const art = String(area.resource_id);
-    assert.equal(art, FIXTURE_AREA_BACKDROP_ART,
-      `every area publishes the same mission-map backdrop art`);
+    assert.equal(art, [FIXTURE_AREA_BACKDROP_ART,"ST003BG","ST002BG","ST004BG","ST005BG","ST006BG","ST001BG","ST005BG","ST004BG","ST002BG","ST003BG","ST004BG","ST005BG","ST001BG","ST004BG","ST002BG","ST001BG","ST004BG","ST001BG","ST005BG"][area.serial]);
     // An animation can live in a differently named owner package or a local
     // wrapper. Filename existence never proved native ResMap membership.
     assert.doesNotThrow(() => assertAreaBackdropArt(art));
@@ -257,15 +234,12 @@ for (const area of starterAreas.area) {
           assert.equal(typeof monster.ref_id, "string",
             `stage "${stageId}": wave ref_id must be a JSON STRING - AddStageMonster runs `
             + `from_json<std::string> on it at 0xa0d310.`);
-          assert.ok(RECOVERED_MONSTER_ART_IDS.includes(monster.ref_id),
-            `stage "${stageId}": wave ref_id "${monster.ref_id}" is outside the recovered monster `
-            + `art namespace. It is put into GET /reference/GetMonster's \`list\` verbatim by `
-            + `FUN_00b4a7a8 and CSRGameMob::GetMonsterData can only resolve a published monster - `
-            + `commit 5d3e487.`);
-          assert.ok(Object.prototype.hasOwnProperty.call(starterMonsterTable, monster.ref_id),
-            `stage "${stageId}" requests monster "${monster.ref_id}" but /reference/GetMonster `
-            + `publishes no such key. GetMonsterData is a std::map::find on \`_server\` and asserts `
-            + `at SRGameMob.cpp:38, killing the process 31-45 ms later.`);
+          const published = starterMonsterTable[monster.ref_id];
+          assert(published, `stage "${stageId}" wave must resolve a monster by _server`);
+          assert.equal(published._server, monster.ref_id);
+          if (monster.ref_id === "017") assert.equal(published.res_prefix, "C017");
+          else assert.ok(RECOVERED_MONSTER_ART_IDS.includes(published.res_prefix),
+            `stage "${stageId}" wave must resolve an admitted original monster art namespace`);
           assert.ok(!("001".length > 0 && monster.ref_id === "001"),
             `stage "${stageId}": ref_id "${monster.ref_id}" is the CARD id, not a monster id - that `
             + `is precisely the commit-5d3e487 bug (the measured request was ["M001","001"]).`);
@@ -318,13 +292,13 @@ for (const area of starterAreas.area) {
 // 6. THE CRUISE HAS DESTINATIONS.  This is the airport bug.
 // ===========================================================================
 {
-  assert.deepEqual([...EXPEDITION_CRUISE_AREAS], ["n_00", "n_01", "n_02", "n_03", "n_04", "n_05"],
+  assert.deepEqual([...EXPEDITION_CRUISE_AREAS], ["n_00", "n_01", "n_02", "n_03", "n_04", "n_05", "n_06", "n_07", "n_08", "n_09", "n_10", "n_11", "n_12", "n_13", "n_14", "n_15", "n_16", "n_17", "n_18", "n_19"],
     "every published area must have type 1 - the cruise's AREA_INFO::TYPE (OnButtonClick enters the "
     + "cruise with SetData(this, 1), 0xe741dc:553-555). An area of another type is invisible to the "
     + "airport.");
   assert.deepEqual([...EXPEDITION_CRUISE_DESTINATIONS],
-    ["n_01", "n_02", "n_03", "n_04", "n_05"],
-    "the cruise must offer FIVE destinations. SetMarker hides ordinal 0 "
+    ["n_01", "n_02", "n_03", "n_04", "n_05", "n_06", "n_07", "n_08", "n_09", "n_10", "n_11", "n_12", "n_13", "n_14", "n_15", "n_16", "n_17", "n_18", "n_19"],
+    "the cruise must offer thirteen destinations. SetMarker hides ordinal 0 "
     + "(SetVisible(button, i != 0), native-area-index.txt:337), so type-1 areas minus the origin "
     + "node IS the destination list. Before the campaign table shipped there were two type-1 areas "
     + "and therefore exactly ONE destination - which is the whole \"cannot progress in the cruise\" "
@@ -408,8 +382,8 @@ for (const area of starterAreas.area) {
   const published = new Set(publishedStageIds());
   // (a) a link with no stage record - the "stages do not load" case.
   assert.throws(
-    () => assertAreaLinksResolve([{ id: "n_09", stage: [{ stage_id: "n_09_01", serial: 1 }] }], published),
-    /links stage "n_09_01" but \/reference\/GetStage publishes no record/,
+    () => assertAreaLinksResolve([{ id: "n_09", stage: [{ stage_id: "n_99_01", serial: 1 }] }], published),
+    /links stage "n_99_01" but \/reference\/GetStage publishes no record/,
     "a dangling area->stage link must be refused at boot, not served");
   // (b) an area with no links at all - GetStageCnt == 0 and every chest is dead.
   assert.throws(
@@ -461,7 +435,7 @@ console.log(
   + `${publishedStageIds().length} stage records, ${starterAreas.area.length} areas, `
   + `${EXPEDITION_CRUISE_DESTINATIONS.length} cruise destinations `
   + `(${EXPEDITION_CRUISE_DESTINATIONS.join(", ")}); `
-  + `every published id is a campaign-stages.csv row, every link serial is 1..10, `
+  + `the first 50 IDs match the recovered CSV and the next 140 reach Gray Valley, every link serial is 1..10, `
   + `every res_prefix is an environments.csv #ID, every resource_id has an art pack, `
   + `and the dual-key stage-monster shape holds.`,
 );

@@ -2,8 +2,8 @@ import { wireItemInstance } from "./inventory-item-sync.js";
 import type { LocalGameState } from "./game.js";
 
 /** Recovered literal used directly by Search's GetInstItemCnt. Original
- * metadata/drop rates are missing. Local policy: one capsule per accepted
- * normal campaign victory, including a new replay attempt; no retroactive grant. */
+ * metadata/drop rates are missing. The canonical economy awards capsules at
+ * daily expedition milestones, including qualifying replays. */
 export const SEARCH_CAPSULE_ID = "AIRSHIP_TICKET";
 export const searchCapsuleReference = {
   id: SEARCH_CAPSULE_ID, name: "Helium Capsule", rank: 1, use_type: 0,
@@ -11,7 +11,7 @@ export const searchCapsuleReference = {
   // this150x150 member of the same family. Full-size selection is a local
   // display choice, not a recovered original GetItem metadata assignment.
   sell_price: 0, thumbnail_id: "IT_TK_SE", effect: "", collect_qty: 0,
-  desc: "Earned from normal campaign victories. One per victory is a local revival rule; original drop rates are unknown.",
+  desc: "Earned from daily expedition milestones or purchased at the Market.",
 };
 
 export function explicitSearchCapsuleVictory(raw: unknown): boolean {

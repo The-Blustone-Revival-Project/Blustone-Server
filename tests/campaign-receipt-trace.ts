@@ -29,7 +29,7 @@ try {
   const reply = gameResponse(state, "/mission/Complete", complete) as any;
   const row = JSON.parse(readFileSync(path.join(directory, "logs/campaign-receipts.ndjson"), "utf8"));
   assert.equal(row.reservation_before.state, "active");
-  assert.equal(row.wallet.exp.cur - row.wallet.exp.prev, 30);
+  assert.equal(row.wallet.exp.cur - row.wallet.exp.prev, 100);
   assert.deepEqual(row.cards, reply.ret_data.card);
   assert.ok(!JSON.stringify(row).includes("SECRET_BAIT"));
   assert.ok(!JSON.stringify(row).includes(auth.otp));
