@@ -2525,3 +2525,6 @@ control rules out the old generic response shape as the sole cause.
 It does not validate operating the popup without recipes. The guest's
 18 Hunters, gold and E09 S03 status, all peer game objects, and the
 recovered save hash matched. All three lab CPU quotas remained in force.
+
+
+December 4 follow-up. The indexer now resolves M100_R01 through its image and rectangle records. [Original rectangle layout](mirage-native-jet-name-index-2026-10-16.md)

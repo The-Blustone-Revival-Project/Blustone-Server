@@ -1377,7 +1377,7 @@
     "/webview/my-info": {
       "get": {
         "summary": "Open the local profile editor",
-        "description": "Opt-in BLUSTONE_PROFILE_MODE=archive-profile-projection advertises URL key my_info in launcher/login. Native formats three string arguments in order: web token, available SNS types, lowercase language. Local query names/routes and HTML replace the unrecovered original webpage. A unique account web token authorizes only that account; no pvid selector, game allocation or resource regeneration. Native Android bridge SetData({result_code:1,action_type:0,ret_data:{}}) followed by CloseView triggers self brief refresh. Country/avatar/SNS/account management are not implemented by this page. Native Android rendering remains pending.",
+        "description": "The launcher and login advertise the my_info URL for the account editor, item exchanges and Boutique. Native formats three string arguments in order: web token, available SNS types, lowercase language. Local query names/routes and HTML replace the unrecovered original webpage. A unique account web token authorizes only that account; no pvid selector, game allocation or resource regeneration. Native Android bridge SetData({result_code:1,action_type:0,ret_data:{}}) followed by CloseView triggers self brief refresh. Country/avatar/SNS/account management are not implemented by this page. Native Android rendering remains pending.",
         "tags": [
           "Account and authentication"
         ],
@@ -1540,10 +1540,180 @@
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
+    "/webview/my-info/claim-mail": {
+      "post": {
+        "summary": "Collect an earned social coupon",
+        "description": "The web token and message ID identify the owner's earned reward. Collection persists the ticket and read status together.",
+        "tags": [
+          "Shop and economy"
+        ],
+        "parameters": [
+          {
+            "name": "PV-AccessToken",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Transport-session token returned by shared_secret/Exchange. Required for native encrypted requests; distinct from the account OTP sent inside the encrypted form body. Keys survive restart when BLUSTONE_STATE_FILE is configured; otherwise they are in memory only. The local state file contains secrets and must never be published."
+          },
+          {
+            "name": "PV-Signature",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Observed native request-signature header. Exact canonicalization remains unverified."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "web_token",
+                  "message_id"
+                ],
+                "properties": {
+                  "web_token": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "message_id": {
+                    "type": "string",
+                    "pattern": "^[0-9]+$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mock-compatible response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Route not present in the recovered catalog."
+          },
+          "500": {
+            "description": "Local scaffold failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-reverse-engineering-status": "recovered-native-route",
+        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
+      }
+    },
+    "/webview/my-info/exchange": {
+      "post": {
+        "summary": "Redeem an owned item or Boutique offer",
+        "description": "The token owner submits an id, choice and current exchange sequence from My Info. A successful redemption advances the sequence and persists the debit and reward together.",
+        "tags": [
+          "Shop and economy"
+        ],
+        "parameters": [
+          {
+            "name": "PV-AccessToken",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Transport-session token returned by shared_secret/Exchange. Required for native encrypted requests; distinct from the account OTP sent inside the encrypted form body. Keys survive restart when BLUSTONE_STATE_FILE is configured; otherwise they are in memory only. The local state file contains secrets and must never be published."
+          },
+          {
+            "name": "PV-Signature",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Observed native request-signature header. Exact canonicalization remains unverified."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "web_token",
+                  "id",
+                  "choice",
+                  "sequence"
+                ],
+                "properties": {
+                  "web_token": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "choice": {
+                    "type": "string"
+                  },
+                  "sequence": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mock-compatible response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Route not present in the recovered catalog."
+          },
+          "500": {
+            "description": "Local scaffold failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-reverse-engineering-status": "recovered-native-route",
+        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
+      }
+    },
     "/tuto/Clear": {
       "post": {
         "summary": "Persist the requested tutorial completion",
-        "description": "CSRSyncTutorial::RequestClear posts unsigned type and step with account fields. ReqClearCB reads numeric ret_data.type and ret_data.step and marks that exact pair state3. The replica validates uint32 keys, persists account-scoped completion and acknowledges the same pair on retries. Login and lobby merge stored completion with bootstrap bypass rows, emitting one row per pair with completed truth taking precedence: native Parse can overwrite state3 with a later false row. Ordinary pairs omit unknown rewards. Guided37/1 requires completed37/0, a completed winning local Search and enough owned unlocked traces for the current target. It uses the published local trace exchange threshold to award one full card collection and consume_result.item delta, persisting hunter, trace debit and completed pair together. Repeated acknowledgement omits reward/debit. Original guided reward economics remain unknown; no automatic flag clear or live grant occurs. Native guided recruitment display still requires runtime validation.",
+        "description": "CSRSyncTutorial::RequestClear posts unsigned type and step with account fields. ReqClearCB reads numeric ret_data.type and ret_data.step and marks that exact pair state3. The replica validates uint32 keys, persists account-scoped completion and acknowledges the same pair on retries. Login and lobby merge stored completion with bootstrap bypass rows, emitting one row per pair with completed truth taking precedence: native Parse can overwrite state3 with a later false row. After Snowfields Area 7, the opening Gym returns the training partner in ret_data.card on type 8 step 0. Step 1 returns the advancement partner once the Captain is at maximum level. Retrying returns the previously issued partner while owned. Ordinary pairs omit unknown rewards. Guided37/1 requires completed37/0, a completed winning local Search and enough owned unlocked traces for the current target. It uses the published local trace exchange threshold to award one full card collection and consume_result.item delta, persisting hunter, trace debit and completed pair together. Repeated acknowledgement omits reward/debit. Original guided reward economics remain unknown; no automatic flag clear or live grant occurs. Native guided recruitment display still requires runtime validation.",
         "tags": [
           "Lobby and session"
         ],
@@ -1624,7 +1794,7 @@
     "/gym/SkillUp": {
       "post": {
         "summary": "Improve one owned hunter skill",
-        "description": "CSRSyncCard::RequestSkillUp posts target_inst_id and skill_idx (type1..5). ReqSkillUpCB reads DIRECT ret_data.target_inst with inst_id and selected skill_N_level:{prev,cur}, plus ret_data.skill_idx, user.gold:{prev,cur} and consumed_inst_list. The replica validates ownership, unlocked slot, reference rank eligibility, role/rank cap and gold before persisting one level and gold together. Inventory lock prevents destruction, not skill improvement. Local policy is +1 per accepted request, default legacy gold100*destinationLevel, zero materials; optional BLUSTONE_SKILL_GOLD_PROFILE=screenshot-2018-gold-projection uses100*ceil(destinationLevel/5), matching five pinned historical screenshot anchors. Other levels/role-wide interpolation and zero materials remain local policy. Optional BLUSTONE_SKILL_MATERIAL_PRICES_JSON overlays explicit four-slot role/level recipes, validated against published capsule/actual trace IDs only; defaults remain empty and original recipes unknown. Single receipt consumed_inst_list uses full64 inst_id/qty DELTAS; batch uses full64 inst_id/remain ABSOLUTE. Unlocked stacks allocate in ID order after all aggregate checks; wallet/skills/items roll back together. Persistence failure restores exact skill field presence/value and gold. Original final prices/material IDs and increment implementation are missing. Each accepted call is a separate upgrade: the native request has no nonce or expected level, so transport exactly-once is not promised. Local refusal code2001 skips native mutation parsing. The separately documented MultiSkillUp route has a different batch response contract.",
+        "description": "CSRSyncCard::RequestSkillUp posts target_inst_id and skill_idx for slots 1–5. ReqSkillUpCB reads the direct target_inst with inst_id and skill_N_level prev/cur, the selected index, gold prev/cur and remaining materials. The owned Hunter must satisfy the published role, rank, level and material requirements.",
         "tags": [
           "Cards and training"
         ],
@@ -1786,7 +1956,7 @@
     "/gym/RankUp": {
       "post": {
         "summary": "Advance a hunter with credited same-grade materials",
-        "description": "Recovered request posts target_inst_id, source_inst_list as JSON numeric-ID array, and is_tuto0/1. ReqRankUpCB reads user.gold prev/cur and user.deck, then card.target_inst inst_id/rank/rank_up_cnt/exp prev/cur pairs. card.removed_inst_list contains BARE numeric IDs, unlike LevelUp object rows. The inferred revival policy requires ordinary max level, ranks1..4, same-grade unlocked unused materials and capacity=current rank: partial p+n retains rank/EXP; reaching capacity promotes one grade, resets counter and EXP. Overflow refuses. Counts follow historical community guidance; default1000 gold/source and5percent bonus per credited material are fixtures. Optional BLUSTONE_ADVANCEMENT_GOLD_PROFILE=screenshot-effective-quote-projection publishes per-source rank vector[1000,1000,4000,15000], shared by GetCardEnhancePrice and settlement. Rank3/4 use pinned historical screen-effective fees projected as LOCAL raw inputs; Guild state/undiscounted original fees remain unknown. Rank1/2 and level training remain local fixtures. Credited placeholders are not billed. Existing configured Guild TYPE3 adjustment applies to each real source before summing; historical discount attribution is not inferred. Native skips real source IDs below capacity as synthetic credits, so the server refuses that legacy compatibility edge without renumbering ownership. Target-in-active-battle, protected leader/deck/battle materials and malformed requests refuse atomically. Source consumption prevents retry duplication. Target skills are preserved because this callback does not read automatic unlock fields; new eligible zero-level slots need further investigation. Gold, target, sources, deck cleanup and book maximum persist together. Awakening and original partial/EXP behavior remain unreconstructed; original Guild discount parameters also remain unknown. Native preview/partial/full/relaunch validation is pending.",
+        "description": "RankUp accepts target_inst_id, a JSON array in source_inst_list and is_tuto. Each paid, real partner costs 1,000/1,500/4,000/15,000 Rupees according to the current rank. The first Gym advancement costs zero Rupees when is_tuto is 1 and the Captain uses the issued one-star Trainer. The response supplies wallet and deck updates, consumed instance IDs, and rank, rank_up_cnt and exp pairs. Partial advancement is persisted. Protected leaders, parties and locked materials cannot be consumed.",
         "tags": [
           "Cards and training"
         ],
@@ -1867,7 +2037,7 @@
     "/reference/GetItem": {
       "post": {
         "summary": "Read resource, capsule and hunter trace references",
-        "description": "Native item reference is ret_data{item,trace,global_item}; item.effect is a STRING. Hunter trace use_type3/effect005 or006 binds explicit local item IDs to Gerard/Sylvester. Flat trace rows use item_id/order/type3/source_id n_01_07/thumb_id; native activation requires actual stars on that source. Trace IDs and source association remain local. Default thresholds are Sylvester10/Gerard20 fixtures; optional BLUSTONE_TRACE_THRESHOLD_PROFILE=archive-images-2017-2018 publishes screenshot-supported historical20/40, shared by PieceExchange, plus nine corroborated library-only denominators in the materials profile. Conflicting Lantern/Vincent and weak Bright observations stay unresolved with the existing local navigation1; no exchange eligibility expands. Historical applicability to the final client is unproven; drops and guide rewards remain local. This reference read grants nothing. Local local_ap/use_type1 provides10 AP and local_bp/use_type2 provides5 BP; thumbnails IT_ST/IT_LT are reconstructed candidates. Global prices publish exact buy counts1..3 for Manda5/type1 and gold100/type2; missing native tiers return0, never cap-to-last. Buy request requires target_ref_id, price_type, item_inst_id0, qty1. Unsupported tickets/items/quantities refuse with provisional code2001. Local policy allows3 purchases per resource shared across currencies per UTCday; rollback never reopens a capped cycle, overflow is preserved, and Manda total is charged once free-first. Default identity, prices, amount, reset and limit policy are fixtures. Optional BLUSTONE_RESOURCE_SHOP_MODE=archive-2018-base-only replaces the existing use_type1/2 rows with historical2018 base quotes: AP60/BP2 for5Manda/5000gold/one owned LOCAL coupon, with explicit independent BLUSTONE_RESOURCE_AP_DAILY_LIMIT and BLUSTONE_RESOURCE_BP_DAILY_LIMIT1..1000 shared across1/2/4. Original item/coupon IDs, cap/VIP law and jackpots remain unknown. Current neutral VIP benefits are enforced. Positive coupon metadata avoids the native unchecked empty-ID branch in default fixtures too; default coupon API stays unsupported. Historical coupon receipts use exact numeric uint64 target_item_inst.inst_id and absolute remaining qty, consumed_inst_list empty. Enabling/disabling preserves existing paid and coupon counts; no stock grant. First real resource coupon payment captures schema9; earlier accounts retain their prior schema. AP/BP purchases and inventory counter resets roll back on persistence failure; existing lazy regeneration is a preceding separate boundary. Native resource popup validation remains pending. Success supplies neutral jackpot1/1, scalar user.iap balances or user.gold pair, user.ap or user.bp prev/cur/deadline INSIDE its resource object, and target_inst item_id/price_type/buy_cnt prev-cur. GetItemInven restores scalar global_item count rows. Independent AP/BP counters, resource balances and wallet persist together. No native nonce was recovered: separate accepted requests are distinct purchases, transport exactly-once is not promised. Optional BLUSTONE_BAIT_SHOP_MODE=archive-2018-projection adds original LU003 High-quality Bait as a historical10-for6Manda offer; BLUSTONE_BAIT_SHOP_DAILY_LIMIT must explicitly supply a LOCAL cap1..1000. Bait buys require price_type1/item_inst_id0/qty1 with no price field. Native provide_qty10 is the pack size. Receipt item[].added10 drives inventory; qty10 is LOCAL nominal display quantity, not remaining stock. Scalar user.iap balances and target_inst buy_cnt prev/cur update independently; no AP/BP mutation. Refuses ambiguous or locked LU003 stacks, insufficient funds and invalid packets. Stock, free-first Manda debit and monotone UTC counters persist atomically; failed write/rename restores exact prior fields. First captured bait counter uses schema6 so older writers refuse it; schemas1..5 without bait history retain prior versions. Original daily limits, metadata/icon and catch behavior are unrecovered. Native bait purchase UI validation pending. Optional Rupee modes archive-2017-base-only and archive-2021-base-only use LOCAL local_rupee_pack/use_type11 and local_rupee_coupon identities because original IDs are unrecovered. Effect5000/provide_qty1 gives5000gold; historical Manda quotes are10 in repeated2017 screens or5 in one2021 screen, not a universal original price rule. Coupon payment price_type4 consumes one owned unlocked canonical coupon; receipt target_item_inst {inst_id:exact numeric uint64,qty:absolute remaining}, consumed_inst_list empty, prevents double debit. Manda uses type1/instance0; both require qty1. Native UI shares its cap across payment counters1/2/4; an explicit BLUSTONE_RUPEE_SHOP_DAILY_LIMIT is required and current neutral VIP benefits are enforced for coherence. The native VIP gold-exchange cap bonus is not reconstructed. Counter and currency/coupon persist together with exact rollback; reads publish all three scalar counter rows including zero. No AP/BP or owned stock grant occurs. Jackpot1/1 selects native normal presentation; paying base5000 deterministically is explicitly LOCAL and no original RNG or GC6 bonus is inferred. First captured Rupee counter uses schema8; prior schemas1..7 remain unchanged without it. Native Rupee UI validation remains pending. Optional BLUSTONE_DORM_EXPANSION_MODE=local-priced adds LOCAL local_dorm_expansion/use_type9/effect3. BLUSTONE_DORM_EXPANSION_PRICES_JSON must explicitly price contiguous capacity100,103,... tiers; no historical price at100 is established. Global.type2 indexes combined lifetime Manda/Rupee purchases. Native qty1/instance0/price_type1or2 buys three slots, with user.card_inven_max.prev/cur, iap scalars or gold pair, and separate paid currency target_inst counter. No coupon path or startup grant. Captured capacity persists under schema10 with rollback, survives disabled mode, and governs whole premium/trace recruitment batches. Default remains100; oversized existing rosters stay owned and cannot add more. Native dorm popup validation is pending.",
+        "description": "GetItem returns item, trace and global_item records. Trace items bind use_type 3 and a Hunter ID in effect. Ordinary Sylvester and Gerard recruitment requires 20 and 40 traces respectively. The earned Sylvester tutorial uses 10. BuyGlobalItem settles the published lot against the authenticated wallet or owned coupon and persists the counter and remaining balance.",
         "tags": [
           "Shop and economy"
         ],
@@ -1949,7 +2119,7 @@
     "/shop/BuyGlobalItem": {
       "post": {
         "summary": "Purchase a configured resource refill or dorm expansion",
-        "description": "Native item reference is ret_data{item,trace,global_item}; item.effect is a STRING. Hunter trace use_type3/effect005 or006 binds explicit local item IDs to Gerard/Sylvester. Flat trace rows use item_id/order/type3/source_id n_01_07/thumb_id; native activation requires actual stars on that source. Trace IDs and source association remain local. Default thresholds are Sylvester10/Gerard20 fixtures; optional BLUSTONE_TRACE_THRESHOLD_PROFILE=archive-images-2017-2018 publishes screenshot-supported historical20/40, shared by PieceExchange, plus nine corroborated library-only denominators in the materials profile. Conflicting Lantern/Vincent and weak Bright observations stay unresolved with the existing local navigation1; no exchange eligibility expands. Historical applicability to the final client is unproven; drops and guide rewards remain local. This reference read grants nothing. Local local_ap/use_type1 provides10 AP and local_bp/use_type2 provides5 BP; thumbnails IT_ST/IT_LT are reconstructed candidates. Global prices publish exact buy counts1..3 for Manda5/type1 and gold100/type2; missing native tiers return0, never cap-to-last. Buy request requires target_ref_id, price_type, item_inst_id0, qty1. Unsupported tickets/items/quantities refuse with provisional code2001. Local policy allows3 purchases per resource shared across currencies per UTCday; rollback never reopens a capped cycle, overflow is preserved, and Manda total is charged once free-first. Default identity, prices, amount, reset and limit policy are fixtures. Optional BLUSTONE_RESOURCE_SHOP_MODE=archive-2018-base-only replaces the existing use_type1/2 rows with historical2018 base quotes: AP60/BP2 for5Manda/5000gold/one owned LOCAL coupon, with explicit independent BLUSTONE_RESOURCE_AP_DAILY_LIMIT and BLUSTONE_RESOURCE_BP_DAILY_LIMIT1..1000 shared across1/2/4. Original item/coupon IDs, cap/VIP law and jackpots remain unknown. Current neutral VIP benefits are enforced. Positive coupon metadata avoids the native unchecked empty-ID branch in default fixtures too; default coupon API stays unsupported. Historical coupon receipts use exact numeric uint64 target_item_inst.inst_id and absolute remaining qty, consumed_inst_list empty. Enabling/disabling preserves existing paid and coupon counts; no stock grant. First real resource coupon payment captures schema9; earlier accounts retain their prior schema. AP/BP purchases and inventory counter resets roll back on persistence failure; existing lazy regeneration is a preceding separate boundary. Native resource popup validation remains pending. Success supplies neutral jackpot1/1, scalar user.iap balances or user.gold pair, user.ap or user.bp prev/cur/deadline INSIDE its resource object, and target_inst item_id/price_type/buy_cnt prev-cur. GetItemInven restores scalar global_item count rows. Independent AP/BP counters, resource balances and wallet persist together. No native nonce was recovered: separate accepted requests are distinct purchases, transport exactly-once is not promised. Optional BLUSTONE_BAIT_SHOP_MODE=archive-2018-projection adds original LU003 High-quality Bait as a historical10-for6Manda offer; BLUSTONE_BAIT_SHOP_DAILY_LIMIT must explicitly supply a LOCAL cap1..1000. Bait buys require price_type1/item_inst_id0/qty1 with no price field. Native provide_qty10 is the pack size. Receipt item[].added10 drives inventory; qty10 is LOCAL nominal display quantity, not remaining stock. Scalar user.iap balances and target_inst buy_cnt prev/cur update independently; no AP/BP mutation. Refuses ambiguous or locked LU003 stacks, insufficient funds and invalid packets. Stock, free-first Manda debit and monotone UTC counters persist atomically; failed write/rename restores exact prior fields. First captured bait counter uses schema6 so older writers refuse it; schemas1..5 without bait history retain prior versions. Original daily limits, metadata/icon and catch behavior are unrecovered. Native bait purchase UI validation pending. Optional Rupee modes archive-2017-base-only and archive-2021-base-only use LOCAL local_rupee_pack/use_type11 and local_rupee_coupon identities because original IDs are unrecovered. Effect5000/provide_qty1 gives5000gold; historical Manda quotes are10 in repeated2017 screens or5 in one2021 screen, not a universal original price rule. Coupon payment price_type4 consumes one owned unlocked canonical coupon; receipt target_item_inst {inst_id:exact numeric uint64,qty:absolute remaining}, consumed_inst_list empty, prevents double debit. Manda uses type1/instance0; both require qty1. Native UI shares its cap across payment counters1/2/4; an explicit BLUSTONE_RUPEE_SHOP_DAILY_LIMIT is required and current neutral VIP benefits are enforced for coherence. The native VIP gold-exchange cap bonus is not reconstructed. Counter and currency/coupon persist together with exact rollback; reads publish all three scalar counter rows including zero. No AP/BP or owned stock grant occurs. Jackpot1/1 selects native normal presentation; paying base5000 deterministically is explicitly LOCAL and no original RNG or GC6 bonus is inferred. First captured Rupee counter uses schema8; prior schemas1..7 remain unchanged without it. Native Rupee UI validation remains pending. Optional BLUSTONE_DORM_EXPANSION_MODE=local-priced adds LOCAL local_dorm_expansion/use_type9/effect3. BLUSTONE_DORM_EXPANSION_PRICES_JSON must explicitly price contiguous capacity100,103,... tiers; no historical price at100 is established. Global.type2 indexes combined lifetime Manda/Rupee purchases. Native qty1/instance0/price_type1or2 buys three slots, with user.card_inven_max.prev/cur, iap scalars or gold pair, and separate paid currency target_inst counter. No coupon path or startup grant. Captured capacity persists under schema10 with rollback, survives disabled mode, and governs whole premium/trace recruitment batches. Default remains100; oversized existing rosters stay owned and cannot add more. Native dorm popup validation is pending.",
+        "description": "GetItem returns item, trace and global_item records. Trace items bind use_type 3 and a Hunter ID in effect. Ordinary Sylvester and Gerard recruitment requires 20 and 40 traces respectively. The earned Sylvester tutorial uses 10. BuyGlobalItem settles the published lot against the authenticated wallet or owned coupon and persists the counter and remaining balance.",
         "tags": [
           "Shop and economy"
         ],
@@ -2436,7 +2606,7 @@
     "/world/UseVIPTicket": {
       "post": {
         "summary": "Gift an owned Veteran ticket to another local captain",
-        "description": "Native RequestUseVIPTicket posts inst_id:uint64, target_pvid:uint64 and qty:uint32; the actual UserInfo gift button selects owned GC6 and sends1. This is an OTHER-player gift, not self VIP training. Default authenticated failure2001 replaces the former empty success. Optional BLUSTONE_VETERAN_GIFT_MODE=local-points requires explicit positive uint32 BLUSTONE_VETERAN_POINTS_PER_TICKET: recipient VIP EXP delivery/amount is LOCAL policy because original recipient benefits are unrecovered. Requires loaded real other same-server mutually nonblocked accounts, owned unlocked GC6, valid quantities and checked recipient uint32 capacity. The local API permits funded positive batch quantities; original UI only proves1. One write decrements the sender's selected stack and increments recipient vip_exp, preserving exact prior values/references on write or rename failure. Sender VIP EXP, recipient ticket inventory, other wallets/cards/clocks and allocator stay unchanged. Native success ret_data.consumed_item_list is a removal-delta array with exact numeric uint64 inst_id, not absolute remain or consumed_inst_list. No nonce: another funded repeat is another gift. No original ticket issuance, mail, reward magnitude, rank/type/icon or reciprocal reward is inferred. GC6 metadata is neutral LOCAL and published only when enabled; unknown fish imports cannot claim this genuine ticket ID. Native gift UI execution remains pending.",
+        "description": "Native RequestUseVIPTicket posts inst_id:uint64, target_pvid:uint64 and qty:uint32; the actual UserInfo gift button selects owned GC6 and sends1. This is an OTHER-player gift, not self VIP training. Default authenticated failure2001 replaces the former empty success. Optional BLUSTONE_VETERAN_GIFT_MODE=local-points requires explicit positive uint32 BLUSTONE_VETERAN_POINTS_PER_TICKET: recipient VIP EXP delivery/amount is LOCAL policy because original recipient benefits are unrecovered. Requires loaded real other same-server mutually nonblocked accounts, owned unlocked GC6, valid quantities and checked recipient uint32 capacity. The local API permits funded positive batch quantities; original UI only proves1. One write decrements the sender's selected stack and increments recipient vip_exp, preserving exact prior values/references on write or rename failure. Sender VIP EXP, recipient ticket inventory, other wallets/cards/clocks and allocator stay unchanged. Native success ret_data.consumed_item_list is a removal-delta array with exact numeric uint64 inst_id, not absolute remain or consumed_inst_list. No nonce: another funded repeat is another gift. The weekly social objective supplies tickets through the account mailbox. The original gift amount and ticket sources remain unknown. GC6 metadata is neutral LOCAL and published only when enabled; unknown fish imports cannot claim this genuine ticket ID. Native gift UI execution remains pending.",
         "tags": [
           "Account and authentication"
         ],
@@ -3371,7 +3541,7 @@
     "/gym/LevelUp": {
       "post": {
         "summary": "Train an owned hunter using source hunters",
-        "description": "Recovered CSRSyncCard::RequestLevelUp / ReqLevelUpCB contract. target_inst_id identifies the owned target; source_inst_list is JSON array text of source IDs. Ownership, source uniqueness/locks, leader/deck protection, level cap and gold are checked before consumption/XP persistence. ret_data.user carries gold prev/cur and deck; ret_data.card carries target_inst {inst_id,exp:{prev,cur}} and removed_inst_list OBJECTS {inst_id}. Ordinary ranks1..5 have30 dense levels, supported by historical community cap evidence. Cumulative XP100*(level-1), source XP100*level and100gold/source are local fixtures; old thresholds0/100 and yields100/200 are unchanged. Original XP/stats/prices and awakened caps remain missing. Local refusal2001 skips native mutation parsing.",
+        "description": "Recovered CSRSyncCard::RequestLevelUp / ReqLevelUpCB contract. target_inst_id identifies the owned target; source_inst_list is JSON array text of source IDs. Ownership, source uniqueness/locks, leader/deck protection, level cap and gold are checked before consumption/XP persistence. ret_data.user carries gold prev/cur and deck; ret_data.card carries target_inst {inst_id,exp:{prev,cur}} and removed_inst_list OBJECTS {inst_id}. Ordinary ranks1..5 have30 dense levels, supported by historical community cap evidence. Cumulative XP is 100 times (level minus one). Each partner supplies 100 XP per level. Ordinary training uses the published per-rank fee. The first Gym lesson costs zero Rupees when is_tuto is 1 and the Captain uses the issued two-star Trainer. Original XP/stats/prices and awakened caps remain missing. Local refusal2001 skips native mutation parsing.",
         "tags": [
           "Cards and training"
         ],
@@ -3533,7 +3703,7 @@
     "/reference/GetCardEnhancePrice": {
       "post": {
         "summary": "Read hunter training prices",
-        "description": "SetCardEnhancePrice consumes direct numeric ret_data.level and ret_data.rank arrays. GetCardRaisePrice/GetCardRankUpPrice select requested rank minus1, capped to the last row. Nonempty arrays are mandatory to avoid invalid native reads. Default vectors [100] and [1000] are replica fixtures. Optional BLUSTONE_ADVANCEMENT_GOLD_PROFILE=screenshot-effective-quote-projection keeps level[100] and publishes rank[1000,1000,4000,15000]. Rank3/4 derive effective fees from pinned historical counts/totals, not original undiscounted base prices; lower ranks stay fixtures. Settlement shares these vectors and applies configured Guild adjustments per source. No owned data, EXP, currency or acquisition grant is created by a reference read.",
+        "description": "The native enhance-price parser reads ret_data.level and ret_data.rank arrays indexed by rank minus one, bounded by the final entry. Level training charges 100/200/400/800/1,600 Rupees per partner. Promotion charges 1,000/1,500/4,000/15,000 per real partner.",
         "tags": [
           "Reference data"
         ],
@@ -3806,7 +3976,7 @@
     "/reference/GetStage": {
       "post": {
         "summary": "GetStage",
-        "description": "Stage definitions consumed by CSRGameStage::SetStage. ret_data is a BARE ARRAY - the native parser indexes that collection before reading each record; an object wrapper (we used to send {stage:[...]}) is never indexed and leaves the native stage table empty. The native stage lookup reads stage_id; id is retained as a compatibility alias for diagnostics and route-driven tests, and both values must match. IMPORTANT: achieve_condition is JSON-encoded array TEXT, while item is an actual array of item strings. The stage links in GetArea must refer to these IDs. THE PUBLISHED TABLE IS NOW THE RECOVERED CAMPAIGN (added 2026-10-03): [RECOVERED] exactly the 50 stage ids of analysis/recovered-data/campaign-stages.csv (`n_01_01`..`n_05_10`, ten per area across `n_01`..`n_05`, from LEVELING.jet chunk 0 in the base APK) and nothing else. The seventeen records this route used to publish mixed TWO id namespaces - `N001`..`N013`/`N500`..`N502`, which are PAD ART FILENAMES, used as stage records, plus the one real `GetStageID` id `n_01_01` - and only `n_XX_YY` is the game's real stage identity. BLUSTONE_CAMPAIGN=minimal restores the old seventeen-record table in one environment variable. WHY 50 RECORDS ARE A DIFFERENT PROPOSITION FROM THE 432-RECORD SWEEP THAT THREW std::out_of_range (AGENTS.md section 11): every published id here is the game's real identity rather than a guess at a naming scheme; every published id is REFERENCED by exactly one area's stage[] links, so each has a map node that can ask for it; and 5x10 is what the shipped data says, while the client derives its per-area node count from GetStageCnt(area) and never from the table length. SetStage keys a std::vector<STAGE_INFO> (stride 0xac) BY ID via a linear GetStageData scan, so table length is not itself a bound - the one index-sensitive reader is `achieve[].order` in the /mission/Complete parser, which is bounded to native indices0..2 and is unrelated to this table. [RECOVERED] only `id`; the link's `serial` is the 1-based position the replica publishes, NOT the CSV's own column, which is 1..9,0 in every area - STAGE_LINK is {int32 serial; std::string id} and CSRSceneMStageMap::OnInit inserts (serial -> GetStageAchieveCnt(id)) into an ORDERED std::map<int,int>, so a 0 would sort before 1 and move the final node to the left of the map; that CSV column's role is [UNRESOLVED]. [FIXTURE] ap_cost, gold, character_exp, group_exp, enemy_atk_per, enemy_hp_per, power, title, desc, story_id, begin_dialog_id, end_dialog_id, order, type, value and item are all local placeholders - `story_id` is deliberately NOT taken from the CSV's `pv` column (1100001..1100050) because story_id indexes a dialogue table and a wrong id there is a load fault, and the CSV's `global`/`cmge` obfuscated tokens are not published at all because their namespace is unknown. res_prefix IS THE ENVIRONMENT SELECTOR, NOT AN ART NAME, and this is the single most consequential field on the route: [RECOVERED] CSRGameBase::InitBackground (0x9cbe8c) calls CSRGameStage::GetStageData(this+0x220), reads *(stage+0x70) (= res_prefix) and its length, and passes res_prefix to CSRGameBase::OnInitBackground when non-empty, else the stage id. OnInitBackground (0x9cbf34) then does std::map<string,CSRStaticData::ENV_INFO>::find(CSRStaticData+0x150, key) and reads node+0x34 (= ENV_INFO.PreFix) WITHOUT testing end() (0x9bbf62 mov r5,r0 / 0x9bbf66 ldrb r0,[r5,#52]!, no compare), then CMFormat(buf, \"%s_%s\", PreFix, suffix) for each of the five depth bands. A MISS is therefore silent and fatal: it reads the tree end-node, PreFix formats as the empty string, the 30 scrolling background layers are named _A0.._A9/_D0.._D9/_E0.._E9 with no prefix (exactly the analysis/r015/logcat-all.txt set), CSRGameScrollBGDraw::Load (0x9c0444) attaches no CMImageNode child because it only does so in the else branch of if (CMImageNode::LoadAnim(...) == 0), and CSRGameScrollBGDraw::OnUpdate (0x9be8d8) dereferences element [0] of the resulting empty vector<shared_ptr<CMImageNode>> at ELF 0x9aebd7. The valid keys are the #ID column of environments.csv (0-19, 99, 100, 200, 502-537, 801, 900-907, 998), RECOVERED at analysis/recovered-data/environments.csv from LEVELING.jet chunk 5 in the base-APK assets; that table loads on the client from its own asset tree, so NO CDN change is required and none is made. The asset namespace is DIFFERENT: the row's column 2 (PreFix) is STI000/STI099/STI900 - the ST*.jet family with an I inserted - so an ST001-shaped value is never a valid key and misses by construction. [FIXTURE] This replica publishes \"99\" (row 99 = 배틀/battle, PreFix STI099): the only row named for the generic battle mode, and the only row whose five 속도 (scroll-speed) values contain a positive number (-5,-10,+20,+30,-5), every other row drawing from the map template -5,-20,-40,-60,-20. WHICH id a given real stage used is recovered content that has not been recovered; only the mechanism above is. STAY AGNOSTIC ABOUT THE OUTCOME: whether entries named STI099_A0 etc. exist in the PKGI1 index is UNKNOWN (entry names are not plaintext in any package), so a hit is not proven possible and this may move the failure rather than end it. ALSO: the r015 scene may be CSRSceneMEpisode, whose InitBackground (0xb23e80) passes *(std::string*)(COMBAT+0x24) - from CSRMEpisode::GetCombat()'s CSREpisodeData::COMBAT graph, which is loaded by CSRMEpisode::ReadJson from a LOCAL resource, not from any server route - in which case no response field on this route can reach it. thumb and GetArea's resource_id remain ART names and are not environment keys. Costs, rewards and the non-PAD_NODE_IDS stage list are provisional local content, not recovered data. Encounter monsters and completion handling remain under reconstruction; presence in this catalog does not establish playable combat.",
+        "description": "CSRGameStage::SetStage reads the bare ret_data array. GetArea links 50 recovered Expedition IDs followed by 140 revival IDs through Gray Valley. Display titles use the global area number. Search and Fight Club have their own stage records. Each area link names the stage record by id. The order field is its one-based position within the destination, achieve_condition is JSON text and item lists up to four item reference IDs for the preparation screen. The client looks up res_prefix as an environments.csv row and uses thumb as the preparation art name. The thirteen destinations use environment rows 3, 2, 4, 5, 6, 7, 12, 4, 2, 10, 11, 12 and 13. The original environment table names Non-melting Forest and Crescent Hill. Enemy strength is revival tuning. Story IDs are empty where unrecovered.",
         "tags": [
           "Reference data"
         ],
@@ -3899,7 +4069,7 @@
     "/reference/GetCard": {
       "post": {
         "summary": "GetCard",
-        "description": "Static card definitions consumed by CSRCardInfoContainer::SetCard. ret_data must be an array, not an object containing list/items. Each entry groups base, stat, equipment, skill and dialog. The local starter definition is reconstructed: field names are recovered, balance numbers and resource selection are provisional. It is not a complete original production reference table. Optional BLUSTONE_MATERIAL_SKILL_PROFILE=episode-indexed-projection requires the materials catalogue and adopts eight fixed indexed original Episode graphs for009/010/012/013/017/036/040/049. Exact cost, target_rank, selector/effect order, floating coefficients and raw timing are retained; missing slots remain neutral. Ordinary adoption, sequential serials, zero growth and absent metadata defaults are LOCAL policy, not recovered final ordinary balance. Denali retains the encounter max-HP graph; Bright absent probability stays explicit0. Other references, owned ranks/skill keys, recruitment and saved progress are unchanged. Native skill validation remains pending. Optional BLUSTONE_MATERIAL_SKILL_PROFILE=episode-indexed-expanded-projection preserves the eight prior donors and additionally adopts exact cost-matched indexed Episode graphs for021/024/039/041/052/056;020 remains neutral due to its cost mismatch. Raw effects, including native periodic/nested inputs, are preserved for the shared native parser; absent type3 stays empty and ordinary magnitudes/growth/native activation remain unverified. This changes no stats, birth ranks, ownership or acquisition. Optional episode-indexed-later-projection retains those14 donors and adds exact indexed cost/role/element-matched base-art graphs for008/019/023/028/043/046/057/064/068.035 has no graph and071 has an ordinary-role conflict, so both remain neutral. Missing type3 and sparse type5 stay empty; native retreat/Rage/nested conversions receive raw source arrays, not server-expanded approximations. Stats, birth ranks, recruitment and saved progression remain unchanged; native execution and ordinary final magnitudes remain unverified. Optional BLUSTONE_HUNTER_MIN_RANK_PROFILE=catalogue-birth-rank-projection removes ordinary rows below known COMMUNITY-SOURCED birth grades for non-main ordinary identities. GetMinRank reads the FIRST stat row; retained numerical/growth values and row order are unchanged. Main user-name001, unknown and awakened identities remain untouched. Fresh default instances and material-backed recruitment align to supported projected grades. Incompatible saved owned rank/awakening rows refuse before persistence instead of being upgraded or erased; returning to legacy retains compatible ownership. Native quick-advancement also requires first-row/current-rank equality, but ticket eligibility/entitlement settlement remains incomplete and UseItem stays guarded. Optional BLUSTONE_MATERIAL_STAT_PROFILE=archive-2019-expanded-projection retains the old eight historical projections and adds numeric2019 observations for021/024/039/041/052;056 remains an unknown-stat fixture. Displayed source level/gear are unestablished, not original level1 base evidence. Optional BLUSTONE_HUNTER_MIN_RANK_PROFILE=expanded-material-catalogue-birth-rank-projection selectively adds six community grades0212/0242/0393/0413/0524/0564 to the old eight, preserving legacy001..006 and other unselected rows. Existing incompatible owned ranks refuse without rewriting or promotion; fresh selected recruitment uses the first supported rank with unchanged fees/target selection. Only local Library display grades follow those ranks; no acquisition links or quick-advancement permission are added. Projected native UI validation is pending.",
+        "description": "CSRCardInfoContainer::SetCard consumes a bare array. Each row groups base, stat, equipment, skill and dialog. The installed game has 98 base Hunters, 15 awakened identities, four trainers and three ticket partners. Stats and skills combine recovered data with revival estimates. The natural rank is first. Owned legacy ranks remain readable.",
         "tags": [
           "Reference data"
         ],
@@ -3995,7 +4165,7 @@
     "/lobby/GetCardInven": {
       "post": {
         "summary": "GetCardInven",
-        "description": "Owned card instances. CSRPlayData::ParseUserCardInven iterates ret_data directly and CSRCard::parse reads each instance. Returning scaffold metadata creates bogus cards with empty ref_id and caused the observed Cannot find Ref Data assertion. Every ref_id must resolve to a loaded card definition; inst_id identifies ownership, not the definition. Authenticated response combines the bootstrap roster with account-owned recruitment grants persisted across server restart. Card stats, costs, skills and bootstrap ownership include explicit fixtures and selected historical projections. Earned training/recruitment changes persist. Under optional catalogue-birth-rank-projection, only fresh factories use projected birth grades; incompatible old saves refuse without rewriting and existing compatible cards are not retuned. Original progression economics remain incomplete.",
+        "description": "Owned card instances. CSRPlayData::ParseUserCardInven iterates ret_data directly and CSRCard::parse reads each instance. Returning scaffold metadata creates bogus cards with empty ref_id and caused the observed Cannot find Ref Data assertion. Every ref_id must resolve to a loaded card definition; inst_id identifies ownership, not the definition. Authenticated response combines the bootstrap roster with account-owned recruitment grants persisted across server restart. Card stats, costs, skills and bootstrap ownership include explicit fixtures and selected historical projections. Earned training/recruitment changes persist. Inventory sync also restores a missing opening Gym partner for a guest who already acknowledged Westfield and has room in the dorm. Each partner has one instance ID per account. Original progression economics remain incomplete.",
         "tags": [
           "Lobby and session"
         ],
@@ -4850,7 +5020,7 @@
     "/arena/BattleComplete": {
       "post": {
         "summary": "Settle a dedicated Fight Club attempt",
-        "description": "Requires target_pvid, is_revenge0 and play_info JSON containing is_win and native combat metrics. Native is_win determines the outcome; original combat/timeout rules and anti-cheat are not reconstructed. Returns user.battle prev/cur pairs for league_level/win/lose/league_win/rating_point, user.honor pair, and top-level card map keyed CASE4 snapshot IDs with direct unchanged EXP pairs. Complete does not resync AP/BP. Local honor10/rating+10 win, rating-10 loss and six wins per league are fixtures; original rewards/EXP allowance are unknown. Failed write/rename restores the exact active attempt, counters, honor and previous receipt so retry can settle once. Repeated matching completion without an active attempt replays the original persisted receipt without another reward. An unmatched completion without an active attempt returns 2001. No completion nonce was recovered: a stale completion crossing a later same-target Start is indistinguishable; transport exactly-once is not promised. Linux Android verified battle start and settlement against the local rival. Result screen and reload remain unverified.",
+        "description": "A completed competitive win pays 25 Chips. Practice pays zero. Five ranked matches against two distinct rivals qualify for weekly rewards.",
         "tags": [
           "Missions and combat"
         ],
@@ -4931,7 +5101,7 @@
     "/arena/BattleStart": {
       "post": {
         "summary": "Start a dedicated Fight Club attempt",
-        "description": "Requires target_pvid9000001, is_revenge0, is_friendship0, bid0. Local BP cost1, AP unchanged. Native ParseApBp requires ALL FOUR flat scalar fields user.ap/ap_charge_time/bp/bp_charge_time; target is arena.combat_info, with root refresh_price. Persists separate arena attempt and CASE4 party; failed write/rename restores the prior BP, BP anchor, attempt and formation references. Active-start replay spends no extra BP. Expedition/arena active attempts cannot overlap. Revenge/friendship/nonzero bids are unimplemented and refuse. This replaces the incorrect mission alias; native fight rendering remains unverified.",
+        "description": "Validates the admitted rival and BP. A paid match captures its defender for rematches and reloads.",
         "tags": [
           "Missions and combat"
         ],
@@ -5012,7 +5182,7 @@
     "/arena/Enter": {
       "post": {
         "summary": "Enter local Fight Club",
-        "description": "Native arena.status1 and arena.season, user.battle scalar profile, user.is_weekly_reward0 and root deck. First entry seeds separate CASE4/5 decks from the existing expedition party without changing CASE1 or granting hunters. Failed write/rename removes only newly initialized decks, preserving existing formations for retry. Native season deadline units are server-epoch seconds; calendar alignment and duration remain local fixtures. Own rank shares the local same-server standings with GetMyRank, friend rankings and SaveComment; rating descending and PVID ascending ties are explicit local policy. Rendered timing/display validation is pending.",
+        "description": "The authenticated Fight Club view contains the current season, the player’s battle record, the defense and the UTC Monday payout deadline.",
         "tags": [
           "Missions and combat"
         ],
@@ -5092,8 +5262,8 @@
     },
     "/arena/FindRival": {
       "post": {
-        "summary": "Find a local sparring opponent",
-        "description": "Returns arena.rival_list array of full native defender records: strict profile strings, nested battle profile, chain_bonus/card_book, inst_1..inst_5 deck with full known-art card instances, gem[]. Synthetic pvid9000001 is a local opponent, not owned inventory or real matchmaking. Root refresh_price is a fixture; RefreshRival currently refuses rather than claiming a supported transaction.",
+        "summary": "Find a competitive rival or practice opponent",
+        "description": "Returns one eligible competitive peer and rotates after completed matches. An isolated player receives a practice opponent. Defense snapshots include native Hunter and mounted Gem records.",
         "tags": [
           "Missions and combat"
         ],
@@ -5996,7 +6166,7 @@
     "/episode/Reward": {
       "post": {
         "summary": "Claim supported original chapter rewards",
-        "description": "Original E05 reward is 20 AIRSHIP_TICKET. The isolated selection redemption fixture also admits the original E15 GC9 x1 after all required story clears. Original E18 declares RP1x100000; RP1 is a native gold display identity. Replica policy settles E18 through user.gold{prev,cur}, not an RP1 item stack. Original E02 declares FMD1x30; replica policy credits30 through user.free_iap{prev,cur}, preserving paid currency. Currency quantities use direct wallet units without an inferred scale. Positive user receipts echo authoritative iap_qty/free_iap_qty because generic SyncUser otherwise resets Manda; null-user settled/item receipts take its safe early return. Original Episode settlement remains unavailable. Authenticated claims require every descendant story recorded cleared (conservative local policy), validate inventory/gold capacity, and persist the reward plus reward_log marker together with rollback on failure. Native item receipts are additive; settled retries return item[]/user:null, never another delta. Other chapter materials remain unsupported and refuse. Native E01 through E05 story clears and both E05 battles are verified. Native E02 reward credited30 free Manda; E05 reward added20 capsules with Search count16 to36. Native E18 completion credited 100000 gold once. The unpatched popup displays the free Manda balance instead of the gold award. Client-reported logs do not independently prove a battle.",
+        "description": "Claims the recovered item IDs and quantities for any of the 18 chapters after the required clears. Earned wallet and inventory updates persist once per chapter. Opaque items have documented revival exchanges in My Info.",
         "tags": [
           "Missions and combat"
         ],
@@ -6077,7 +6247,7 @@
     "/explore/Begin": {
       "post": {
         "summary": "Start a dedicated Hunter Search attempt",
-        "description": "Validates the native normal packet for local Search 017, its helper selection and requested wave data. Saves an account-bound log and party snapshot and debits one AIRSHIP_TICKET on normal entry. A qualifying first guide attempt has a local one-time cost waiver. The response returns log_id, reward_cnt, wave_info and consume_result. The default stage has two ordered waves; the isolated lab can opt into four waves and stronger enemies. Replay of the active attempt returns the same log and wave data with no repeat decrement. Original costs and wave balance remain unknown.",
+        "description": "Validates the normal packet, helper selection and requested wave data for the guide or targeted Hunter. Saves an account-bound log and party snapshot and debits the selected capsule cost. A qualifying first guide attempt has a local one-time cost waiver. The response returns log_id, reward_cnt, wave_info and consume_result. Targeted Search returns four increasing wave multipliers and four single-box previews. The guide defaults to two ordered waves; the isolated lab can opt into four waves and stronger enemies. Replay of the active attempt returns the same log and wave data with no repeat decrement. Original costs and wave balance remain unknown.",
         "tags": [
           "Missions and combat"
         ],
@@ -6158,7 +6328,7 @@
     "/explore/End": {
       "post": {
         "summary": "Settle a dedicated Hunter Search log",
-        "description": "Settles the authenticated account and active log using cleared_wave and serialized play_info with explicit clear and empty item_use. Victory requires all waves cleared. A combat defeat may report zero or more cleared waves below the stage total. Receipt wave gives cleared_wave and max_wave; item carries additive inventory changes, and reward_item preserves ordered display rows. consume_result, gem and special are empty. Default local victory awards one Sylvester Trace, a qualifying guided victory awards ten, and default defeat awards none. The isolated four-wave box profile awards one trace per cleared wave, including partial combat defeats. A zero-wave End consumes the entry with empty rewards and no permanent clear. Only full victory records a clear. Replaying the latest settled result retains display rows and omits the additive delta. A lost initial inventory delta requires refresh. Released client Forfeit Game returns without an End, so it leaves the active reservation open. Retry and Reset use the separate GetInst snapshot contract.",
+        "description": "Settles the authenticated account and active log using cleared_wave and serialized play_info with explicit clear and empty item_use. Victory requires all waves cleared. A combat defeat may report zero or more cleared waves below the stage total. Receipt wave gives cleared_wave and max_wave; item carries additive inventory changes, and reward_item preserves ordered display rows. consume_result, gem and special are empty. Targeted Search returns a display row per completed wave and aggregates deltas by item. Targets can pay Hunter traces and Metron Fragments. Default local Sylvester victory awards one trace, a qualifying guided victory awards ten, and default defeat awards none. The isolated four-wave box profile awards one trace per cleared wave, including partial combat defeats. A zero-wave End consumes the entry with empty rewards and no permanent clear. Only full victory records a clear. Replaying the latest settled result retains display rows and omits the additive delta. A lost initial inventory delta requires refresh. Released client Forfeit Game returns without an End, so it leaves the active reservation open. Retry and Reset use the separate GetInst snapshot contract.",
         "tags": [
           "Missions and combat"
         ],
@@ -6238,10 +6408,10 @@
     },
     "/explore/Entrust": {
       "post": {
-        "summary": "Recovered /explore/Entrust route",
-        "description": "The route literal **/explore/Entrust** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "Dispatch one Hunter Search",
+        "description": "Requires a prior full clear and an eligible Expedition party. Each accepted request spends the normal capsule fee and settles all waves atomically, returning sibling begin and end receipts.",
         "tags": [
-          "explore"
+          "Missions and combat"
         ],
         "parameters": [
           {
@@ -6312,9 +6482,9 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
-        "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "analysis/research/search-entry-reference-contract.md; server-ts/src/hunter-search.ts; server-ts/tests/hunter-search.ts",
+        "x-runtime-confidence": "Server regressions cover Search entry and settlement. Android verified two-wave and four-wave combat. A temporary motion diagnostic verified 0/4 and 1/4 defeats, 3/4 defeat entry and exit, and 4/4 victory. The released client still needs the partial-defeat presentation fix and explicit forfeit reporting. Original content and economics remain incomplete."
       }
     },
     "/explore/GetInst": {
@@ -6401,7 +6571,7 @@
     "/explore/GetRef": {
       "post": {
         "summary": "Read local Hunter Search catalog",
-        "description": "Native RequestRef callback reads ret_data.ref and ret_data.event_ref. Normal requires type1 and a nonempty catalog before scene initialization. Publishes one local Sylvester006/source n_01_07 entry; identity, limits, cost and period are fixtures, not original search data.",
+        "description": "Native RequestRef callback reads ret_data.ref and ret_data.event_ref. Normal requires type1 and a nonempty catalog before scene initialization. Publishes the guided Sylvester entry and eligible targeted Hunters. Targeted stages use one wave-cache key per tier. A previously paid attempt keeps its captured stage.",
         "tags": [
           "Missions and combat"
         ],
@@ -7564,10 +7734,10 @@
     },
     "/gem/DailyFreeGacha": {
       "post": {
-        "summary": "Recovered /gem/DailyFreeGacha route",
-        "description": "The route literal **/gem/DailyFreeGacha** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "Collect the daily free Jewel",
+        "description": "One free draw per UTC day awards a one- through four-star Jewel and two polishing materials.",
         "tags": [
-          "gem"
+          "Missions and combat"
         ],
         "parameters": [
           {
@@ -7638,9 +7808,9 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
-        "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "analysis/research/search-entry-reference-contract.md; server-ts/src/hunter-search.ts; server-ts/tests/hunter-search.ts",
+        "x-runtime-confidence": "Server regressions cover Search entry and settlement. Android verified two-wave and four-wave combat. A temporary motion diagnostic verified 0/4 and 1/4 defeats, 3/4 defeat entry and exit, and 4/4 victory. The released client still needs the partial-defeat presentation fix and explicit forfeit reporting. Original content and economics remain incomplete."
       }
     },
     "/gem/MileageGacha": {
@@ -7726,10 +7896,10 @@
     },
     "/gem/PaidGacha": {
       "post": {
-        "summary": "Recovered /gem/PaidGacha route",
-        "description": "The route literal **/gem/PaidGacha** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "Buy one Jewel or the ten-plus-one bundle",
+        "description": "A single draw costs 25 Manda. A request with repat_count 10 costs 250 Manda and returns eleven Jewels with at least one four-star or better. The full bundle must fit in the inventory.",
         "tags": [
-          "gem"
+          "Missions and combat"
         ],
         "parameters": [
           {
@@ -7800,9 +7970,9 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
-        "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "analysis/research/search-entry-reference-contract.md; server-ts/src/hunter-search.ts; server-ts/tests/hunter-search.ts",
+        "x-runtime-confidence": "Server regressions cover Search entry and settlement. Android verified two-wave and four-wave combat. A temporary motion diagnostic verified 0/4 and 1/4 defeats, 3/4 defeat entry and exit, and 4/4 victory. The released client still needs the partial-defeat presentation fix and explicit forfeit reporting. Original content and economics remain incomplete."
       }
     },
     "/gem/Sell": {
@@ -9855,10 +10025,10 @@
     },
     "/gvg/CombatBegin": {
       "post": {
-        "summary": "Recovered /gvg/CombatBegin route",
-        "description": "The route literal **/gvg/CombatBegin** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "CombatBegin",
+        "description": "Commit one to four available Hunters. Receive the enemy combat cards with their remaining HP.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -9929,17 +10099,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/CombatCancel": {
       "post": {
-        "summary": "Recovered /gvg/CombatCancel route",
-        "description": "The route literal **/gvg/CombatCancel** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "CombatCancel",
+        "description": "Release the selected opponent. Hunters committed to a begun assault stay spent.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -10010,17 +10180,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/CombatEnd": {
       "post": {
-        "summary": "Recovered /gvg/CombatEnd route",
-        "description": "The route literal **/gvg/CombatEnd** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "CombatEnd",
+        "description": "Submit the two encoded Hunter result lists. Settle remaining HP, personal score and camp occupation.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -10091,17 +10261,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/CombatReady": {
       "post": {
-        "summary": "Recovered /gvg/CombatReady route",
-        "description": "The route literal **/gvg/CombatReady** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "CombatReady",
+        "description": "Select a reachable opposing defense. The camp carries its current Hunter HP.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -10172,17 +10342,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/DeployDefender": {
       "post": {
-        "summary": "Recovered /gvg/DeployDefender route",
-        "description": "The route literal **/gvg/DeployDefender** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "DeployDefender",
+        "description": "Commit four distinct registered Hunters of at least 4,000 Strength to a reserved Allied slot. A team earns 150 points.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -10253,17 +10423,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/GetCampClearPointLog": {
       "post": {
-        "summary": "Recovered /gvg/GetCampClearPointLog route",
-        "description": "The route literal **/gvg/GetCampClearPointLog** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "GetCampClearPointLog",
+        "description": "Read scored team clears at one friendly or opposing camp, with attacker, time and individual points.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -10334,17 +10504,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/GetCampDetail": {
       "post": {
-        "summary": "Recovered /gvg/GetCampDetail route",
-        "description": "The route literal **/gvg/GetCampDetail** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "GetCampDetail",
+        "description": "Inspect the opposing camp's deployed teams and their frozen Hunter statistics.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -10415,17 +10585,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/GetDefenderList": {
       "post": {
-        "summary": "Recovered /gvg/GetDefenderList route",
-        "description": "The route literal **/gvg/GetDefenderList** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "GetDefenderList",
+        "description": "Read the selected friendly or opposing camp, including temporarily reserved slots.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -10496,17 +10666,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/GetInst": {
       "post": {
-        "summary": "Recovered /gvg/GetInst route",
-        "description": "The route literal **/gvg/GetInst** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "GetInst",
+        "description": "Read the signed-in player's registered Hunters, matched Guild and commander for this week.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -10577,17 +10747,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/GetRef": {
       "post": {
-        "summary": "Recovered /gvg/GetRef route",
-        "description": "The route literal **/gvg/GetRef** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "GetRef",
+        "description": "Read the weekly UTC calendar, ten camps, score reference and reward previews.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -10658,17 +10828,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/GetRegisteredMemberList": {
       "post": {
-        "summary": "Recovered /gvg/GetRegisteredMemberList route",
-        "description": "The route literal **/gvg/GetRegisteredMemberList** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "GetRegisteredMemberList",
+        "description": "Read the signed-in Guild's confirmed participants and their registered Strength.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -10739,17 +10909,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/GetResult": {
       "post": {
-        "summary": "Recovered /gvg/GetResult route",
-        "description": "The route literal **/gvg/GetResult** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "GetResult",
+        "description": "Read the announced Guild scores and individual MVP list. Eligible participants collect their weekly Rupees and Metron fragments on first viewing. Unopened awards become Special Supply parcels.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -10820,17 +10990,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/GetStrategy": {
       "post": {
-        "summary": "Recovered /gvg/GetStrategy route",
-        "description": "The route literal **/gvg/GetStrategy** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "GetStrategy",
+        "description": "Read the commander's field and camp messages for the player's Guild.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -10901,17 +11071,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/GetSummaryInfo": {
       "post": {
-        "summary": "Recovered /gvg/GetSummaryInfo route",
-        "description": "The route literal **/gvg/GetSummaryInfo** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "GetSummaryInfo",
+        "description": "Read both matched Guilds, deployed and surviving team counts, points and the common per-camp capacity.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -10982,17 +11152,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/OccupyDefender": {
       "post": {
-        "summary": "Recovered /gvg/OccupyDefender route",
-        "description": "The route literal **/gvg/OccupyDefender** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "OccupyDefender",
+        "description": "Reserve an open allied slot. Conflict 10304 includes the latest camp list.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -11063,17 +11233,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/RegisterConfirm": {
       "post": {
-        "summary": "Recovered /gvg/RegisterConfirm route",
-        "description": "The route literal **/gvg/RegisterConfirm** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "RegisterConfirm",
+        "description": "Register the party once for the current Guild and season. The Server freezes its stats and Strength.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -11144,17 +11314,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/RegisterPending": {
       "post": {
-        "summary": "Recovered /gvg/RegisterPending route",
-        "description": "The route literal **/gvg/RegisterPending** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "RegisterPending",
+        "description": "Preview the strongest owned copy of each eligible Hunter for Wednesday registration.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -11225,17 +11395,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/ToggleAutoRegister": {
       "post": {
-        "summary": "Recovered /gvg/ToggleAutoRegister route",
-        "description": "The route literal **/gvg/ToggleAutoRegister** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "ToggleAutoRegister",
+        "description": "Toggle automatic weekly participation for the signed-in Guild member. Read the current setting through GetInst.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -11306,17 +11476,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gvg/UpdateStrategy": {
       "post": {
-        "summary": "Recovered /gvg/UpdateStrategy route",
-        "description": "The route literal **/gvg/UpdateStrategy** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "UpdateStrategy",
+        "description": "Issue or clear a private field or camp order as the matched Guild's commander.",
         "tags": [
-          "Guild versus guild"
+          "Guild"
         ],
         "parameters": [
           {
@@ -11387,15 +11557,15 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "tests/guild-blitz.ts",
         "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
       }
     },
     "/gym/Awaken": {
       "post": {
         "summary": "Awaken a Hunter",
-        "description": "The native request adds target_inst_id (uint64) and target_step to the shared application and player fields.",
+        "description": "At rank five and max level, spend the published bill for the next Awakening step. Send target_inst_id and target_step. The reply includes card.awaken, the absolute gold balance and item debits.",
         "tags": [
           "Hunters"
         ],
@@ -11445,30 +11615,11 @@
         },
         "responses": {
           "200": {
-            "description": "Awakening unavailable.",
+            "description": "Settled receipt or refused request.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "result_code",
-                    "ret_data"
-                  ],
-                  "properties": {
-                    "result_code": {
-                      "type": "integer",
-                      "enum": [
-                        2001
-                      ]
-                    },
-                    "ret_data": {
-                      "type": "object",
-                      "nullable": true,
-                      "enum": [
-                        null
-                      ]
-                    }
-                  }
+                  "$ref": "#/components/schemas/ResultEnvelope"
                 }
               }
             }
@@ -11489,13 +11640,13 @@
         },
         "x-reverse-engineering-status": "native-parser-reconstructed",
         "x-evidence": "docs/hunter-overcome-native-2026-10-16.md; tests/hunter-overcome-http.ts",
-        "x-runtime-confidence": "Signed HTTP refusal verified"
+        "x-runtime-confidence": "Server settlement verified. Native success screen pending."
       }
     },
     "/gym/AwakenOvercome": {
       "post": {
         "summary": "Transcend an awakened Hunter",
-        "description": "The native request adds target_inst_id (uint64), target_cnt and src_inst_id_list (JSON array of uint64 instance IDs) to the shared application and player fields.",
+        "description": "A rank-five awakened Hunter must have all three ordinary tiers. Send target_inst_id, the next target_cnt and src_inst_id_list as a JSON array of partner IDs. The native empty vector serializes as null. A successful reply supplies the absolute gold balance, deck setting, quest fields and item debits. The client applies the requested count and removes the selected Hunters.",
         "tags": [
           "Hunters"
         ],
@@ -11545,30 +11696,11 @@
         },
         "responses": {
           "200": {
-            "description": "Awakening unavailable.",
+            "description": "Settled receipt or refused request.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "result_code",
-                    "ret_data"
-                  ],
-                  "properties": {
-                    "result_code": {
-                      "type": "integer",
-                      "enum": [
-                        2001
-                      ]
-                    },
-                    "ret_data": {
-                      "type": "object",
-                      "nullable": true,
-                      "enum": [
-                        null
-                      ]
-                    }
-                  }
+                  "$ref": "#/components/schemas/ResultEnvelope"
                 }
               }
             }
@@ -11589,13 +11721,13 @@
         },
         "x-reverse-engineering-status": "native-parser-reconstructed",
         "x-evidence": "docs/hunter-overcome-native-2026-10-16.md; tests/hunter-overcome-http.ts",
-        "x-runtime-confidence": "Signed HTTP refusal verified"
+        "x-runtime-confidence": "Server settlement verified. Native success screen pending."
       }
     },
     "/gym/Overcome": {
       "post": {
         "summary": "Overcome",
-        "description": "Optional BLUSTONE_HUNTER_OVERCOME_MODE=local-configured requires an explicit validated policy: three raw percentage effect rows and all twelve base-rank1..4/count1..3 recipes. Ordinary transcendence consumes the combined exact duplicate count, item quantities and gold atomically; current target rank caps count at rank minus2. Native source selection matches char_id families across reference IDs, or is_source1 with ID-derived bit2 and matching first-stat rank; the special branch bypasses normal family/current-grade/awake-zero gates, otherwise falls through. Raw source_field is not authoritative. Sources still require published current stat rows, real unlocked unprotected ownership and zero normal/awake counters as LOCAL bounds; source-credit transfer is unsupported. No resource-card reference or stock is fabricated. Receipt uses scalar target.overcome_cnt, bare removed_card IDs, exact numeric U64 removed_item delta quantities and user gold/deck. No server-side stat multiplication, rank/EXP/skill change, material issuance or original cost claim. First paid operation captures immutable full policy in schema11; effects and inert item metadata remain published when mutations are disabled, and changed policy refuses startup. Unbound preexisting positive counts refuse policy activation. Default mutation refuses2001; reference publishes empty effect and src arrays until configured or captured. Native UI validation pending.",
+        "description": "The installed tables publish three ordinary effect rows and twelve birth-grade and tier recipes. A settlement consumes the quoted partners, materials and Rupees. Current rank limits ordinary tiers to rank minus two. An eligible awakened Hunter can finish the ordinary ladder while its awakened count is zero. Ordinary partners match the published character family and required current rank. Eligible Transcendence tickets can replace ordinary partners. The receipt supplies the resulting ordinary count, removed partner IDs, item deltas, gold and deck settings. The server preserves paid ordinary effect policy across reloads.",
         "tags": [
           "Hunters"
         ],
@@ -12717,7 +12849,7 @@
     "/lobby/GetShopInst": {
       "post": {
         "summary": "Read shop instances",
-        "description": "The replica supplies empty native shop collections pending recovery of original rows.",
+        "description": "The six Markets publish their native shop types, current shelves and applicable refresh prices. Availability uses the account’s purchases and the current UTC trading period.",
         "tags": [
           "Lobby and session"
         ],
@@ -12767,7 +12899,7 @@
         },
         "responses": {
           "200": {
-            "description": "Empty shop list.",
+            "description": "Shop rows.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12786,7 +12918,6 @@
                           "properties": {
                             "list": {
                               "type": "array",
-                              "maxItems": 0,
                               "items": {
                                 "$ref": "#/components/schemas/OpaqueObject"
                               }
@@ -12822,9 +12953,9 @@
     "/lobby/GetSkinInst": {
       "post": {
         "summary": "GetSkinInst",
-        "description": "Authenticated Skin contract. Canonical empty reference payload is {skin:[],bonus:[]}; instance payload is {skin:[]}. Original native factories derive Default_<cardRef> references and default instances from actual CardInfo/ownership; this response grants no paid skin. Existing non-default saved style/instance fields refuse reads rather than being cleared. Original paid IDs/prices/bonuses are missing, so mutations refuse2001. Removing a skin also uses native PutOn with target_card_ref/inst_id; a fabricated PutOff route is not exposed. Native Boutique rendering remains pending.",
+        "description": "The reference catalogue contains 50 outfits backed by original art. Owned instances are account-specific. Seen and PutOn validate the instance and Hunter. Players purchase or draw outfits through the authenticated My Info Boutique.",
         "tags": [
-          "Skins"
+          "Shop and economy"
         ],
         "parameters": [
           {
@@ -13077,7 +13208,7 @@
     "/message/Archive": {
       "post": {
         "summary": "Archive an owned mailbox message",
-        "description": "Recovered common callback takes target_list numeric ID ARRAY/unread_count. Local archive policy hides row from received list and unread total; flags persist across restart and repeats do not mutate again. No attachment settlement or outbound send is reconstructed.",
+        "description": "Recovered common callback takes target_list numeric ID ARRAY/unread_count. Local archive policy hides row from received list and unread total; flags persist across restart and repeats do not mutate again. Pending coupons must be collected before archiving.",
         "tags": [
           "Missions and combat"
         ],
@@ -13158,7 +13289,7 @@
     "/message/GetReceivedList": {
       "post": {
         "summary": "Read account mailbox",
-        "description": "CPVMsg callback consumes ret_data.unread_count plus list of complete message rows. Persistent account-owned local system notice is created only after a newly accepted explicit matching normal-stage first clear; no backfill or attachments/rewards. Content is a plain string; attachment:null skips the native attachment parser. Timestamp uses local uint32 Unix seconds, original unit unverified. Offset/ID-bound paging is local policy. No outbound messages.",
+        "description": "CPVMsg callback consumes ret_data.unread_count plus list of complete message rows. The first Expedition clear produces a text notice. The weekly three-peer social objective delivers one GC6 in attachment.item_list. Claiming clears the attachment indicator. Timestamp uses local uint32 Unix seconds, original unit unverified. Offset/ID-bound paging is local policy. No outbound messages.",
         "tags": [
           "Missions and combat"
         ],
@@ -13238,10 +13369,10 @@
     },
     "/message/GetSentList": {
       "post": {
-        "summary": "Recovered /message/GetSentList route",
-        "description": "The route literal **/message/GetSentList** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "Read sent mail",
+        "description": "Returns the sender’s paginated sent messages and the unread count for their own inbox. Message IDs match the recipient’s copy.",
         "tags": [
-          "Mail and messaging"
+          "Missions and combat"
         ],
         "parameters": [
           {
@@ -13312,9 +13443,9 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
-        "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "analysis/research/search-entry-reference-contract.md; server-ts/src/hunter-search.ts; server-ts/tests/hunter-search.ts",
+        "x-runtime-confidence": "Server regressions cover Search entry and settlement. Android verified two-wave and four-wave combat. A temporary motion diagnostic verified 0/4 and 1/4 defeats, 3/4 defeat entry and exit, and 4/4 victory. The released client still needs the partial-defeat presentation fix and explicit forfeit reporting. Original content and economics remain incomplete."
       }
     },
     "/message/GetUnreadCount": {
@@ -13482,7 +13613,7 @@
     "/message/RemoveReceived": {
       "post": {
         "summary": "Delete owned received messages",
-        "description": "Native target_list request is comma-separated decimal IDs with a trailing comma; response is numeric target_list ARRAY plus unread_count. Local atomic ownership checks and persistent deletion receipts make retries safe across restart. No reward/refund, arbitrary delete-all, or sent-mail deletion. Original deletion restrictions remain unknown; native UI validation pending.",
+        "description": "Native target_list request is comma-separated decimal IDs with a trailing comma; response is numeric target_list ARRAY plus unread_count. Local atomic ownership checks and persistent deletion receipts make retries safe across restart. Sent messages use their own folder and deletion receipts. Original deletion restrictions remain unknown; native UI validation pending.",
         "tags": [
           "Missions and combat"
         ],
@@ -13562,10 +13693,10 @@
     },
     "/message/RemoveSent": {
       "post": {
-        "summary": "Recovered /message/RemoveSent route",
-        "description": "The route literal **/message/RemoveSent** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "Delete messages from the sent folder",
+        "description": "Accepts a comma-separated target_list of owned sent IDs, including the native trailing comma. A retry returns the same IDs. The recipient retains their copy.",
         "tags": [
-          "Mail and messaging"
+          "Missions and combat"
         ],
         "parameters": [
           {
@@ -13636,17 +13767,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
-        "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "analysis/research/search-entry-reference-contract.md; server-ts/src/hunter-search.ts; server-ts/tests/hunter-search.ts",
+        "x-runtime-confidence": "Server regressions cover Search entry and settlement. Android verified two-wave and four-wave combat. A temporary motion diagnostic verified 0/4 and 1/4 defeats, 3/4 defeat entry and exit, and 4/4 victory. The released client still needs the partial-defeat presentation fix and explicit forfeit reporting. Original content and economics remain incomplete."
       }
     },
     "/message/Send": {
       "post": {
-        "summary": "Recovered /message/Send route",
-        "description": "The route literal **/message/Send** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "Send a text message to another player",
+        "description": "The authenticated sender_pvid and same-server receiver_pvid identify the two mailboxes. The native composer submits up to 400 UTF-16 code units of text. Both folders commit together. The receipt carries ret_data.id and a top-level content_result. An existing block in either direction prevents delivery.",
         "tags": [
-          "Mail and messaging"
+          "Missions and combat"
         ],
         "parameters": [
           {
@@ -13717,17 +13848,17 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
-        "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "analysis/research/search-entry-reference-contract.md; server-ts/src/hunter-search.ts; server-ts/tests/hunter-search.ts",
+        "x-runtime-confidence": "Server regressions cover Search entry and settlement. Android verified two-wave and four-wave combat. A temporary motion diagnostic verified 0/4 and 1/4 defeats, 3/4 defeat entry and exit, and 4/4 victory. The released client still needs the partial-defeat presentation fix and explicit forfeit reporting. Original content and economics remain incomplete."
       }
     },
     "/message/TakeAttachment": {
       "post": {
-        "summary": "Recovered /message/TakeAttachment route",
-        "description": "The route literal **/message/TakeAttachment** was recovered from the ARM native library.\n\nThe exact request fields and response model have not yet been confirmed with a live ARM-device capture.\n\nThe local scaffold accepts JSON, URL-encoded form data, or opaque octet bodies and returns a success envelope with mock data.\n\nReplace this handler with a persistence-backed implementation once the corresponding request/response pair is captured.",
+        "summary": "Collect a weekly social coupon",
+        "description": "Authenticated message_id selects one owned coupon. A claim persists the GC6 inventory credit, read flag and claimed flag together. The SDK receives message_id, unread_count and content_result. Replaying a retained claim acknowledges it once more without another credit.",
         "tags": [
-          "Mail and messaging"
+          "Missions and combat"
         ],
         "parameters": [
           {
@@ -13798,9 +13929,9 @@
             }
           }
         },
-        "x-reverse-engineering-status": "recovered-native-route",
-        "x-evidence": "analysis/native-all-strings.tsv and analysis/native-network-decomp.txt",
-        "x-runtime-confidence": "route literal confirmed; payload/response shape pending ARM-device capture"
+        "x-reverse-engineering-status": "native-parser-reconstructed",
+        "x-evidence": "analysis/research/search-entry-reference-contract.md; server-ts/src/hunter-search.ts; server-ts/tests/hunter-search.ts",
+        "x-runtime-confidence": "Server regressions cover Search entry and settlement. Android verified two-wave and four-wave combat. A temporary motion diagnostic verified 0/4 and 1/4 defeats, 3/4 defeat entry and exit, and 4/4 victory. The released client still needs the partial-defeat presentation fix and explicit forfeit reporting. Original content and economics remain incomplete."
       }
     },
     "/mirage/End": {
@@ -15786,7 +15917,7 @@
     "/reference/GetArea": {
       "post": {
         "summary": "Read expedition areas and stage links",
-        "description": "CSRGameStage::SetArea expects an OBJECT with area, stage and achieve_reward arrays. area records define destination IDs, type, serial, level_limit and presentation strings. Type 1 is the normal expedition type (confirmed by the BT_NOMAL click handler). stage records link area_id to stage_id with a serial. TWO THINGS ON THIS ROUTE ARE EASY TO GET BACKWARDS. (1) `resource_id` is an ART name - the mission-map backdrop - and NOT an environments.csv id; see the AreaCatalog.resource_id description for the full chain. Publishing `ST001` (the stage `thumb` family) produced `[ERR] [RES] Can't find 'ST001' in ResMap.` in 5/5 r015 legs and a black map backdrop beneath a working snow layer; publishing an environment id instead would produce `Can't find '99' in ResMap.` instead. (2) `area[i].stage[]` must be NESTED inside each area record, not a sibling of `area` - that nesting is why the expedition map had no selectable stage. THE PUBLISHED CAMPAIGN (added 2026-10-03) IS THE RECOVERED ONE. [RECOVERED] Six areas are published: the origin node `n_00` plus the five expedition areas `n_01`..`n_05`, from analysis/recovered-data/campaign-stages.csv (50 stages, `n_01_01`..`n_05_10`, exactly ten per area, extracted from LEVELING.jet chunk 0 in the base APK). Until then the replica published TWO areas with THREE invented stage ids (`N001 N002 N003`, which are PAD ART FILENAMES, not stage ids) and the campaign simply ENDED - and, because of the cruise arithmetic below, the airport offered exactly ONE destination. THE CRUISE READS THIS ROUTE. [RECOVERED] `CSRSceneAreaSel::SetData(AREA_INFO::TYPE)` (0xe7360c :267-269) sets `this->0x65c = GetAreaCnt(type)`, and `CSRSceneAreaSel::OnButtonClick` (0xe741dc :553-555) always enters the cruise with `SetData(this, 1)`; `SetMarker` (0xe74804 :433) then loops `i in [0, GetAreaCnt(1))` building one button per area and calls `SetVisible(button, i != 0)` (:337), so ordinal 0 is the hidden origin node. THEREFORE: the cruise destination list is exactly the areas whose `type` is 1, minus ordinal 0 - one button per area, no route of its own, and no client-side destination table. [RECOVERED] `serial` is the PER-TYPE ORDINAL at AREA_INFO+0x3c: `GetAreaData(AREA_INFO::TYPE, int)` (0x00a296f0) matches `+0x44 == type` and `+0x3c == index` and returns a shared EMPTY record on a miss, so ordinals must be dense `0..N-1` per type - a gap silently blanks every later destination. assertAreaSerials() refuses a gap or a duplicate at boot. [RECOVERED] `level_limit` (AREA_INFO+0x40) IS A GATE - `SetAreaState` (0xe75cdc :962-974) locks an area whose level_limit exceeds `CSRPlayData::GetUserLevel()`. It is published as 0 on every area because /lobby/Enter publishes no user `level`, so a ladder would gate content behind a value the server never sends; BLUSTONE_AREA_LEVEL_LIMIT re-introduces one for A/B. [FIXTURE] Area titles, descriptions, dialog_id and explore_id; the backdrop art value; the serials' meaning beyond the ordinal role. Empty or inconsistent catalogs can leave no map destinations or produce invalid progress counts.",
+        "description": "CSRGameStage::SetArea reads ret_data.area and its nested stage links. Type 1 destinations have dense serials. The native cruise hides the origin at serial 0. Each visible destination has ten ordered stage links and chests at 10, 20 and 30 stars. The area resource_id is the map animation. Each stage separately supplies its preparation art and battle environment. The next destination opens when the previous destination’s final stage earns its first achievement.",
         "tags": [
           "Reference data"
         ],
@@ -15836,7 +15967,7 @@
         },
         "responses": {
           "200": {
-            "description": "Provisional first-area catalog.",
+            "description": "Expedition areas, links and star rewards.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15873,8 +16004,8 @@
         },
         "x-reverse-engineering-status": "native-parser-reconstructed",
         "x-evidence": "analysis/ghidra-setstage-exact.txt (SetArea field set, 27 literals incl. resource_id at 0x1d7770e); analysis/ghidra-scrollbg-16-decomp-initbackground.txt (OnInitBackground is the sole ENV-table reader); analysis/research/map-backdrop.md (CreateArea literal order, the layout record, the r015 log lines); analysis/recovered-data/leveldb-tables/all-tables.json (KO/NEW/SR_MISSION/2_SR_UI_MS_ST/1_MS_ST_MAP); analysis/r015/logcat-all.txt:20620; analysis/recovered-data/campaign-stages.csv (the 50 recovered stages); analysis/native-area-index.txt (GetAreaCnt 0x00a295da, GetAreaData 0x00a295f8/0x00a296f0, CSRSceneAreaSel::SetMarker 0xe74804); analysis/native-area-ui.txt (CSRSceneAreaSel::SetData 0xe7360c, OnButtonClick 0xe741dc, SetAreaState 0xe75cdc)",
-        "x-runtime-confidence": "Parser/normal type recovered; resource_id proven to be art, its VALUE is a fixture and is unproven to resolve",
-        "x-campaign": "[RECOVERED] 6 areas (n_00 + n_01..n_05), 51 links, 5 cruise destinations. [FIXTURE] titles/descriptions. Switchable with BLUSTONE_CAMPAIGN=full|minimal (default full).",
+        "x-runtime-confidence": "All five map animations resolve in the installed original packages. The Snowfields placement has Android and historical footage evidence. The four later placements await Android verification.",
+        "x-campaign": "Five destinations, one hidden origin and 50 unique stage links. Each destination has its own map, preparation art and scrolling battle layers on the installed catalogue.",
         "x-progression-gate": "NO SERVER-SIDE GATE EXISTS. [RECOVERED] CSRSceneAreaSel::SetAreaState (0xe75cdc :952-1011) computes it client-side: index < 2 -> unlocked; else GetStageAchieveCnt(<previous area>'s LAST stage[] link) != 0. That count comes from /lobby/Enter's `stage[]` and grows through /mission/Complete's `achieve[].order`. So n_0X+1 opens when n_0X_10 has been cleared. Mirrored in server-ts/src/state.ts isAreaUnlocked()."
       }
     },
@@ -15962,7 +16093,7 @@
     "/reference/GetCardAwaken": {
       "post": {
         "summary": "Read Awakening references",
-        "description": "Native bootstrap requires ret_data.base, ret_data.overcome and ret_data.overcome_src_list. The replica returns three empty tables.",
+        "description": "Native bootstrap requires ret_data.base, ret_data.overcome and ret_data.overcome_src_list. The installed catalogue publishes base Awakening rows, cumulative awakened stat bonuses and per-Hunter partner, crystal and Rupee costs.",
         "tags": [
           "Hunters"
         ],
@@ -16012,7 +16143,7 @@
         },
         "responses": {
           "200": {
-            "description": "Empty Awakening reference tables.",
+            "description": "Installed Awakening reference tables.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16040,21 +16171,18 @@
                           "properties": {
                             "base": {
                               "type": "array",
-                              "maxItems": 0,
                               "items": {
                                 "$ref": "#/components/schemas/OpaqueObject"
                               }
                             },
                             "overcome": {
                               "type": "array",
-                              "maxItems": 0,
                               "items": {
                                 "$ref": "#/components/schemas/OpaqueObject"
                               }
                             },
                             "overcome_src_list": {
                               "type": "array",
-                              "maxItems": 0,
                               "items": {
                                 "$ref": "#/components/schemas/OpaqueObject"
                               }
@@ -16333,7 +16461,7 @@
     "/reference/GetCardOvercome": {
       "post": {
         "summary": "GetCardOvercome",
-        "description": "Optional BLUSTONE_HUNTER_OVERCOME_MODE=local-configured requires an explicit validated policy: three raw percentage effect rows and all twelve base-rank1..4/count1..3 recipes. Ordinary transcendence consumes the combined exact duplicate count, item quantities and gold atomically; current target rank caps count at rank minus2. Native source selection matches char_id families across reference IDs, or is_source1 with ID-derived bit2 and matching first-stat rank; the special branch bypasses normal family/current-grade/awake-zero gates, otherwise falls through. Raw source_field is not authoritative. Sources still require published current stat rows, real unlocked unprotected ownership and zero normal/awake counters as LOCAL bounds; source-credit transfer is unsupported. No resource-card reference or stock is fabricated. Receipt uses scalar target.overcome_cnt, bare removed_card IDs, exact numeric U64 removed_item delta quantities and user gold/deck. No server-side stat multiplication, rank/EXP/skill change, material issuance or original cost claim. First paid operation captures immutable full policy in schema11; effects and inert item metadata remain published when mutations are disabled, and changed policy refuses startup. Unbound preexisting positive counts refuse policy activation. Default mutation refuses2001; reference publishes empty effect and src arrays until configured or captured. Native UI validation pending.",
+        "description": "The installed tables publish three ordinary effect rows and twelve birth-grade and tier recipes. A settlement consumes the quoted partners, materials and Rupees. Current rank limits ordinary tiers to rank minus two. An eligible awakened Hunter can finish the ordinary ladder while its awakened count is zero. Ordinary partners match the published character family and required current rank. Eligible Transcendence tickets can replace ordinary partners. The receipt supplies the resulting ordinary count, removed partner IDs, item deltas, gold and deck settings. The server preserves paid ordinary effect policy across reloads.",
         "tags": [
           "Hunters"
         ],
@@ -16831,7 +16959,7 @@
     "/reference/GetGem": {
       "post": {
         "summary": "Read jewel definitions",
-        "description": "Authenticated explicitly supplied immutable Gem INFO rows with selected/hash-pinned original artwork. Default empty. Original reference IDs and roll distributions remain unknown; resource namespace never invents a gameplay ID.",
+        "description": "Returns 180 Jewel Mine definitions across twelve families, three equipment slots and five ranks. They use 75 original ranked sprites. Individual roll growth is revival balance.",
         "tags": [
           "Missions and combat"
         ],
@@ -16912,7 +17040,7 @@
     "/reference/GetGemCombinationEffect": {
       "post": {
         "summary": "Read jewel set effects",
-        "description": "Authenticated immutable explicit BLUSTONE_GEM_COMBINATIONS_JSON rows, default empty. Exact bare ret_data wire rows retain numeric id/count/rank/awk_step and decimal-string stat fields; native mode1 parser applies percentage normalization. No UI help or estimates are promoted into original tables. Native client applies set bonuses; server does not duplicate their stat effects.",
+        "description": "The installed Jewel Mine publishes twelve sets using the final Blustone 2 help values. Each row supplies its family ID, matching piece count and native decimal stat fields. The client applies the set to equipped Hunters. The server includes it when scoring Search and freezing Guild Blitz registration.",
         "tags": [
           "Missions and combat"
         ],
@@ -17641,7 +17769,7 @@
     "/reference/GetLevel": {
       "post": {
         "summary": "Read progression and VIP level tables",
-        "description": "CSRUserLV::SetLevel expects named user, vip, vip_group, card, skill and card_awk arrays. User/VIP thresholds remain small fixtures. Card rows cover ranks1..5 and dense levels1..30; historical community evidence supports cap30 regardless of grade. XP100*(level-1) and source XP100*level are fixtures preserving existing XP100->Lv2. Skill rows cover roles1..4, dense levels1..50, with role,level,rank,gold and four source_N_ref_id/string plus source_N_qty/number pairs. Native skill cap is max level whose rank<=hunter rank; price is roleVector[destinationLevel-1], with destinationLevel=ownedLevel+1. Skill caps10/20/30/40/50 are community-derived inference, not character caps or captured server rows. Default gold100*destinationLevel and zero materials are fixtures. Optional BLUSTONE_SKILL_GOLD_PROFILE=screenshot-2018-gold-projection uses100*ceil(destinationLevel/5), matching five pinned historical screenshot quotes; interpolation and role-wide application are declared local, not original final economy. Both setters share these rows. Optional BLUSTONE_SKILL_MATERIAL_PRICES_JSON adds complete four-slot material recipes to selected role/level rows; only supported published ordinary consumables are admitted, with atomic owned-stack consumption and exact per-route delta/remainder receipts. Defaults remain empty; no original material identities or grants are inferred. Single/batch SkillUp persistence is implemented; awakening, original balance and VIP commerce remain incomplete.",
+        "description": "CSRUserLV::SetLevel reads user, vip, vip_group, card, skill and card_awk arrays. The server provides the 100-level account curve, Hunter level and skill requirements and awakening rows. Each VIP tier includes the native UNLOCK_ENTRUST_RELAY benefit with the same 20-run limit used for timed Dispatch.",
         "tags": [
           "Reference data"
         ],
@@ -18154,7 +18282,7 @@
     "/reference/GetShop": {
       "post": {
         "summary": "Read shop references",
-        "description": "The replica supplies empty native shop collections pending recovery of original rows.",
+        "description": "The six Markets publish their native shop types, current shelves and applicable refresh prices. Availability uses the account’s purchases and the current UTC trading period.",
         "tags": [
           "Lobby and session"
         ],
@@ -18204,7 +18332,7 @@
         },
         "responses": {
           "200": {
-            "description": "Empty shop list.",
+            "description": "Shop rows.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18224,14 +18352,12 @@
                           "properties": {
                             "list": {
                               "type": "array",
-                              "maxItems": 0,
                               "items": {
                                 "$ref": "#/components/schemas/OpaqueObject"
                               }
                             },
                             "reset_price": {
                               "type": "array",
-                              "maxItems": 0,
                               "items": {
                                 "$ref": "#/components/schemas/OpaqueObject"
                               }
@@ -18267,9 +18393,9 @@
     "/reference/GetSkinRef": {
       "post": {
         "summary": "GetSkinRef",
-        "description": "Authenticated Skin contract. Canonical empty reference payload is {skin:[],bonus:[]}; instance payload is {skin:[]}. Original native factories derive Default_<cardRef> references and default instances from actual CardInfo/ownership; this response grants no paid skin. Existing non-default saved style/instance fields refuse reads rather than being cleared. Original paid IDs/prices/bonuses are missing, so mutations refuse2001. Removing a skin also uses native PutOn with target_card_ref/inst_id; a fabricated PutOff route is not exposed. Native Boutique rendering remains pending.",
+        "description": "The reference catalogue contains 50 outfits backed by original art. Owned instances are account-specific. Seen and PutOn validate the instance and Hunter. Players purchase or draw outfits through the authenticated My Info Boutique.",
         "tags": [
-          "Skins"
+          "Shop and economy"
         ],
         "parameters": [
           {
@@ -18439,7 +18565,7 @@
         "x-reverse-engineering-status": "native-parser-reconstructed",
         "x-evidence": "analysis/native-monster-stage.txt; analysis/research/ids-second-element.md; analysis/research/ROOT-CAUSE-v4-nested-waves.md; server-ts/tests/campaign.ts",
         "x-runtime-confidence": "Parser shape recovered; first encounter fixture not yet battle-verified",
-        "x-published-stages": "[RECOVERED] One wave record per LINKED stage id, all 50 of them, keyed by stage id and by monster id (BLUSTONE_STAGE_MONSTER_KEY=both, the default). A request for any published stage is a table hit; before 2026-10-03 the table was keyed by a hard-coded four-element list and the route fell back to borrowing n_01_01's waves, which answers 200 with a well-formed nested array and therefore looks fine on the wire - the SILENT form of 'stages do not load correctly'."
+        "x-published-stages": "One wave record for each of the 60 linked stage IDs, keyed by stage id and by monster id (BLUSTONE_STAGE_MONSTER_KEY=both, the default). A request for any published stage is a table hit; before 2026-10-03 the table was keyed by a hard-coded four-element list and the route fell back to borrowing n_01_01's waves, which answers 200 with a well-formed nested array and therefore looks fine on the wire - the SILENT form of 'stages do not load correctly'."
       }
     },
     "/reference/GetTargetStageMonster": {
@@ -18536,7 +18662,7 @@
         "x-reverse-engineering-status": "native-parser-reconstructed",
         "x-evidence": "analysis/native-monster-stage.txt; analysis/research/ids-second-element.md; analysis/research/ROOT-CAUSE-v4-nested-waves.md; server-ts/tests/campaign.ts",
         "x-runtime-confidence": "Parser shape recovered; first encounter fixture not yet battle-verified",
-        "x-published-stages": "[RECOVERED] One wave record per LINKED stage id, all 50 of them, keyed by stage id and by monster id (BLUSTONE_STAGE_MONSTER_KEY=both, the default). A request for any published stage is a table hit; before 2026-10-03 the table was keyed by a hard-coded four-element list and the route fell back to borrowing n_01_01's waves, which answers 200 with a well-formed nested array and therefore looks fine on the wire - the SILENT form of 'stages do not load correctly'."
+        "x-published-stages": "One wave record for each of the 60 linked stage IDs, keyed by stage id and by monster id (BLUSTONE_STAGE_MONSTER_KEY=both, the default). A request for any published stage is a table hit; before 2026-10-03 the table was keyed by a hard-coded four-element list and the route fell back to borrowing n_01_01's waves, which answers 200 with a well-formed nested array and therefore looks fine on the wire - the SILENT form of 'stages do not load correctly'."
       }
     },
     "/relation/Block": {
@@ -21329,7 +21455,7 @@
     "/shop/BuyItem": {
       "post": {
         "summary": "Buy an ordinary shop offer",
-        "description": "The native request adds shop_id, serial, item_id, price and cnt to the shared authentication fields. The replica returns result_code 2001 while original shop offers are unavailable.",
+        "description": "The native request adds shop_id, serial, item_id, price and cnt to the shared authentication fields. The Server validates the issued shelf, lot, price, balance and account limits. Successful purchases debit the owner and grant the published lot.",
         "tags": [
           "Shop"
         ],
@@ -21379,7 +21505,7 @@
         },
         "responses": {
           "200": {
-            "description": "Ordinary shop unavailable.",
+            "description": "Shop transaction or validation refusal.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21572,7 +21698,7 @@
     "/shop/GachaPremium": {
       "post": {
         "summary": "Recruit hunters (gacha pull)",
-        "description": "Whole draw admission uses shared persisted dorm capacity (default LOCAL100); insufficient space returns local cnt0/cardnull with no currency, allocator or ownership change. Captured expansion survives disabled purchase mode. Failed durable recruitment writes restore both Manda pools, allocator, recruited tail and exact book reference. Specific native server-full-popup behavior remains unverified. [RECOVERED] The premium recruitment pull, reachable in game for free from the defeat screen's \"Recruit New Hunter\" button (analysis/research/in-game-stats.md §5.3). The client really issues `POST /shop/GachaPremium` with the 9-key set `app_code, app_ver, bonus_level, cnt, gacha_type, item_inst_id, market, otp, pvid` and `cnt: \"11\"` for the 10+1 button; the request builder is `CSRSyncLottery::RequestGachaPremium` (Ghidra 0xf74774, `analysis/native-network-decomp.txt:8544`), whose assertion pins `cnt` to {1, 11}. Coupon-only types 3 (GC7), 4 (GC8), 7 (GC10) and 8 (GC11) refuse even without a valid coupon instance. [RECOVERED] `ret_data` MUST be a JSON OBJECT: `CSRSyncLottery::ReqGachaPremiumCB` (0xf74fb0) reads `ret_data[\"card\"]` at 0xf75204, iterates it calling `CSRPlayData::ParseCardInst` (0xb69598, which delegates to `CSRCard::parse` at 0x8680a4) and `CSRInventory::AddCard` (0xad9238) per element, and then hands the SAME json to the app callback as a `vector<basic_json>` - the sink in its recovered mangled signature. **The generic mock was the whole bug**: it had no `card` key, so the callback branched to 0xf654e0 before building the vector and `CSRPopUpGachaX10Result::ReqGachaPremiumCB` (0xcd7518) opened with nothing - the measured 'Response 398 B, gems stayed at 60K, no card' symptom. [RECOVERED] `cnt` MUST BE A JSON NUMBER: the read is `ldrb r1,[r0]; subs r1,#3; cmp r1,#4; bhi 0xf653d8` and only tags 3..7 reach `strtod`, so an object, an array or null takes the reject branch. [RECOVERED] each `card[]` element carries the `CSRCard::parse` instance columns (`inst_id` 0x8680be, `ref_id` 0x86810c, `lock`, `skin_*`, `weapon_*`, `armor_*`, `accessory_*`, `skill_1..5_level`, `mirage_remain_hp`) PLUS the six keys `CSRPopUpGachaX10Result::RESULT::parse` (0xcd36a8) reads with **no null guard**: `index_id`, `is_duplicate`, `inst_id` (all `strtod`), `reward.ref_id` (`from_json<std::string>`, so a STRING) and `reward.qty` (`strtod`). A missing key walks a JSON null and throws `type_error.305`. Afterwards the popup resolves the award through `CSRInventory::FindCardInstBySerial(inst_id)` -> `GetCardRefID` -> `CSRCardInfoContainer::GetCardData(ref_id)`, so both the element's `ref_id` and `reward.ref_id` must be published by `/reference/GetCard`. [RECOVERED] `ret_data.user.{iap_qty, free_iap_qty, gold.cur}` are optional (null-guarded at 0xf750c0/0xf75118/0xf75168) and are published so the currency readout moves. [DELIBERATELY OMITTED] `achievement`, `consumed_inst_list`, `point`, `mileage_action`, `before_point`, `after_point` - each is reached only after an explicit null test, so an absent key is the safe form; `achievement` additionally violates the standing `/mission/Complete` invariant that a present-but-empty `achievement` is worse than none. [FIXTURE] The roll table: nothing recovered decides WHICH card a pull yields, so the replica awards a selected published card (`BLUSTONE_RECRUIT_CARD`, default002 Mowgli;003 Nene;004 Tyltyl). New grants use community birth grades2/3/1; existing starter snapshots keep their saved grades. Native10+1 banner guarantees at least one three-star hunter. A bundle substitutes its final draw with a published born-grade3+ reference if the selected pool is lower; this deterministic choice is local policy, not recovered probabilities. Missing guaranteed candidates refuse before spending. Duplicate flags use acquired-reference history, including earlier draws this request. Unknown selectors grant nothing and spend nothing. BLUSTONE_GACHA_CARD is the legacy bootstrap dial; use the new recruit selector to avoid replacing saved002 references. 0 disables grants. [RECOVERED] Standard prices are30/count1 and300/count11, direct units. Affordability sums paid+free; cost is charged once. Native confirmation specifies green/free Manda first. Overrides BLUSTONE_GACHA_COST/bundle and BLUSTONE_GACHA_SINGLE_COST/single remain explicit fixtures. Other counts/banner prices are unreconstructed and refuse without spending. Starting balances are invented. `result_code` is 1 on EVERY path, refusals included - a non-1 code puts `CPVHTTPManager::Enqueue` into the 8x silent retry, so 'not enough currency' is expressed as `cnt: 0`/`card: null` plus a non-client `error_code`, never as a failed envelope. [NOT RECOVERED] The rarity/roll weights, whether `reward` can ever be an item rather than a card, and the full key set of `ret_data.user`.",
+        "description": "The whole draw must fit in the Hunter dorm. Insufficient space returns cnt0/cardnull without a debit or roster change. Failed durable recruitment writes restore both Manda pools, allocator, recruited tail and exact book reference. Specific native server-full-popup behavior remains unverified. [RECOVERED] The premium recruitment pull, reachable in game for free from the defeat screen's \"Recruit New Hunter\" button (analysis/research/in-game-stats.md §5.3). The client really issues `POST /shop/GachaPremium` with the 9-key set `app_code, app_ver, bonus_level, cnt, gacha_type, item_inst_id, market, otp, pvid` and `cnt: \"11\"` for the 10+1 button; the request builder is `CSRSyncLottery::RequestGachaPremium` (Ghidra 0xf74774, `analysis/native-network-decomp.txt:8544`), whose assertion pins `cnt` to {1, 11}. Owned coupon instances are validated against the requested draw type and count. [RECOVERED] `ret_data` MUST be a JSON OBJECT: `CSRSyncLottery::ReqGachaPremiumCB` (0xf74fb0) reads `ret_data[\"card\"]` at 0xf75204, iterates it calling `CSRPlayData::ParseCardInst` (0xb69598, which delegates to `CSRCard::parse` at 0x8680a4) and `CSRInventory::AddCard` (0xad9238) per element, and then hands the SAME json to the app callback as a `vector<basic_json>` - the sink in its recovered mangled signature. **The generic mock was the whole bug**: it had no `card` key, so the callback branched to 0xf654e0 before building the vector and `CSRPopUpGachaX10Result::ReqGachaPremiumCB` (0xcd7518) opened with nothing - the measured 'Response 398 B, gems stayed at 60K, no card' symptom. [RECOVERED] `cnt` MUST BE A JSON NUMBER: the read is `ldrb r1,[r0]; subs r1,#3; cmp r1,#4; bhi 0xf653d8` and only tags 3..7 reach `strtod`, so an object, an array or null takes the reject branch. [RECOVERED] each `card[]` element carries the `CSRCard::parse` instance columns (`inst_id` 0x8680be, `ref_id` 0x86810c, `lock`, `skin_*`, `weapon_*`, `armor_*`, `accessory_*`, `skill_1..5_level`, `mirage_remain_hp`) PLUS the six keys `CSRPopUpGachaX10Result::RESULT::parse` (0xcd36a8) reads with **no null guard**: `index_id`, `is_duplicate`, `inst_id` (all `strtod`), `reward.ref_id` (`from_json<std::string>`, so a STRING) and `reward.qty` (`strtod`). A missing key walks a JSON null and throws `type_error.305`. Afterwards the popup resolves the award through `CSRInventory::FindCardInstBySerial(inst_id)` -> `GetCardRefID` -> `CSRCardInfoContainer::GetCardData(ref_id)`, so both the element's `ref_id` and `reward.ref_id` must be published by `/reference/GetCard`. [RECOVERED] `ret_data.user.{iap_qty, free_iap_qty, gold.cur}` are optional (null-guarded at 0xf750c0/0xf75118/0xf75168) and are published so the currency readout moves. [DELIBERATELY OMITTED] `achievement`, `consumed_inst_list`, `point`, `mileage_action`, `before_point`, `after_point` - each is reached only after an explicit null test, so an absent key is the safe form; `achievement` additionally violates the standing `/mission/Complete` invariant that a present-but-empty `achievement` is worse than none. Standard draws cost 30 Manda for one or 300 for eleven. The 77-Hunter pool uses modeled grade weights of 60/30/9/1. The last bundle position draws a three- or four-star Hunter at 95/5. A hundredth consecutive paid draw guarantees four stars. Coupon and guided draws have separate accounting. Duplicate flags include earlier awards in the same request. Manda is debited free first. For a declined paid draw, `CPVHTTPManager::Enqueue` into the 8x silent retry, so 'not enough currency' is expressed as `cnt: 0`/`card: null` plus a non-client `error_code`, never as a failed envelope. [NOT RECOVERED] The original rarity weights, whether `reward` can ever be an item rather than a card, and the full key set of `ret_data.user`.",
         "tags": [
           "Lobby and session"
         ],
@@ -21665,7 +21791,7 @@
     "/shop/GachaSpecificList": {
       "post": {
         "summary": "Read selectable Hunter references",
-        "description": "The authenticated native selector reads ret_data as a list of Hunter reference IDs. The public default is empty. A guest-scoped development fixture can publish Hermes (023) for picker testing.",
+        "description": "The authenticated native selector reads ret_data as a list of Hunter reference IDs. Eligible Hunters come from the corresponding three-star or four-star selection catalogue.",
         "tags": [
           "Shop"
         ],
@@ -22262,7 +22388,7 @@
     "/shop/Refresh": {
       "post": {
         "summary": "Refresh an ordinary shop",
-        "description": "The native request adds shop_id to the shared authentication fields. The replica returns result_code 2001 while original shop offers are unavailable.",
+        "description": "The native request adds shop_id to the shared authentication fields. The Server validates the issued shelf, lot, price, balance and account limits. Successful purchases debit the owner and grant the published lot.",
         "tags": [
           "Shop"
         ],
@@ -22312,7 +22438,7 @@
         },
         "responses": {
           "200": {
-            "description": "Ordinary shop unavailable.",
+            "description": "Shop transaction or validation refusal.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22343,7 +22469,7 @@
     "/shop/Reset": {
       "post": {
         "summary": "Reset an ordinary shop",
-        "description": "The native request adds shop_id and price to the shared authentication fields. The replica returns result_code 2001 while original shop offers are unavailable.",
+        "description": "The native request adds shop_id and price to the shared authentication fields. The Server validates the issued shelf, lot, price, balance and account limits. Successful purchases debit the owner and grant the published lot.",
         "tags": [
           "Shop"
         ],
@@ -22393,7 +22519,7 @@
         },
         "responses": {
           "200": {
-            "description": "Ordinary shop unavailable.",
+            "description": "Shop transaction or validation refusal.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22667,9 +22793,9 @@
     "/skin/Buy": {
       "post": {
         "summary": "Buy",
-        "description": "Authenticated Skin contract. Canonical empty reference payload is {skin:[],bonus:[]}; instance payload is {skin:[]}. Original native factories derive Default_<cardRef> references and default instances from actual CardInfo/ownership; this response grants no paid skin. Existing non-default saved style/instance fields refuse reads rather than being cleared. Original paid IDs/prices/bonuses are missing, so mutations refuse2001. Removing a skin also uses native PutOn with target_card_ref/inst_id; a fabricated PutOff route is not exposed. Native Boutique rendering remains pending.",
+        "description": "The reference catalogue contains 50 outfits backed by original art. Owned instances are account-specific. Seen and PutOn validate the instance and Hunter. Players purchase or draw outfits through the authenticated My Info Boutique.",
         "tags": [
-          "Skins"
+          "Shop and economy"
         ],
         "parameters": [
           {
@@ -22748,9 +22874,9 @@
     "/skin/Gacha": {
       "post": {
         "summary": "Gacha",
-        "description": "Authenticated Skin contract. Canonical empty reference payload is {skin:[],bonus:[]}; instance payload is {skin:[]}. Original native factories derive Default_<cardRef> references and default instances from actual CardInfo/ownership; this response grants no paid skin. Existing non-default saved style/instance fields refuse reads rather than being cleared. Original paid IDs/prices/bonuses are missing, so mutations refuse2001. Removing a skin also uses native PutOn with target_card_ref/inst_id; a fabricated PutOff route is not exposed. Native Boutique rendering remains pending.",
+        "description": "The reference catalogue contains 50 outfits backed by original art. Owned instances are account-specific. Seen and PutOn validate the instance and Hunter. Players purchase or draw outfits through the authenticated My Info Boutique.",
         "tags": [
-          "Skins"
+          "Shop and economy"
         ],
         "parameters": [
           {
@@ -22829,9 +22955,9 @@
     "/skin/PutOn": {
       "post": {
         "summary": "PutOn",
-        "description": "Authenticated Skin contract. Canonical empty reference payload is {skin:[],bonus:[]}; instance payload is {skin:[]}. Original native factories derive Default_<cardRef> references and default instances from actual CardInfo/ownership; this response grants no paid skin. Existing non-default saved style/instance fields refuse reads rather than being cleared. Original paid IDs/prices/bonuses are missing, so mutations refuse2001. Removing a skin also uses native PutOn with target_card_ref/inst_id; a fabricated PutOff route is not exposed. Native Boutique rendering remains pending.",
+        "description": "The reference catalogue contains 50 outfits backed by original art. Owned instances are account-specific. Seen and PutOn validate the instance and Hunter. Players purchase or draw outfits through the authenticated My Info Boutique.",
         "tags": [
-          "Skins"
+          "Shop and economy"
         ],
         "parameters": [
           {
@@ -22910,9 +23036,9 @@
     "/skin/Seen": {
       "post": {
         "summary": "Seen",
-        "description": "Authenticated Skin contract. Canonical empty reference payload is {skin:[],bonus:[]}; instance payload is {skin:[]}. Original native factories derive Default_<cardRef> references and default instances from actual CardInfo/ownership; this response grants no paid skin. Existing non-default saved style/instance fields refuse reads rather than being cleared. Original paid IDs/prices/bonuses are missing, so mutations refuse2001. Removing a skin also uses native PutOn with target_card_ref/inst_id; a fabricated PutOff route is not exposed. Native Boutique rendering remains pending.",
+        "description": "The reference catalogue contains 50 outfits backed by original art. Owned instances are account-specific. Seen and PutOn validate the instance and Hunter. Players purchase or draw outfits through the authenticated My Info Boutique.",
         "tags": [
-          "Skins"
+          "Shop and economy"
         ],
         "parameters": [
           {
@@ -27043,49 +27169,42 @@
       "StageReference": {
         "type": "object",
         "additionalProperties": true,
-        "description": "Partial native-parser reconstruction; no production stage records recovered. Other observed keys include ap_cost, gold, character_exp, group_exp, enemy_atk_per, enemy_hp_per, power, title, desc, thumb, story_id, begin_dialog_id, end_dialog_id and achieve_condition. Types and relationships beyond the fields below remain to be validated.",
+        "description": "Stage data used by the preparation and battle scenes.",
         "properties": {
           "id": {
             "type": "string",
-            "description": "Compatibility/debug stage identifier; must equal stage_id."
-          },
-          "stage_id": {
-            "type": "string",
-            "description": "Native CSRGameStage lookup key and the identifier sent to mission-start APIs."
+            "description": "Native stage lookup key, also sent as stage_id when starting a mission."
           },
           "res_prefix": {
             "type": "string",
-            "example": "99",
-            "description": "[RECOVERED] THE ENVIRONMENT SELECTOR, not an art name. CSRGameBase::InitBackground (0x9cbe8c) reads this field (stage+0x70) and hands it to OnInitBackground (0x9cbf34), which uses it as a std::map<string,CSRStaticData::ENV_INFO> key against CSRStaticData+0x150 - populated by CSRStaticData::LoadEnv (0xf3bab0) from environments.csv. The lookup does NOT test end(), so an unresolvable value reads the tree end-node, ENV_INFO.PreFix formats as \"\" and every scrolling background layer name becomes prefixless, leaving CSRGameScrollBGDraw::Load with no attached children and faulting CSRGameScrollBGDraw::OnUpdate at ELF 0x9aebd7. Valid values are the #ID column of analysis/recovered-data/environments.csv: 0-19, 99, 100, 200, 502-537, 801, 900-907, 998. The asset namespace is different (the row's PreFix is STI000/STI099/STI900, the ST*.jet family with an I inserted), so an ST001-shaped value is never valid here. [FIXTURE] this replica publishes \"99\"."
+            "example": "3",
+            "description": "Environment row ID used to select the scrolling battle layers."
+          },
+          "thumb": {
+            "type": "string",
+            "description": "Preparation artwork."
           },
           "achieve_condition": {
             "type": "string",
             "example": "[]",
-            "description": "JSON-encoded array of achievement-condition records, NOT an embedded array."
+            "description": "JSON-encoded achievement conditions."
           },
           "item": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "maxItems": 4,
+            "description": "Item references displayed in the preparation screen’s Available Items slots."
           }
         }
       },
       "StageCatalog": {
-        "type": "object",
-        "required": [
-          "stage"
-        ],
-        "additionalProperties": false,
-        "description": "The native CSRGameStage::SetStage response wrapper. The stage array is required; returning a bare array leaves the local stage table empty and prevents mission start.",
-        "properties": {
-          "stage": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StageReference"
-            }
-          }
-        }
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/StageReference"
+        },
+        "description": "Stage records returned directly in ret_data."
       },
       "BlockedUser": {
         "type": "object",

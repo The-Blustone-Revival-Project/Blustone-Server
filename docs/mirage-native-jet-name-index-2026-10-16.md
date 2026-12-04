@@ -150,3 +150,10 @@ word1 decoded length and word2 stored length, reads equal lengths directly,
 otherwise calls RMDecompress/inflate. The earlier unclosed statements above
 record the previous audit boundary. Exact EOF, resource uniqueness and
 word0 assembled-length policy remain strict offline admission limitations.
+
+
+## December 4 rectangle records
+
+The nonzero count after the S2 image list is a rectangle count. The original Thumb loop at ELF 0x10e3858 reads the count, calls CRMRect::Load at 0x10e389c, appends the rectangle to the sprite and advances to the returned pointer. CRMRect::Load at 0x10c329c consumes four 32-bit words. SetRect at 0x10c3226 stores the left and top coordinates followed by the right and bottom endpoints. The indexer now preserves each signed rectangle, including zero-width and zero-height records, in order and requires exact end of payload.
+
+Wolf’s Mouth actor M044 has a degenerate rectangle at (−149, 261) in M044_R04. The later Episode boss M100 has a rectangle from (−100, −247) to (100, 1) in M100_R01. Their original animation, sprite and image references remain intact. [Reader](../scripts/resources/jet-index.py) · [Rectangle regression](../tests/test_jet_index.py)

@@ -1,5 +1,9 @@
 # Gem combination model: original native evidence, explicit tables
 
+The installed game now serves twelve Jewel Mine families. The two-piece HP, Attack and Defense bonuses each scale the corresponding base stat by 0.06. The original GetSetEffectDesc at ELF 0xa4f97c multiplies these three normalized fields by 100 before formatting the amount. The other nine branches select the appropriate normalized field directly. That display path, the combination parser and the final 2.8.0.1 help together determine the shipped revival wire values. The original server’s payload is unavailable. See the [installed definitions](../resources/reference/balance/jewel-mine.json) and [gameplay verification](gameplay-coverage.md#jewels-equipped-strength-and-guild-blitz).
+
+## October parser audit
+
 `gem-combinations.ts` implements a pure supported reference parser and set
 aggregator. Authored test rows are not original balances. As of2026-10-13,
 authenticated GetGemCombinationEffect accepts immutable explicit tables via

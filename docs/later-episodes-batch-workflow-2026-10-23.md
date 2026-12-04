@@ -271,3 +271,6 @@ preset progress. It does not establish skill formulas, authored
 victory or earned first-clear settlement. Captures:
 e17-chain-first-outcome.png (CB1703 HUD), e17-chain-cb1704-outcome.png
 (CB1704 HUD), e17-chain-cb1705-live.png and e17-chain-return.png.
+
+
+December 4 follow-up. The indexer now resolves M100_R01 through its image and rectangle records. [Original rectangle layout](mirage-native-jet-name-index-2026-10-16.md)

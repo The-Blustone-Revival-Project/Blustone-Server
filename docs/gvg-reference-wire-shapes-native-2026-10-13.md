@@ -61,7 +61,7 @@ Each ordinary reward row is passed INPLACE to SRREWARD_INFO.parse Gde7f34
 at Gaa3828. No nested row.reward field is selected. inf_reward rows go to
 the SAME parser Gaa3a94; loop stops before a third row Gaa3a3c..40. A strict
 parser should reject more than2 instead of silently truncating supplied data.
-The two slots' original semantic labels and numerical policies remain unknown.
+A December 4 follow-up traced row 0 to the defeat bonus and row 1 to the victory bonus. The original quantities remain unknown. [Infinite Blitz](gameplay-coverage.md#infinite-guild-blitz)
 
 RewardPreview has these scalar uint32 fields:
 

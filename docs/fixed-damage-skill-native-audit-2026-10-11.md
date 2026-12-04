@@ -58,7 +58,7 @@ Final HP loss is not established by this quotient alone. The HP dispatch path `9
 
 Target stat 10 dispatches through `98cace..98caf0` to `Actor::AddBuffBlockDamage` at `98b48e`, adding to the buff reduction field `+0x60`. Its coefficient is -9.99, with reference 1; it is a temporary block-reduction modifier, not another damage hit.
 
-Target stat 16 dispatches through `98cb76..98cb9e` to `Actor::AddBuffInvincible` at `98b634`. The sign chooses plus/minus application count; the coefficient's magnitude is not treated as an integer -3 counter decrement. It is unsafe to describe the row as a literal three-stack removal merely from `base_number:-3`.
+Target stat 16 dispatches through `98cb76..98cb9e` to `Actor::AddBuffInvincible` at `98b634`. The raw magnitude contributes to the integer counter change. The December 4 instruction test below corrects the initial sign-only interpretation.
 
 ## Trigger scope and known contradiction
 
@@ -69,3 +69,10 @@ Audrey encounter probability 50 versus ordinary text 40, encounter raw -100000 v
 ## Validation and limits
 
 Checked exact table rows, input hashes, native dispatch branches, coefficient units, DEF-reference arithmetic, block/invincibility consumers and the bounded activation path. No native skill execution, total HP-loss measurement, ordinary reference consumer integration or save mutation was performed. Existing material skill fixtures remain unchanged. This is a source-backed encounter implementation blueprint and a correction to the four-row wire-coefficient inference, not a complete recovery of four ordinary skills.
+
+
+## December 4 ordinary damage check
+
+The ordinary reconstruction for Hunters 067, 072, 083 and 087 applies the invincibility and block modifiers before the strike. Executing the original stat-16 instructions with a raw magnitude of −3 moved the invincibility counter from 1 to −2 in the tested case. The block adjustment still leaves at least 10% reduction. With unchanged positive target Defense on both sides of the integer division, the quotient is one. A raw coefficient of −222222.22 then gives a 2,000 HP loss at neutral element after division by 100 and the block floor.
+
+With 8,000 starting HP the original HP update gave losses of 1,600, 2,000 and 2,400 at elemental disadvantage, neutral and advantage for all four Hunters. The test used controlled inputs and the installed order of effects. Scheduler timing, other immunity stacks and the rendered encounter still require an Android battle. [Installed effects and coefficients](../resources/reference/balance/fourth-skills.json)
